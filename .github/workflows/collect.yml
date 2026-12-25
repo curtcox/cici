@@ -3,7 +3,7 @@ name: Collect
 # when it breaks, the only loss is evidence: the next collection fills the gap from GitHub's own history.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Probe]
     types: [completed]
   schedule:
     - cron: '23 */6 * * *'
@@ -38,4 +38,4 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       # A failed collection is evidence too, so report and publish it.
       - if: always() && steps.collect.outcome != 'skipped'
-        run: node src/cli.js report && node src/cli.js publish
+        run: node src/cli.js respond && node src/cli.js report && node src/cli.js publish

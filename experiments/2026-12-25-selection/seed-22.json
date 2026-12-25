@@ -1,0 +1,174 @@
+{
+ "root": "curtcox/cronly",
+ "commit": "ad98fba9095f7fd1f7b5495d768feb49eccdbf51",
+ "seed": 22,
+ "tests": 126,
+ "failingBeforeAnyFault": [],
+ "rows": [
+  {
+   "file": "src/durable-objects/dba-account.js",
+   "line": 60,
+   "fault": "=== -> !==",
+   "failing": 3,
+   "chosen": 103,
+   "chosenByImport": 86,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/durable-objects/job-credentials.js",
+   "line": 253,
+   "fault": "< -> >=",
+   "failing": 8,
+   "chosen": 103,
+   "chosenByImport": 86,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 11
+  },
+  {
+   "file": "src/api/account.js",
+   "line": 28,
+   "fault": "=== -> !==",
+   "failing": 10,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 4
+  },
+  {
+   "file": "src/executor/logs.js",
+   "line": 5,
+   "fault": "> -> <=",
+   "failing": 10,
+   "chosen": 82,
+   "chosenByImport": 64,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 10
+  },
+  {
+   "file": "src/durable-objects/account-do.js",
+   "line": 105,
+   "fault": "&& -> ||",
+   "failing": 0,
+   "chosen": 103,
+   "chosenByImport": 85,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 0
+  },
+  {
+   "file": "src/durable-objects/job-schedule.js",
+   "line": 13,
+   "fault": "> -> <=",
+   "failing": 0,
+   "chosen": 103,
+   "chosenByImport": 86,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 0
+  },
+  {
+   "file": "src/api/mcp.js",
+   "line": 71,
+   "fault": "return -> return !",
+   "failing": 3,
+   "chosen": 76,
+   "chosenByImport": 60,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 9
+  },
+  {
+   "file": "src/api/one-shots.js",
+   "line": 44,
+   "fault": "return -> return !",
+   "failing": 1,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 17
+  },
+  {
+   "file": "src/utils/pricing.js",
+   "line": 62,
+   "fault": "+ -> -",
+   "failing": 6,
+   "chosen": 115,
+   "chosenByImport": 101,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 3
+  },
+  {
+   "file": "src/api/config.js",
+   "line": 19,
+   "fault": "return -> return !",
+   "failing": 1,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 10
+  },
+  {
+   "file": "src/durable-objects/secret-rotation.js",
+   "line": 23,
+   "fault": "> -> <=",
+   "failing": 2,
+   "chosen": 103,
+   "chosenByImport": 86,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 2
+  },
+  {
+   "file": "src/durable-objects/metered.js",
+   "line": 35,
+   "fault": "return -> return !",
+   "failing": 23,
+   "chosen": 110,
+   "chosenByImport": 95,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 3
+  },
+  {
+   "file": "src/executor/agent-session.js",
+   "line": 152,
+   "fault": "+ -> -",
+   "failing": 1,
+   "chosen": 83,
+   "chosenByImport": 65,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/services/run-result.js",
+   "line": 32,
+   "fault": "true -> false",
+   "failing": 0,
+   "chosen": 81,
+   "chosenByImport": 63,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 0
+  },
+  {
+   "file": "src/services/destinations.js",
+   "line": 21,
+   "fault": "=== -> !==",
+   "failing": 0,
+   "chosen": 110,
+   "chosenByImport": 94,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 0
+  }
+ ]
+}

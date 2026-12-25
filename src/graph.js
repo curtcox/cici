@@ -1,0 +1,76 @@
+/**
+ * What each file can depend on, read from its source without running it. A file is "open" when that cannot
+ * be known: it reads files, starts programs, or imports something computed. Open tests are always selected.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { join, posix } from 'node:path';
+
+const CODE = /\.(m|c)?[jt]sx?$/;
+const ENDINGS = ['', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.mts', '.cts', '.json', '/index.js', '/index.mjs', '/index.ts', '/index.tsx'];
+const REACHES_OUT = new Set(['fs', 'fs/promises', 'child_process', 'worker_threads', 'cluster', 'module', 'glob', 'fast-glob', 'globby', 'tinyglobby', 'execa']);
+const IMPORT = /(?:^|[;}\n])\s*(?:import|export)\b(?:[^'"`;()]*?\bfrom\s*|\s*)(['"])([^'"\n]+)\1|(?<![.\w'"`])(?:import|require|require\.resolve|(?:vi|jest)\.\w+)\s*\(\s*(['"`])([^'"`$\n]+)\3/g;
+/** Text that could be a module's name. Anything else was an ordinary string beside the word "import". */
+const SPECIFIER = /^[@\w.#~$][\w./@~+#$?=&:-]*$/;
+const COMPUTED = /(?<![.\w'"`])(?:import|require)\s*\(\s*(?!['"`][^'"`$\n]*['"`]\s*[,)])(?!\s*\))|import\.meta\.glob|getBuiltinModule|createRequire/;
+
+/** @param {string} root @param {string[]} files repository paths */
+export function graph(root, files) {
+  const known = new Set(files), cache = new Map(), closures = new Map();
+  const manifest = existsSync(join(root, 'package.json')) ? JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) : {};
+  const packages = new Set(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies }));
+
+  function resolve(from, spec) {
+    const base = posix.normalize(posix.join(posix.dirname(from), spec.replace(/[?#].*$/, '')));
+    const bases = [base, base.replace(/\.(m|c)?js(x?)$/, '.$1ts$2')];
+    for (const b of bases) for (const end of ENDINGS) if (known.has(b + end)) return b + end;
+    return null;
+  }
+  const missing = (from, spec) => ENDINGS.map(end => posix.normalize(posix.join(posix.dirname(from), spec)) + end);
+  function look(file) {
+    if (cache.has(file)) return cache.get(file);
+    const found = { deps: new Set(), open: null };
+    cache.set(file, found);
+    if (!CODE.test(file) || !known.has(file)) return found;
+    let source;
+    try { source = readFileSync(join(root, file), 'utf8'); } catch { found.open = `${file} cannot be read`; return found; }
+    const open = why => { found.open ??= `${file} ${why}`; };
+    if (COMPUTED.test(source)) open('imports something computed');
+    for (const m of source.matchAll(IMPORT)) {
+      const spec = m[2] ?? m[4], bare = spec.replace(/^node:/, '');
+      if (!SPECIFIER.test(spec)) continue;
+      if (/^\.{1,2}(\/|$)/.test(spec)) {
+        const target = resolve(file, spec);
+        // A missing target is watched for: deleting the file, or adding it, then selects this test.
+        for (const t of target ? [target] : missing(file, spec)) found.deps.add(t);
+      } else if (REACHES_OUT.has(bare)) open(`uses ${spec}`);
+      else if (!spec.startsWith('node:') && !builtinModules.includes(bare)) {
+        const name = spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/');
+        if (m[2] && !packages.has(name)) open(`imports ${spec}, which package.json does not list`);
+      }
+    }
+    // A path written as text, as in new URL('../x.json', import.meta.url), is also a dependency.
+    for (const [, , path] of source.matchAll(/(['"`])((?:\.{0,2}\/)?[\w@.-]+(?:\/[\w@.-]+)*\.\w{1,6})\1/g)) {
+      for (const p of [posix.normalize(posix.join(posix.dirname(file), path)), posix.normalize(path)]) if (known.has(p) && p !== file) found.deps.add(p);
+    }
+    return found;
+  }
+  /** Everything a file can reach, with the shortest path there, and why it is open if it is. */
+  function closure(start) {
+    if (closures.has(start)) return closures.get(start);
+    const via = new Map([[start, null]]), queue = [start];
+    let open = null;
+    for (const file of queue) {
+      const { deps, open: why } = look(file);
+      open ??= why;
+      for (const dep of deps) if (!via.has(dep)) { via.set(dep, file); queue.push(dep); }
+    }
+    const result = {
+      files: via, open,
+      path(target) { const steps = []; for (let f = target; f; f = via.get(f)) steps.unshift(f); return steps; }
+    };
+    closures.set(start, result);
+    return result;
+  }
+  return { closure };
+}

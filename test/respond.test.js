@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { analyze } from '../src/analyze.js';
+import { currentFindings, findMisses, proposals, respond, responsePolicy, selectionMisses } from '../src/respond.js';
+import { fromProbe, fromTestRun } from '../src/uploads.js';
+import { at, policy, run } from './helpers.js';
+
+const ms = d => Date.parse(at(d));
+const findings = (records, now) => currentFindings(analyze(records, { policy, now }), { policy, now });
+const step = (records, now, responses = responsePolicy()) => respond({ repo: 'o/r', records, findings: findings(records, now), responses, now });
+
+test('a finding opens one response, stays open quietly, and closes with the time it took', () => {
+  const records = [run(1, { x: 'failure' })];
+  const opened = step(records, ms(2));
+  assert.deepEqual(opened.map(r => [r.id, r.action]), [['red/CI: x', 'now']]);
+  assert.deepEqual(step([...records, ...opened], ms(3)), []);
+  const [closed] = step([...records, ...opened, run(4, { x: 'success' })], ms(5));
+  assert.equal(closed.key, opened[0].key);
+  assert.equal(closed.ms, 3 * 86_400_000);
+});
+
+test('a response can be switched off, but only with a reason', () => {
+  assert.deepEqual(step([run(1, { x: 'failure' })], ms(2), responsePolicy({ red: { action: 'none', why: 'an experiment' } })), []);
+  assert.throws(() => responsePolicy({ red: { action: 'none' } }), /needs an "action"/);
+  assert.throws(() => responsePolicy({ rde: { action: 'none', why: 'x' } }), /unknown response/);
+});
+
+test('a response that does not work is questioned', () => {
+  const open = step([run(1, { x: 'failure' })], ms(2));
+  assert.deepEqual(proposals(open, { policy, now: ms(5) }), []);
+  assert.match(proposals(open, { policy, now: ms(20) })[0], /"red": 1 of 1 still open after 7 days/);
+});
+
+test('one bad commit is one missed problem, however many jobs it fails', () => {
+  const [miss, ...more] = findMisses('o/r', [run(1, { x: 'success', y: 'success' }), run(2, { x: 'failure', y: 'failure' }), run(3, { x: 'failure', y: 'failure' })]);
+  assert.equal(more.length, 0);
+  assert.deepEqual([miss.passedAt, miss.failedAt, miss.jobs, miss.unnoticedMs], ['c1', 'c2', ['CI: x', 'CI: y'], 60_000]);
+});
+
+test('a flake, a pull request, and a check that never passed are not missed problems', () => {
+  assert.deepEqual(findMisses('o/r', [run(1, { x: 'success' }), run(2, { x: 'failure' }, { id: 5 }), run(2, { x: 'success' }, { id: 5, attempt: 2 })]), []);
+  assert.deepEqual(findMisses('o/r', [run(1, { x: 'success' }), run(2, { x: 'failure' }, { event: 'pull_request' })]), []);
+  assert.deepEqual(findMisses('o/r', [run(1, { x: 'failure' }), run(2, { x: 'failure' })]), []);
+});
+
+test('uploads are untrusted: unknown outcomes are errors and odd shapes are refused', () => {
+  const from = run(1, {}), selection = { selected: [], left: 2, missed: ['t', 7] };
+  const [a, b, s] = fromTestRun(from, 'cici-results', { results: [{ suite: 'u', test: 'a', outcome: 'PASSED!' }, { suite: 'u', test: 'b', outcome: 'reused', digest: '../../x' }], selection, finished: 'yes' });
+  assert.deepEqual([a.outcome, b.outcome, b.digest], ['error', 'reused', null]);
+  assert.deepEqual([s.missed, s.finished, s.repo], [['t'], false, 'o/r']);
+  assert.throws(() => fromTestRun(from, 'x', { results: 'none' }), /not a cici test run/);
+});
+
+test('a later probe of the file without the finding closes it; a probe of other files does not', () => {
+  const probe = (day, files, found, left = 1) => fromProbe(run(day, {}), 'p', { probed: 1, independent: 1, files, left, findings: found.map(test => ({ finding: 'slow', test, file: 'a.test.js', detail: 'takes 2000 ms' })) });
+  const first = probe(1, ['a.test.js'], ['a.test.js > t']);
+  const count = more => findings([...first, ...more], ms(9)).filter(f => f.finding === 'slow').length;
+  assert.deepEqual([count([]), count(probe(2, ['b.test.js'], [])), count(probe(2, ['a.test.js'], [])), count(probe(2, ['b.test.js'], [], 0))], [1, 1, 0, 0]);
+});
+
+test('what a pull request uploads opens no work and is not the repository\'s result', () => {
+  const upload = event => {
+    const from = run(1, { x: 'success' }, { event });
+    return [...fromTestRun(from, 'c', { results: [{ suite: 'u', test: 'forged', outcome: 'failed' }], selection: { selected: [], left: 1, missed: ['forged'] }, scope: 'full', finished: true }),
+      ...fromProbe(from, 'c', { probed: 1, independent: 0, files: ['a'], left: 0, findings: [{ finding: 'flaky', test: 'forged', file: 'a', detail: 'x' }] })];
+  };
+  const seen = event => { const all = upload(event); return [findings(all, ms(2)).length, selectionMisses(all.filter(r => r.kind === 'selection')).length, analyze(all, { policy, now: ms(2) }).tests.recorded]; };
+  assert.deepEqual(seen('pull_request'), [0, 0, 0]);
+  assert.deepEqual(seen('push'), [1, 1, 1]);
+});

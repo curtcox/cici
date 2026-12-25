@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { runTests, summary } from '../src/run.js';
+import { outcomes, repository, source, tests } from './fixture.js';
+
+const go = (repo, options = {}, extra) => runTests({ config: repo.config(extra), state: repo.state(), ...options });
+
+test('a result is reused only for identical inputs, and is never called passed', async t => {
+  const repo = repository(t, source);
+  assert.deepEqual(outcomes(await go(repo, { scope: 'full' })), { 'a.test.js > a': 'passed', 'b.test.js > b': 'passed' });
+  const second = await go(repo, { scope: 'full' });
+  assert.deepEqual(outcomes(second), { 'a.test.js > a': 'reused', 'b.test.js > b': 'reused' });
+  assert.match(summary(second), /2 passed earlier on the same inputs/);
+  repo.put({ 'src/a.js': 'export const a = 1; // changed' });
+  assert.deepEqual(outcomes(await go(repo, { scope: 'full' })), { 'a.test.js > a': 'passed', 'b.test.js > b': 'reused' });
+  assert.equal(outcomes(await go(repo, { scope: 'full', fresh: true }))['b.test.js > b'], 'passed');
+});
+
+test('what was left out is reported as not run, and a full run shows what selection missed', async t => {
+  const repo = repository(t, source);
+  repo.put({ 'src/b.js': 'export const b = 2;' }); repo.commit('break b');
+  repo.put({ 'src/a.js': 'export const a = 1; //' });
+  const chosen = await go(repo);
+  assert.deepEqual(outcomes(chosen), { 'a.test.js > a': 'passed' });
+  assert.match(summary(chosen), /1 test files not run/);
+  const full = await go(repo, { scope: 'full' });
+  assert.deepEqual(full.selection.missed, ['b.test.js > b']);
+  assert.deepEqual(full.failed, ['b.test.js > b']);
+});
+
+test('a retry that passes is a flake: the run still fails, and the pass is not reused', async t => {
+  const counter = `import fs from 'node:fs'; const n = Number(fs.existsSync('n.txt') && fs.readFileSync('n.txt', 'utf8')) + 1; fs.writeFileSync('n.txt', String(n));`;
+  const repo = repository(t, { '.gitignore': 'n.txt', 'f.test.js': tests({ f: 'assert.ok(n > 1);' }, counter) });
+  repo.put({ 'f.test.js': tests({ f: 'assert.ok(n > 1);' }, `${counter}//`) });
+  const run = await go(repo);
+  assert.deepEqual(outcomes(run), { 'f.test.js > f': 'flaky' });
+  assert.deepEqual(run.failed, ['f.test.js > f']);
+  const held = { quarantine: [{ test: 'f.test.js > f', task: 'T1', since: new Date().toISOString() }] };
+  rmSync(join(repo.root, 'n.txt'));
+  const quarantined = await go(repo, {}, held);
+  assert.deepEqual(quarantined.failed, []);
+  assert.match(summary(quarantined), /^1 quarantined\./);
+  rmSync(join(repo.root, 'n.txt'));
+  held.quarantine[0].since = '2026-01-01';
+  assert.deepEqual((await go(repo, { now: Date.parse('2026-12-01') }, held)).failed, ['f.test.js > f'], 'quarantine runs out');
+});
+
+test('a test file that dies, or never starts, is a failure', async t => {
+  const repo = repository(t, source);
+  repo.put({ 'a.test.js': 'process.exit(3);', 'b.test.js': 'import "./nowhere.js";' });
+  const run = await go(repo);
+  assert.equal(run.failed.length, 2);
+  assert.ok(run.results.every(r => r.outcome !== 'passed'), JSON.stringify(outcomes(run)));
+});

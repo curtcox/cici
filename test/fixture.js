@@ -1,0 +1,28 @@
+/** A throwaway git repository with its own tests, for running cici on. */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { localState, stateDir } from '../src/local.js';
+import { readConfig } from '../src/suites.js';
+
+export function repository(t, files) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cici-fixture-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trim();
+  const put = more => { for (const [name, body] of Object.entries(more)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), body); } };
+  const commit = message => { git('add', '-A'); git('commit', '-qm', message, '--allow-empty'); return git('rev-parse', 'HEAD'); };
+  git('init', '-q', '-b', 'main');
+  for (const [k, v] of [['user.name', 't'], ['user.email', 't@example.invalid'], ['commit.gpgsign', 'false']]) git('config', k, v);
+  put({ 'package.json': '{"type":"module"}', ...files });
+  commit('start');
+  const settings = (extra = {}) => put({ 'cici.json': JSON.stringify({ base: 'HEAD', tests: [{ name: 'unit', adapter: 'node-test', files: ['**/*.test.js'] }], ...extra }) });
+  const config = extra => { settings(extra); return readConfig(root); };
+  settings(); commit('config');
+  return { root, git, put, commit, config, state: () => localState(stateDir(root)) };
+}
+/** Source of a test file. */
+export const tests = (bodies, head = '') => `import { test } from 'node:test'; import assert from 'node:assert/strict';\n${head}\n${Object.entries(bodies).map(([n, b]) => `test('${n}', () => { ${b} });`).join('\n')}\n`;
+/** Two pieces of code, each with its own test. */
+export const source = { 'src/a.js': 'export const a = 1;', 'src/b.js': 'export const b = 1;', 'a.test.js': tests({ a: 'assert.equal(a, 1);' }, `import { a } from './src/a.js';`), 'b.test.js': tests({ b: 'assert.equal(b, 1);' }, `import { b } from './src/b.js';`) };
+export const outcomes = run => Object.fromEntries(run.results.map(r => [r.test, r.outcome]));

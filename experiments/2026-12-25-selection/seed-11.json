@@ -1,0 +1,176 @@
+{
+ "root": "curtcox/cronly",
+ "commit": "ad98fba9095f7fd1f7b5495d768feb49eccdbf51",
+ "seed": 11,
+ "tests": 126,
+ "failingBeforeAnyFault": [],
+ "rows": [
+  {
+   "file": "src/services/reporting.js",
+   "line": 40,
+   "fault": "< -> >=",
+   "failing": 2,
+   "chosen": 79,
+   "chosenByImport": 61,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/services/cron.js",
+   "line": 16,
+   "fault": "=== -> !==",
+   "failing": 21,
+   "chosen": 110,
+   "chosenByImport": 94,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/services/problem-reports.js",
+   "line": 26,
+   "fault": "< -> >=",
+   "failing": 3,
+   "chosen": 76,
+   "chosenByImport": 59,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/api/job-access.js",
+   "line": 20,
+   "fault": "true -> false",
+   "failing": 0,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 0
+  },
+  {
+   "file": "src/services/llm.js",
+   "line": 35,
+   "fault": "return -> return !",
+   "failing": 4,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/executor/job-issuer.js",
+   "line": 207,
+   "fault": "return -> return !",
+   "failing": 12,
+   "chosen": 83,
+   "chosenByImport": 65,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/api/audience-setup.js",
+   "line": 26,
+   "fault": "&& -> ||",
+   "failing": 1,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/services/run-pagination.js",
+   "line": 19,
+   "fault": "&& -> ||",
+   "failing": 0,
+   "chosen": 93,
+   "chosenByImport": 76,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 0
+  },
+  {
+   "file": "src/durable-objects/site-event-outbox.js",
+   "line": 36,
+   "fault": "&& -> ||",
+   "failing": 2,
+   "chosen": 110,
+   "chosenByImport": 94,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  },
+  {
+   "file": "src/api/dba-terminal.js",
+   "line": 34,
+   "fault": "> -> <=",
+   "failing": 2,
+   "chosen": 76,
+   "chosenByImport": 58,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 11
+  },
+  {
+   "file": "src/utils/cost-policy.js",
+   "line": 78,
+   "fault": "return -> return !",
+   "failing": 4,
+   "chosen": 116,
+   "chosenByImport": 104,
+   "missed": [],
+   "missedWithoutOpenRule": [
+    "scripts/report-arch-trend.test.js"
+   ],
+   "firstFailurePosition": 9
+  },
+  {
+   "file": "src/utils/cost-policy.js",
+   "line": 51,
+   "fault": "> -> <=",
+   "failing": 4,
+   "chosen": 116,
+   "chosenByImport": 104,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 14
+  },
+  {
+   "file": "src/durable-objects/account-read-operations.js",
+   "line": 94,
+   "fault": "=== -> !==",
+   "failing": 1,
+   "chosen": 103,
+   "chosenByImport": 86,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 24
+  },
+  {
+   "file": "src/durable-objects/job-operations.js",
+   "line": 178,
+   "fault": "> -> <=",
+   "failing": 4,
+   "chosen": 89,
+   "chosenByImport": 72,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 13
+  },
+  {
+   "file": "src/durable-objects/domain-proof-do.js",
+   "line": 8,
+   "fault": "=== -> !==",
+   "failing": 1,
+   "chosen": 75,
+   "chosenByImport": 57,
+   "missed": [],
+   "missedWithoutOpenRule": [],
+   "firstFailurePosition": 1
+  }
+ ]
+}

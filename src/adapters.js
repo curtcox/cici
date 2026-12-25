@@ -1,0 +1,92 @@
+/**
+ * How to run each kind of test. An adapter gives the command for some files; cici runs it and reads JUnit XML.
+ * Retries are always off: Playwright's JUnit report shows a retried pass as an ordinary pass.
+ */
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseJUnit } from './junit.js';
+
+const escape = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const local = (root, file) => join(root, 'node_modules', file);
+/** "file > suite > name" back to the part a runner can filter on. */
+const title = (test, joiner) => test.split(' > ').slice(1).join(joiner);
+
+export const ADAPTERS = {
+  // Node sorts files itself and leaves their names out of its report, so each file gets its own process.
+  'node-test': {
+    oneFileEach: true,
+    command: ({ files, report, only, parallel }) => ({
+      args: [process.execPath, '--test', `--test-concurrency=${parallel ?? 1}`, '--test-reporter=junit', `--test-reporter-destination=${report}`,
+        ...(only ?? []).map(t => `--test-name-pattern=/^${escape(title(t, ' '))}$/`), ...files]
+    })
+  },
+  vitest: {
+    canShuffle: true,
+    command: ({ root, files, report, only, seed, parallel }) => ({
+      args: [process.execPath, local(root, 'vitest/vitest.mjs'), 'run', '--retry=0', '--reporter=junit', `--outputFile=${report}`, '--passWithNoTests',
+        ...(parallel === 1 ? ['--no-file-parallelism'] : []), ...(seed == null ? [] : ['--sequence.shuffle.tests', '--sequence.shuffle.files', `--sequence.seed=${seed}`]),
+        ...(only ? ['-t', `^(${only.map(t => escape(title(t, ' '))).join('|')})$`] : []), ...files]
+    })
+  },
+  playwright: {
+    command: ({ root, files, report, only, parallel }) => ({
+      args: [process.execPath, local(root, '@playwright/test/cli.js'), 'test', '--retries=0', '--reporter=junit', ...(parallel ? [`--workers=${parallel}`] : []),
+        ...(only ? ['--grep', only.map(t => `${escape(title(t, ' ').replaceAll(' › ', ' '))}$`).join('|')] : []), ...files.map(f => `${escape(f)}$`)],
+      env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: report }
+    })
+  },
+  // Any other command. Without a report, the whole command is one test.
+  command: { command: ({ suite, report }) => ({ args: ['/bin/sh', '-c', suite.run], env: { CICI_JUNIT: report } }) }
+};
+
+/**
+ * Runs some of a suite's files, or only some tests in them.
+ * @returns {Promise<{results: {file: string, test: string, outcome: string, ms: number}[], ms: number, output: string}>}
+ */
+export async function runFiles({ root, suite, files, only, seed, parallel, env = {}, timeout = 600_000, signal }) {
+  const adapter = ADAPTERS[suite.adapter];
+  if (!adapter) throw new Error(`Suite "${suite.name}" has no adapter called "${suite.adapter}"`);
+  const dir = mkdtempSync(join(tmpdir(), 'cici-run-')), report = join(dir, 'junit.xml'), start = performance.now();
+  try {
+    const { args, env: extra } = adapter.command({ root, suite, files, only, seed, parallel, report });
+    const { code, output } = await execute(args, { cwd: root, env: { ...clean(process.env), CI: '1', ...extra, ...env }, timeout, signal });
+    const ms = Math.round(performance.now() - start);
+    const found = [report, suite.report && join(root, suite.report)].find(f => f && existsSync(f));
+    const tests = found ? parseJUnit(readFileSync(found, 'utf8')) : [];
+    const one = files.length === 1 ? files[0] : null;
+    const results = tests.map(t => {
+      // Some runners put the file first in the name, relative to the repository or to their own folder.
+      const [head, ...rest] = t.name.split(' > ');
+      const named = files.find(f => f === head || f.endsWith(`/${head}`));
+      const file = named ?? one, own = named && rest.length ? rest.join(' > ') : t.name;
+      return { file, test: `${file ?? suite.name} > ${own}`, outcome: t.outcome, ms: t.ms };
+    // Runners report the tests a name filter left out as skipped.
+    }).filter(r => !only || only.includes(r.test) || r.outcome !== 'skipped');
+    // A runner that failed without a failing test, or wrote no report, still failed.
+    const whole = (test, outcome) => results.push({ file: one, test: `${one ?? suite.name} > ${test}`, outcome, ms });
+    const isCommand = suite.adapter === 'command', bad = results.some(r => r.outcome === 'failed' || r.outcome === 'error');
+    if (isCommand && !found) whole(suite.run, code === 0 ? 'passed' : code === null ? 'error' : 'failed');
+    else if (code !== 0 && !bad) whole('(did not finish)', 'error');
+    else if (!found) whole('(no report)', 'error');
+    return { results, ms, output: output.slice(-4000) };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+/** A test runner started by another behaves differently, so its marks on the environment are removed. */
+const clean = env => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(NODE_TEST_CONTEXT|NODE_V8_COVERAGE|VITEST.*|NODE_CHANNEL_FD)$/.test(k)));
+
+function execute([command, ...args], { cwd, env, timeout, signal }) {
+  return new Promise(resolve => {
+    // Its own process group, so a timeout also ends whatever the tests started.
+    const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    let output = '';
+    const keep = data => { output = (output + data).slice(-200_000); };
+    const stop = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
+    const timer = setTimeout(() => { keep(`\ncici: stopped after ${timeout} ms`); stop(); }, timeout);
+    signal?.addEventListener('abort', stop, { once: true });
+    child.stdout.on('data', keep); child.stderr.on('data', keep);
+    child.on('error', error => { clearTimeout(timer); resolve({ code: null, output: String(error) }); });
+    child.on('close', code => { clearTimeout(timer); resolve({ code, output }); });
+  });
+}

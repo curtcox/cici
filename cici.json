@@ -1,4 +1,5 @@
 {
   "repos": ["curtcox/cici", "curtcox/twistedpear"],
+  "tests": [{ "name": "unit", "adapter": "node-test", "files": ["test/*.test.js"] }],
   "policies": {}
 }

@@ -1,7 +1,8 @@
 # cici design
 
 Written for stage 1 on 2026-12-25, after a [judge experiment](../experiments/2026-12-25-judge/README.md). Evidence,
-collection and the report are built (stage 2). The rest is not.
+collection and the report are built (stage 2), and so are test runs, probing and responses (stage 3). The judge and the
+improver are not.
 
 cici watches the CI of many small repositories. It records what ran, turns failures into work, decides
 whether a change may land, and tries improvements, keeping only those that measurably helped.
@@ -58,7 +59,7 @@ twistedpear's history is converted, not copied. Its one file per run takes 94 MB
 - **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
 
 Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording something twice changes nothing. The kinds
-(`run`, `result`, `collection` and `cost` exist today):
+(`verdict` and `experiment` don't exist yet):
 
 | Kind | Holds |
 |---|---|
@@ -66,28 +67,28 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 | `collection` | What was read, and any problems. A failed collection is a gap in the report |
 | `result` | One check or test on one commit (below) |
 | `selection` | What was chosen, what was left out, and why |
-| `flake` | Differing results on the same inputs, and the shared state suspected |
+| `finding`, `probe` | A flaky, order-dependent, colliding or slow test and its suspected shared state; what was probed |
 | `response` | Finding, action taken, time taken, what happened next |
-| `miss` | Introducing commit, revealing commit, time unnoticed, cheapest check that could have caught it |
+| `miss` | Last good commit, failing commit, time unnoticed, quickest check that failed, and the answer given |
 | `verdict` | Judge version, decision, cited lines, and any later overturn |
 | `experiment` | Expected effect, before, after, kept or undone |
 | `cost` | Runner time, and AI model, tokens and price |
 
 ```json
-{"schema":1,"kind":"result","repo":"curtcox/cronly","at":"2026-12-25T15:00:00Z",
- "commit":"4b679e4…","tree":"9c1…","check":"unit","test":"src/a.test.js > adds",
- "outcome":"passed","ms":12,"attempt":1,
- "inputs":{"digest":"sha256:…","outside":[]},
- "env":{"os":"ubuntu-24.04","node":"22.24.0"},
- "source":{"run":123,"job":456}}
+{"schema":1,"kind":"result","repo":"curtcox/cici","at":"2026-12-25T15:00:00Z","key":"result/curtcox/cici/123/1/…",
+ "commit":"4b679e4…","onDefault":true,"check":"unit","file":"test/a.test.js","test":"test/a.test.js > adds",
+ "outcome":"passed","ms":12,"attempt":1,"digest":"sha256:…","env":{"os":"linux","node":"22.24.0"},"source":{"run":123}}
 ```
 
 - `outcome` is `passed`, `failed`, `error` (the check itself broke), `flaky`, `cancelled`, `skipped`, `neutral`,
   `not-run` or `reused`. A `reused` result names the original in `reusedFrom`. The report never folds these into "passed".
-- `inputs.outside` lists what a check reads beyond the repository, such as an advisory database. A check with none
-  need not run again on the same digest. This is what would have stopped the 118 repeats.
+- Not built: a list of what a check reads beyond the repository, such as an advisory database. With it, a check on
+  unchanged code and data need not run again, which would have stopped the 118 repeats.
 - A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable.
-- `tree`, `inputs` and reuse arrive with selection in stage 3. Until then nothing is ever reported as `reused`.
+- cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version
+  and platform. It is null when the inputs can't be known, and such a result is never reused.
+- What a watched repo uploads is untrusted. Only results from its default branch describe it or open work, because
+  anyone can open a pull request that uploads made-up ones.
 
 Raw samples were 249 MB of twistedpear's 343 MB, against 6 MB for compressed run details. cici does not
 collect them.
@@ -167,7 +168,7 @@ Every policy carries its reason and what would show it wrong:
 |---|---|---|
 | 1 | A judge can tell gaming from honest work that looks like it | **Tried.** Promising, on a small sample (below) |
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
-| 3 | Test selection from imports misses few failures | Untested. Stage 3 compares it with full runs |
+| 3 | Test selection from imports misses few failures | **Holds on one repo.** [0 of 129 failing files left out](../experiments/2026-12-25-selection/README.md) on cronly. Full runs keep checking |
 | 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
 | 5 | Reading public repos' runs from here stays within API limits | **Holds so far.** The first collection read 34 runs of 2 repos in 73 requests |
 
@@ -203,6 +204,11 @@ haven't seen the prompt.
 | Decision | Why | What would change it |
 |---|---|---|
 | Reuse twistedpear's approach and history, not its files | It had no place for test results, reruns or gaps, and assumed one repo | twistedpear wants to switch to this and loses something |
+| A test with inputs that can't be known always runs | Falling back to more is the safe side, and it prevented 1 miss in 24 | Such tests are most of the time and never fail |
+| cici's CI runs everything, chosen tests first, and once without cici | Shows selection misses, and a broken runner can't hide failures | The suite takes minutes, not seconds |
+| Local results live in `.git/cici` | Nothing to ignore or commit, and gone with the checkout | They should be shared between machines |
+| Failures in many jobs on one commit are one missed problem | twistedpear had 623 by job and 61 by commit | Two causes in one commit are often confused |
+| Findings become a list, not changes in other repos | Writing to a repo needs your approval | Stage 6 |
 | One evidence branch here | Nothing to install or clean up elsewhere | It passes 500 MB, or private repos are added |
 | Collect by schedule, plus a dispatch from the agent | No server, no secret in watched repos | Verdicts wait more than 5 minutes for a trigger |
 | Private repos later | `cve` is the only one pushed to in December; its data shouldn't land in a public branch | You ask for it |

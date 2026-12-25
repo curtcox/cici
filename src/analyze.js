@@ -89,7 +89,7 @@ function unstableJobs(runs) {
 
 function repeats(byWorkflow, policy) {
   return byWorkflow.flatMap(runs => groups(runs, r => r.commit).filter(g => g.length > policy.repeatRuns).map(g => ({
-    workflow: g[0].workflow, commit: g[0].commit, runs: g.length, runnerMs: g.slice(1).reduce((s, r) => s + r.runnerMs, 0), first: g[0].at, last: g.at(-1).at
+    workflow: g[0].workflow, commit: g[0].commit, runs: g.length, runnerMs: g.slice(1).reduce((s, r) => s + r.runnerMs, 0), first: g[0].at, last: g.at(-1).at, current: g.at(-1) === runs.at(-1)
   }))).sort((a, b) => b.runnerMs - a.runnerMs);
 }
 
@@ -100,9 +100,27 @@ function testSummary(results) {
   return { recorded: results.length, latest: count, unstable: [...new Set(mixed.map(g => g[0].test))], slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
 }
 
+/** Findings of the newest probe of each file. A later probe without the finding means it is gone. */
+function testFindings(past) {
+  const probes = past.filter(r => r.kind === 'probe'), newest = new Map();
+  for (const p of probes) for (const f of p.files) newest.set(f, p.source.run);
+  // A probe that covered everything no longer knows files that were deleted or renamed.
+  const whole = probes.findLast(p => p.left === 0);
+  return past.filter(r => r.kind === 'finding' && newest.get(r.file) === r.source.run && !(whole && whole.at > r.at));
+}
+function selections(past, from) {
+  const list = past.filter(r => r.kind === 'selection' && r.finished), recent = list.filter(r => time(r.at) >= from);
+  const checked = recent.filter(r => r.scope === 'full' && r.left > 0);
+  return { runs: recent.length, checked: checked.length, missed: checked.filter(r => r.missed.length).length, left: median(recent.map(r => r.left / ((r.left + r.selected) || 1))), firstFailureMs: median(recent.map(r => r.firstFailureMs)) };
+}
+
+const UPLOADED = new Set(['result', 'selection', 'finding', 'probe']);
+
 /** @param {object[]} records one repository's evidence, oldest first */
 export function analyze(records, { policy, now = Date.now() }) {
-  const past = records.filter(r => time(r.at) <= now);
+  const known = records.filter(r => time(r.at) <= now);
+  // Anyone can open a pull request that uploads made-up results, so only the default branch's describe the repository.
+  const past = known.filter(r => !UPLOADED.has(r.kind) || r.onDefault !== false);
   const runs = past.filter(r => r.kind === 'run');
   const main = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow);
   const from = now - policy.trendDays * DAY;
@@ -119,6 +137,9 @@ export function analyze(records, { policy, now = Date.now() }) {
     collection: collections.at(-1) ?? null,
     // Collection reads every run from this date on. Anything older was imported, and may be incomplete.
     completeSince: collections.find(c => c.outcome === 'passed')?.since ?? null,
-    costs: past.filter(r => r.kind === 'cost')
+    costs: past.filter(r => r.kind === 'cost'),
+    selection: selections(past, from), testFindings: testFindings(past), probe: past.findLast(r => r.kind === 'probe') ?? null,
+    misses: past.filter(r => r.kind === 'miss').map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${m.jobs.length} jobs passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
+    responses: past.filter(r => r.kind === 'response')
   };
 }

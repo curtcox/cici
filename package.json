@@ -8,7 +8,6 @@
   "bin": { "cici": "src/cli.js" },
   "files": ["src"],
   "scripts": {
-    "test": "node --test",
-    "test:junit": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=cici-results/node-test.xml"
+    "test": "node --test 'test/*.test.js'"
   }
 }

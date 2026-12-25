@@ -47,6 +47,61 @@ export const DEFAULTS = {
     value: 3,
     why: 'Running a workflow more often than this on one commit mostly repeats a known answer',
     wrongIf: 'Later repeats often find something new'
+  },
+  parallelRuns: {
+    value: 4,
+    why: 'Half the processors of a common laptop, so work can go on while tests run',
+    wrongIf: 'Tests take longer with more at once, or fail only when run together'
+  },
+  firstBatchFiles: {
+    value: 10,
+    why: 'Runners that start slowly get one small batch of the likeliest failures before everything else',
+    wrongIf: 'Failures usually come from the second batch, or starting twice costs more than it saves'
+  },
+  confirmRuns: {
+    value: 2,
+    why: 'A failure is run again to tell a flaky test from a broken one. It never turns into a pass',
+    wrongIf: 'Tests reported as broken turn out to be flaky'
+  },
+  fileTimeoutMs: {
+    value: 600_000,
+    why: 'Longer than any test file seen so far, so only something stuck is stopped',
+    wrongIf: 'A test is stopped that would have finished'
+  },
+  slowTestMs: {
+    value: 1_000,
+    why: 'Nearly every test measured finishes in a tenth of this',
+    wrongIf: 'Most tasks to speed up a test are closed as not worth it'
+  },
+  probeRepeats: {
+    value: 5,
+    why: 'Finds a test that fails 1 time in 3 with a chance of 87%, for five times the cost of one run',
+    wrongIf: 'Flakes turn up in CI that probing did not find'
+  },
+  probeShuffles: {
+    value: 3,
+    why: 'A test that needs one other test before it breaks in half of all shuffles, so three find 88%',
+    wrongIf: 'Order-dependent tests are found some other way'
+  },
+  probeMinutes: {
+    value: 10,
+    why: 'Probing goes on from the tests probed longest ago, so a short run each day covers everything in time',
+    wrongIf: 'Some tests have not been probed for a month'
+  },
+  quarantineDays: {
+    value: 14,
+    why: 'After this a quarantined test fails the run again, so quarantine cannot replace a repair',
+    wrongIf: 'Repairs usually take longer for good reasons'
+  },
+  missDays: {
+    value: 14,
+    why: 'Older problems that got through are counted, but nobody remembers enough to act on them',
+    wrongIf: 'Answers to older problems would have prevented new ones'
+  },
+  responseDays: {
+    value: 7,
+    why: 'A finding with no result after a week means its response is not working',
+    wrongIf: 'Most findings are fixed later than this anyway'
   }
 };
 

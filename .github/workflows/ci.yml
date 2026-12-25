@@ -6,7 +6,32 @@ on:
 permissions:
   contents: read
 jobs:
+  # The tests a change could break run first, then the rest, which shows what selection would have missed.
   test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: |
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD^)
+          node src/cli.js test --full --base "$BASE" --out cici-results
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      # cici's collector reads this artifact. A failing test is still a result, so upload it either way.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cici-results
+          path: cici-results/
+          retention-days: 14
+  # The same tests without cici. If cici's runner broke, it might also fail to say so.
+  without-cici:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -16,15 +41,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - run: mkdir cici-results && node -p 'JSON.stringify({ os:process.env.ImageOS, node:process.versions.node })' > cici-results/env.json
-      - run: npm run test:junit
-      # cici's collector reads this artifact. A failing test is still a result, so upload it either way.
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cici-results
-          path: cici-results/
-          retention-days: 14
+      - run: npm test
   tasks:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseJUnit } from './junit.js';
 import { resultRecord, runRecord } from './records.js';
+import { fromProbe, fromTestRun } from './uploads.js';
 import { checkRepo } from './store.js';
 
 const DAY = 86_400_000;
@@ -32,6 +33,10 @@ async function testResults(api, run) {
   const records = [];
   for (const artifact of mine) {
     const files = unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${artifact.id}/zip`, MAX_ARTIFACT));
+    const json = name => { const f = files.find(x => x.name === name); return f && JSON.parse(f.text); };
+    const [tested, probed] = [json('run.json'), json('probe.json')];
+    if (tested) records.push(...fromTestRun(run, artifact.name, tested));
+    if (probed) records.push(...fromProbe(run, artifact.name, probed));
     let env = null;
     try { env = JSON.parse(files.find(f => f.name === 'env.json')?.text ?? 'null'); } catch { /* recorded as unknown */ }
     for (const file of files.filter(f => f.name.endsWith('.xml'))) {

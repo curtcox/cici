@@ -1,4 +1,7 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
+import { median } from './analyze.js';
+import { proposals, responsePolicy } from './respond.js';
+
 const DAY = 86_400_000;
 /** Names come from other repositories, so nothing in them may act as markup. */
 export const text = s => String(s).replace(/[\r\n]+/g, ' ').slice(0, 160).replace(/[\\`*_{}[\]<>|#~]/g, c => `&#${c.charCodeAt(0)};`);
@@ -35,13 +38,24 @@ function changes(repos, days) {
   return rows.length ? [...(said.length ? table(['Repo', 'Workflow', 'Measure', `Previous ${days} days`, `Last ${days} days`, 'Change'], said) : ['Nothing has enough runs to compare.', '']), ...(few.length ? [`Too few runs to compare: ${few.join('; ')}.`, ''] : [])] : ['No runs in the period.', ''];
 }
 
-const NOT_YET = [
-  ['What was missed, and for how long', 'stage 3'], ['Selection misses', 'stage 3'], ['Independence', 'stage 3'],
-  ['What was gamed, and judge errors', 'stage 4'], ['What cici changed, and whether it helped', 'stage 5']
-];
+const NOT_YET = [['What was gamed, and judge errors', 'stage 4'], ['What cici changed, and whether it helped', 'stage 5']];
+
+function todo(repos, responses) {
+  const open = repos.flatMap(({ repo, a }) => a.responses.filter(r => !r.closedAt).map(r => ({ repo, ...r })));
+  const closed = repos.flatMap(({ a }) => a.responses.filter(r => r.closedAt));
+  const lines = [...Map.groupBy(open.sort((x, y) => (x.action === y.action ? (x.at < y.at ? -1 : 1) : x.action === 'now' ? -1 : 1)), r => `${r.repo}\n${r.finding}`).values()].flatMap(g => [
+    `- ${g[0].action === 'now' ? '**Now:** ' : ''}${text(g[0].repo)}, ${text(g[0].finding)}. ${responses[g[0].finding].do}:`,
+    ...g.slice(0, 5).map(r => `  - ${text(r.subject)} (${text(r.detail)})`), ...(g.length > 5 ? [`  - and ${g.length - 5} more`] : [])
+  ]);
+  return [...(lines.length ? lines : ['Nothing.']), '', ...(closed.length ? [`${plural(closed.length, 'finding')} resolved so far, in ${duration(median(closed.map(r => r.ms)))} at the median.`, ''] : [])];
+}
+const missedRow = (repo, a, now, days) => {
+  const seen = a.misses.filter(m => m.foundBy === 'default branch'), recent = seen.filter(m => Date.parse(m.at) >= now - days * DAY);
+  return [text(repo), recent.length, seen.length, duration(median(seen.map(m => m.unnoticedMs))), seen.length ? duration(Math.max(...seen.map(m => m.unnoticedMs))) : 'none', a.misses.filter(m => m.answer).length];
+};
 
 /** @param {{repo: string, a: object}[]} repos analyses @param {object} policy @param {number} now */
-export function report(repos, { policy, now }) {
+export function report(repos, { policy, now, responses = responsePolicy() }) {
   const days = policy.trendDays;
   const unstable = repos.flatMap(({ repo, a }) => a.unstable.jobs.map(j => [text(repo), text(j.workflow), text(j.name), `${j.failed} of ${j.runs}`, j.commits]));
   const repeated = repos.flatMap(({ repo, a }) => a.repeats.map(r => [text(repo), text(r.workflow), `\`${r.commit.slice(0, 8)}\``, r.runs, hours(r.runnerMs), `${day(r.first)} to ${day(r.last)}`]));
@@ -49,6 +63,7 @@ export function report(repos, { policy, now }) {
     ...(a.completeSince ? (a.first < a.completeSince ? [`- ${text(repo)}: complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : []) : [`- ${text(repo)}: no collection has finished without problems yet`]),
     ...a.collection.problems.map(p => `- ${text(repo)}: ${text(p)}`)
   ]);
+  const suggested = repos.flatMap(({ repo, a }) => proposals(a.responses, { policy, now }).map(p => `- ${text(repo)}: ${text(p)}`));
   const costs = repos.flatMap(({ a }) => a.costs);
   const redCount = repos.reduce((n, { a }) => n + a.red.length, 0), workflows = repos.reduce((n, { a }) => n + a.workflows, 0);
   const verdicts = repos.flatMap(({ a }) => a.trends.flatMap(t => t.items.map(i => i.verdict)));
@@ -56,6 +71,8 @@ export function report(repos, { policy, now }) {
   return [
     '# CI report', '', `Evidence up to ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')} UTC. "Recent" means the last ${days} days.`, '',
     `**${redCount} of ${plural(workflows, 'workflow')} red.** ${plural(count('better'), 'measure')} better, ${count('worse')} worse, ${count('same')} the same, ${count('too few runs')} with too few runs to say.`, '',
+    '## What to do', '', ...todo(repos, responses),
+    ...(suggested.length ? ['Responses that are not working:', '', ...suggested, ''] : []),
     '## What is red', '', ...red(repos),
     '## What is getting better or worse', '', ...changes(repos, days),
     '## The numbers', '',
@@ -66,6 +83,12 @@ export function report(repos, { policy, now }) {
     ...table(['Repo', 'Latest run', 'Changed result on one commit', 'Slowest'], repos.map(({ repo, a }) => [text(repo),
       Object.entries(a.tests.latest).map(([k, n]) => `${n} ${k}`).join(', ') || 'no test results uploaded', a.tests.recorded ? a.tests.unstable.map(text).join('<br>') || 'none seen' : 'unknown',
       a.tests.slowest.map(t => `${text(t.test)} (${duration(t.ms)})`).join('<br>') || 'unknown'])),
+    ...table(['Repo', 'Independent tests', 'Not yet probed', 'Test files left out by selection', 'Selection checked', 'Selection missed'], repos.map(({ repo, a }) => [text(repo),
+      a.probe ? `${a.probe.independent} of ${a.probe.probed}` : 'unknown', a.probe ? plural(a.probe.left, 'file') : 'all',
+      a.selection.runs ? percent(a.selection.left) : 'not used', a.selection.runs ? plural(a.selection.checked, 'full run') : 'not used', a.selection.checked ? plural(a.selection.missed, 'time') : 'unknown'])),
+    '## Problems that reached the default branch', '',
+    ...table(['Repo', 'Recent', 'Ever recorded', 'Median time unnoticed, at least', 'Longest', 'Answered'], repos.map(({ repo, a }) => missedRow(repo, a, now, days))),
+    'Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.', '',
     '## Jobs that both passed and failed on the same commit, recently', '',
     ...(unstable.length ? [...table(['Repo', 'Workflow', 'Job', 'Failed', 'Commits'], unstable), 'Either the job is flaky, or it depends on something outside the repo.', ''] : [
       `None, out of ${repos.reduce((n, { a }) => n + a.unstable.repeated, 0)} times a job ran more than once on a commit.`, '']),
