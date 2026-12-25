@@ -33,7 +33,7 @@ jobs:
       # file is read from main, so a change to the pin has no effect until after that change was judged.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 1496aedfc7ce11f92379ed2a15dfb4c6d92e2f624d1a2cc88eec884d85bb76f5
+          ref: 75f478b1daa1f6818dda54e4c107466dedaf80368fff0891febb87caf194feaa
           path: .judge
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

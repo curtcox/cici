@@ -27,7 +27,7 @@ const HELP = `cici: continuous improvement for continuous integration
     --root <dir> --repo <name>   the clone the commit is in, and its name (default: here, and the first in the config)
     --base <ref>                 compare with this instead of the commit before
     --prompt <file>              write what a reviewer should read, and stop. A large change has several,
-                                 and one more once --reply has the replies to those
+                                 and more once --reply has the replies to those: checks of any block, then a final one
     --reply <file> --model <m>   use a reply that is already there
   cici overturn <commit> --to <pass|block> --why <reason>
                                  record that a verdict was wrong
