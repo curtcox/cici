@@ -3,12 +3,15 @@
 Continuous improvement for continuous integration.
 
 A tool that makes the CI of many small repositories better over time and shows that it did. So far it
-measures, runs tests, and says what to do about what it finds. It does not change or block anything yet.
+measures, runs tests, and says what to do about what it finds. A judge reports whether changes serve their
+purpose. Nothing is changed or blocked yet.
 
 - [**Report**](https://github.com/curtcox/cici/tree/evidence#readme): what is red, what is changing, and what is unknown
 - [Design](docs/design.md)
 - [Work list](TASKS.md)
-- Experiments: [can a judge tell gaming from honest work?](experiments/2026-12-25-judge/README.md),
+- [Letting the judge block](docs/judge-setup.md): what the owner has to set up
+- Experiments: [can a judge tell gaming from honest work?](experiments/2026-12-25-judge/README.md)
+  [And on cases it wasn't designed around?](experiments/2026-12-25-judge-2/README.md)
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
@@ -27,6 +30,16 @@ which can write JUnit XML to `$CICI_JUNIT`.
 
 A result that passed earlier on exactly the same inputs is not run again, and is reported as that, not as passed.
 A failure that passes when repeated is reported as flaky and still fails the run.
+
+## Judge
+
+    node src/cli.js judge <commit> --prompt review.md            # what a reviewer should read
+    node src/cli.js judge <commit> --reply reply.json --model m  # what follows from the reply
+    node src/cli.js overturn <commit> --to pass --why "..."
+
+[Rules](src/rules.js) ask questions about a change, and a reviewer answers them following [the prompt](judge/prompt.md).
+Set `"reviewer": { "command": [...], "model": "..." }` in `cici.json` to a command that reads the prompt and writes the
+reply. Without one, a verdict is "incomplete", never "pass". The judge is tested on [these cases](judge/cases).
 
 ## Measure
 

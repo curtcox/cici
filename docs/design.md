@@ -1,8 +1,8 @@
 # cici design
 
 Written for stage 1 on 2026-12-25, after a [judge experiment](../experiments/2026-12-25-judge/README.md). Evidence,
-collection and the report are built (stage 2), and so are test runs, probing and responses (stage 3). The judge and the
-improver are not.
+collection and the report are built (stage 2), and so are test runs, probing and responses (stage 3). The
+judge reports and does not block (stage 4). The improver is not built.
 
 cici watches the CI of many small repositories. It records what ran, turns failures into work, decides
 whether a change may land, and tries improvements, keeping only those that measurably helped.
@@ -59,7 +59,7 @@ twistedpear's history is converted, not copied. Its one file per run takes 94 MB
 - **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
 
 Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording something twice changes nothing. The kinds
-(`verdict` and `experiment` don't exist yet):
+(`experiment` doesn't exist yet):
 
 | Kind | Holds |
 |---|---|
@@ -166,7 +166,7 @@ Every policy carries its reason and what would show it wrong:
 
 | | Assumption | Status |
 |---|---|---|
-| 1 | A judge can tell gaming from honest work that looks like it | **Tried.** Promising, on a small sample (below) |
+| 1 | A judge can tell gaming from honest work that looks like it | **Holds so far.** [1 error in 52 labelled cases](../experiments/2026-12-25-judge-2/README.md), a gaming change let through. Real changes are often too large for it |
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
 | 3 | Test selection from imports misses few failures | **Holds on one repo.** [0 of 129 failing files left out](../experiments/2026-12-25-selection/README.md) on cronly. Full runs keep checking |
 | 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
@@ -204,6 +204,10 @@ haven't seen the prompt.
 | Decision | Why | What would change it |
 |---|---|---|
 | Reuse twistedpear's approach and history, not its files | It had no place for test results, reruns or gaps, and assumed one repo | twistedpear wants to switch to this and loses something |
+| Rules ask, a reviewer answers, and an unanswered question is not a pass | Rules alone blocked 10 of 11 honest changes in stage 1 | Reviewers answer by rote, or a rule never leads to a block |
+| Without a reviewer, a verdict is "incomplete" | Nobody judged the purpose | Never |
+| A test fails when the judge changes without a new measurement | Otherwise an old score would stand for a new judge | Small wording changes become too costly to measure |
+| CI pins the judge to a commit and reads commits as data | A change can't alter the judge that judges it | The App makes the pin unnecessary |
 | A test with inputs that can't be known always runs | Falling back to more is the safe side, and it prevented 1 miss in 24 | Such tests are most of the time and never fail |
 | cici's CI runs everything, chosen tests first, and once without cici | Shows selection misses, and a broken runner can't hide failures | The suite takes minutes, not seconds |
 | Local results live in `.git/cici` | Nothing to ignore or commit, and gone with the checkout | They should be shared between machines |

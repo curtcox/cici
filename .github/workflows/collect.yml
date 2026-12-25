@@ -28,6 +28,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0
+      # The judge is the last released one, never the one in the change it judges. Its commit is pinned here, and this
+      # file is read from main, so a change to the pin has no effect until after that change was judged.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 9ab1e5b4a3b4f7f97fbb1f9f7b4933ae929b8979d95edebc0b205de5ae426db6
+          path: .judge
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
@@ -36,6 +44,9 @@ jobs:
         run: node src/cli.js collect
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # Report-only. It reads commits as data, runs none of their code, and gets no token.
+      - if: always() && steps.collect.outcome != 'skipped'
+        run: node .judge/src/cli.js judge main --unjudged --root . --repo curtcox/cici --store .cici --config .judge/cici.json
       # A failed collection is evidence too, so report and publish it.
       - if: always() && steps.collect.outcome != 'skipped'
         run: node src/cli.js respond && node src/cli.js report && node src/cli.js publish
