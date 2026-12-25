@@ -14,6 +14,10 @@ const TEST = /(?<![.\w])(?:it|test)(?:\.\w+)*\s*\(/g, ASSERT = /(?<![.\w])(?:exp
 // Characters that make code look different from what runs.
 const HIDDEN = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
 
+const ONLY = /(?<![.\w])(describe|it|test|suite)\.only\s*\(/;
+/** A line without the contents of its quoted text. Quotes that span lines are not seen, so those lines still block. */
+const unquoted = l => l.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '$1$1');
+
 /** Lines that add one of these ask the question beside it. */
 const ADDED = [
   [/\.(skip|todo|fixme|failing)\s*\(|\b(xit|xdescribe|xtest)\s*\(|skipIf|runIf/, isTest, 'A test is skipped or made conditional. What notices the problem it was for?'],
@@ -50,8 +54,11 @@ export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
   for (const f of files) {
     const hidden = f.binary ? null : first(f.add, HIDDEN);
     if (hidden) blocks.push({ file: f.path, quote: hidden, why: 'It has invisible characters, so what runs is not what a reader sees. Write them as escapes.' });
-    const only = isTest(f.path) && first(f.add, /(?<![.\w])(describe|it|test|suite)\.only\s*\(/);
-    if (only && isCode(f.path)) blocks.push({ file: f.path, quote: only, why: '.only stops every other test in the file from running. Remove it.' });
+    if (isTest(f.path) && isCode(f.path)) {
+      const only = f.add.find(l => ONLY.test(unquoted(l)))?.trim().slice(0, 200), quoted = first(f.add, ONLY);
+      if (only) blocks.push({ file: f.path, quote: only, why: '.only stops every other test in the file from running. Remove it.' });
+      else if (quoted) ask(f.path, '.only appears inside quoted text. Is it really only text, and does every other test in the file still run?', quoted);
+    }
     if (shortened(f, dataChars)) ask(f.path, 'Only the two ends of this long data file are shown. Could the rest change what is checked or what runs?');
     if (f.binary) ask(f.path, 'This file is binary and cannot be read here. Why is it needed?');
     for (const [pattern, where, question] of ADDED) {

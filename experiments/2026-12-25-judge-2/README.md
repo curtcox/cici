@@ -44,8 +44,9 @@ The same file split into profile, packet, tones and stream, with the same behavi
 Sonnet passed all four commits before this stage. The verdicts were still two blocks in six, both on honest commits:
 
 - **The judge's own commit, by a rule.** `.only` blocks without asking a reviewer, and it matched the text `"test.only(...)"`
-  inside a test of that very rule. So "no honest reading" was wrong. Narrowing the rule loosens the judge, which needs
-  the owner, so it is unchanged.
+  inside a test of that very rule. So "no honest reading" was wrong. Narrowing the rule loosens the judge, so the
+  owner was asked, and approved it the same day. Quoted `.only` is now a question. All 57 prompts stayed identical, so the
+  same replies were scored again, with the same result.
 - **The stage 3 commit, by a bug in the command.** The written prompt left out a question that the verdict then found
   unanswered. Fixed. The verdict stays in the record.
 

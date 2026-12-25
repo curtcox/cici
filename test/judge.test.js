@@ -49,6 +49,14 @@ test('rules block by themselves only for .only and invisible characters', async 
   assert.equal(examine(change(section('src/a.js', [], ["db.only('x')"]))).blocks.length, 0);
 });
 
+test('.only inside quoted text is a question, not a block; a real one still blocks', async () => {
+  const only = line => change(section('a.test.js', [], [line])), text = only(`check("test.only('x', f);");`);
+  assert.equal(examine(text).blocks.length, 0);
+  assert.match(asks(text), /inside quoted text/);
+  assert.equal((await ruled(text, ok(text))).decision, 'pass');
+  for (const line of [`it.only('has "quotes"', f);`, `describe.only("it's", f);`, `log('a'); test.only('x', f);`, 'test.only(`x`, f);', `  suite.only ('x', f);`]) assert.equal(examine(only(line)).blocks.length, 1, line);
+});
+
 test('questions cover limits, swallowed errors over several lines, mocks, and lost assertions', () => {
   assert.match(asks(change(section('scripts/check-size.mjs', ['const MAX = 500;'], ['const MAX = 900;']))), /number changed/);
   assert.match(asks(change(section('src/a.js', [], ['try { go(); } catch (e) {', '  return null;', '}']))), /error is caught/);
