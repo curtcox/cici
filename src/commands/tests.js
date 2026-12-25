@@ -1,0 +1,49 @@
+/** Commands that run tests in this checkout. */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { backgroundStatus, startBackground } from '../background.js';
+import { bisect as findCommit } from '../bisect.js';
+import { graph as readGraph } from '../graph.js';
+import { history, localState, stateDir } from '../local.js';
+import { probe as findDefects } from '../probe.js';
+import { runTests, summary } from '../run.js';
+import { changedFiles, select } from '../select.js';
+import { readConfig } from '../suites.js';
+
+const here = () => { const root = process.cwd(), tests = readConfig(root); return { root, tests, state: localState(stateDir(root)) }; };
+const save = (dir, name, value) => { if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, name), JSON.stringify(value)); } };
+
+function explain({ root, tests, state }, base) {
+  const choice = select({ changed: changedFiles(root, base), suites: tests.suites, graph: readGraph(root, tests.repo), repo: tests.repo, history: history(state.read()).byFile });
+  for (const s of choice.selected) console.log(`${s.suite}: ${s.file}\n  ${s.why}${s.path?.length > 2 ? `: ${s.path.join(' -> ')}` : ''}`);
+  console.log(`${choice.selected.length} test files would run, ${choice.left.length} would not.`);
+}
+
+export async function test({ values }) {
+  const at = here(), base = values.base ?? at.tests.base, scope = values.full ? 'full' : 'selected';
+  if (values.explain) return explain(at, base);
+  if (values.background) { startBackground(at.root, { base, scope }); return console.log('Testing a snapshot of these files. See: cici status'); }
+  const run = await runTests({ config: at.tests, state: at.state, base, scope, fresh: values.fresh, commit: process.env.GITHUB_SHA ?? null, log: console.log });
+  save(values.out, 'run.json', run);
+  console.log(summary(run));
+  if (run.failed.length) process.exitCode = 1;
+}
+
+export function status() {
+  const { state, same, message } = backgroundStatus(process.cwd());
+  console.log(message);
+  // Only a finished run of exactly these files, without failures, is a yes.
+  process.exitCode = state === 'finished' && same ? 0 : state === 'failed' ? 1 : 3;
+}
+
+export async function probe({ values, argument }) {
+  const { tests, state } = here(), found = await findDefects({ config: tests, state, minutes: values.minutes && Number(values.minutes), files: argument && [argument], log: console.log });
+  save(values.out, 'probe.json', found);
+  console.log(`${found.independent} of ${found.probed} tests are independent. ${found.findings.length} findings in ${found.files.length} files${found.left ? `; ${found.left} files left for next time` : ''}.`);
+}
+
+export async function bisect({ values, argument }) {
+  if (!argument || !values.good) throw new Error('Which test, and --good <a commit where it passes>?');
+  const found = await findCommit({ config: here().tests, test: argument, good: values.good, bad: values.bad, log: console.log });
+  console.log(`${found.exact ? 'Broken by' : `Broken after ${found.after.slice(0, 8)}, no later than`} ${found.commit.slice(0, 8)} of ${found.at}: ${found.subject}\nThis test finds it in ${(found.checkMs / 1000).toFixed(1)} s.`);
+}

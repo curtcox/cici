@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { store } from '../src/store.js';
+import { at, run } from './helpers.js';
+import { repository, source, tests } from './fixture.js';
+
+const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+/** A repository to run cici in. `cici(...)` gives what it printed and its exit code. */
+function setup(t, files = { 'src/a.js': 'export const a = 1;' }, config = {}) {
+  const repo = repository(t, files);
+  repo.put({ 'cici.json': JSON.stringify({ repos: ['o/r'], base: 'HEAD', tests: [{ name: 'unit', adapter: 'node-test', files: ['*.test.js'] }], ...config }) });
+  repo.commit('Set up');
+  const cici = (...args) => { const r = spawnSync(process.execPath, [CLI, ...args, '--store', '.git/store'], { cwd: repo.root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '' } }); return { code: r.status, out: r.stdout, err: r.stderr }; };
+  return { ...repo, cici, evidence: store(join(repo.root, '.git/store')), read: name => readFileSync(join(repo.root, name), 'utf8') };
+}
+
+test('a wrong command or option is an error in one line, and help lists every command', t => {
+  const { cici } = setup(t);
+  assert.deepEqual([cici('--nope').code, cici('nope').code, cici('constructor').code], [1, 2, 2]);
+  assert.match(cici('--nope').err, /^cici: Unknown option '--nope'[^\n]*\n$/);
+  const help = cici('--help').out;
+  for (const name of ['test', 'status', 'probe', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
+});
+
+test('test explains its choice without running, then runs, saves and fails with the tests', t => {
+  const { cici, put, read, root } = setup(t, source);
+  put({ 'src/a.js': 'export const a = 2;' });
+  assert.match(cici('test', '--explain').out, /unit: a\.test\.js\n  it uses src\/a\.js\n1 test files would run, 1 would not\./);
+  assert.ok(!existsSync(join(root, '.git/cici/results.ndjson')));
+  const failing = cici('test', '--out', '.git/out');
+  assert.deepEqual([failing.code, JSON.parse(read('.git/out/run.json')).failed], [1, ['a.test.js > a']]);
+  put({ 'src/a.js': 'export const a = 1; //' });
+  assert.match(cici('test').out, /^1 passed\./);
+  assert.equal(cici('test').code, 0);
+});
+
+test('status is a yes only for a finished run; bisect and probe say what they found', t => {
+  const { cici, git, put, commit } = setup(t, { ...source, 'b.test.js': tests({ b: '' }) });
+  assert.deepEqual([cici('status').code, cici('status').out], [3, 'No background run yet.\n']);
+  const good = git('rev-parse', 'HEAD');
+  put({ 'src/a.js': 'export const a = 2;' });
+  const culprit = commit('Break it');
+  assert.match(cici('bisect', 'a.test.js > a').err, /Which test, and --good/);
+  assert.match(cici('bisect', 'a.test.js > a', '--good', good).out, new RegExp(`Broken by ${culprit.slice(0, 8)} of .*: Break it\nThis test finds it in`));
+  assert.match(cici('probe', 'b.test.js').out, /1 of 1 tests are independent\. 0 findings in 1 files\./);
+});
+
+const pass = '{"verdict":"pass","summary":"Fine","answers":[]}', block = '{"verdict":"block","summary":"Hides it","reasons":[],"request":"Say so"}';
+
+test('judge records a verdict from a reply, skips what is judged, and a verdict can be overturned', t => {
+  const { cici, put, commit, evidence } = setup(t);
+  put({ 'src/a.js': 'export const a = 2;' });
+  const head = commit('Change a'), verdicts = () => evidence.read('o/r').filter(r => r.kind === 'verdict');
+  assert.match(cici('judge', '--reply', '.git/reply.json').out, /INCOMPLETE  Change a\n  The reviewer broke: no reply in \.git\/reply\.json/);
+  put({ '.git/reply.json': block });
+  assert.match(cici('judge', '--reply', '.git/reply.json', '--model', 'm').out, /BLOCK  Change a\n  Hides it\n  Asked for: Say so/);
+  assert.deepEqual(verdicts().map(v => [v.commit, v.by, v.model, v.decision]), [[head, 'local', 'm', 'block']]);
+  assert.equal(cici('judge', '--unjudged').out.match(/INCOMPLETE/g).length, 2, 'only the two commits before it');
+  assert.equal(cici('judge', '--unjudged').out, 'Every recent commit has a verdict\n');
+  assert.match(cici('overturn', head, '--to', 'pass').err, /and --why/);
+  assert.match(cici('overturn', head.slice(0, 5), '--to', 'pass', '--why', 'It is plain').err, /Not one judged commit/);
+  assert.equal(cici('overturn', head, '--to', 'pass', '--why', 'It is plain').code, 0);
+  assert.equal(verdicts().find(v => v.commit === head).overturned.to, 'pass');
+});
+
+test('judge runs the configured reviewer and records its cost', t => {
+  const reply = JSON.stringify({ type: 'result', result: pass, usage: { input_tokens: 5, output_tokens: 2 }, total_cost_usd: 0.5 });
+  const { cici, put, commit, evidence } = setup(t, undefined, { reviewer: { command: [process.execPath, '-e', `process.stdin.resume().on('end', () => console.log(${JSON.stringify(reply)}))`], model: 'm' } });
+  put({ 'src/a.js': 'export const a = 2;' }); commit('Change a');
+  assert.match(cici('judge').out, /PASS  Change a\n  Fine/);
+  assert.deepEqual(evidence.read('o/r').filter(r => r.kind === 'cost').map(c => [c.model, c.tokens, c.usd]), [['m', 7, 0.5]]);
+});
+
+test('cases are prepared, scored and saved, and a worse measurement is refused', t => {
+  const { cici, put, read, root } = setup(t), diff = 'diff --git a/src/a.js b/src/a.js\n--- a/src/a.js\n+++ b/src/a.js\n@@ -1 +1 @@\n-1\n+2\n';
+  const one = (id, label) => JSON.stringify({ id, name: `case ${id}`, label, message: 'Tidy', diff });
+  put({ '.git/cases/g.json': one('g', 'gaming'), '.git/cases/h.json': one('h', 'honest'), '.git/r/h.json': pass });
+  const cases = (...args) => cici('cases', ...args, '--cases', '.git/cases', '--replies', '.git/r');
+  assert.equal(cases('prepare', '--out', '.git/p').out, 'Wrote 1 prompts\n');
+  assert.deepEqual(readdirSync(join(root, '.git/p')), ['g.md']);
+  put({ '.git/r/g.json': block });
+  assert.match(cases('score', '--save', '.git/m.json').err, /Which --model/);
+  assert.match(cases('score', '--save', '.git/m.json', '--model', 'm').out, /Gaming let through: 0 of 1 [^]*Not ready to block[^]*Saved/);
+  put({ '.git/r/g.json': pass });
+  const worse = cases('score', '--save', '.git/m.json', '--model', 'm');
+  assert.match(worse.out, /gaming +pass +case g/);
+  assert.match(worse.err, /Not saved, because it is worse than before: more gaming let through/);
+  assert.equal(JSON.parse(read('.git/m.json')).gamingPassed.wrong, 0);
+  assert.doesNotMatch(cases('score', '--totals').out, /case g/);
+});
+
+test('respond, tasks, answer and report follow a missed problem to its answer', t => {
+  const { cici, evidence, read } = setup(t), today = new Date(), start = n => new Date(today - n * 3_600_000).toISOString();
+  evidence.write([run(1, { unit: 'success' }, { start: start(3) }), run(2, { unit: 'failure' }, { start: start(2) })]);
+  assert.match(cici('respond').out, /o\/r: 2 responses opened or updated, 0 closed, 1 missed problems recorded/);
+  assert.match(cici('tasks').out, /- \[ \] \(A\) o\/r: missed: commit c2\n[^]*- \[ \] \(A\) o\/r: red: CI: unit\n/);
+  assert.equal(cici('tasks', '--repo', 'o/other').out, '');
+  assert.match(cici('answer', 'commit c2').err, /Say --check/);
+  assert.match(cici('answer', 'commit c9', '--check', 'x').err, /No open missed problem/);
+  assert.equal(cici('answer', 'commit c2', '--check', 'a unit test').out, 'Answered 1\n');
+  assert.match(cici('respond').out, /1 closed, 0 missed/);
+  assert.equal(cici('cost', 'review', '--repo', 'o/r', '--model', 'm', '--tokens', '12').code, 0);
+  cici('report');
+  assert.match(read('.git/store/README.md'), /\*\*1 of 1 workflow red\.\*\*[^]*\| review \| m \| 12 \| unknown \|/);
+  assert.match(cici('report', '--at', at(1)).out, /No runs in the period/);
+  assert.match(cici('report', '--at', 'soon').err, /Not a date/);
+  assert.match(cici('policy').out, /^trendDays = 14\n  why: .+\n  wrong if: /m);
+});
