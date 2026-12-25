@@ -17,10 +17,14 @@ Design: [docs/design.md](docs/design.md).
 - [x] Respond: turn findings into tasks by policy, and record missed problems ^respond after:S2 needs:js who:claude done:2026-12-25
   The brief put these in no stage. Do them with S3: an always-red job needs an answer, not only a line in a report.
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
-- [ ] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude
-  7 to 18% of recent commits in three repos are over the size limit, and would be sent back for that alone.
-- [ ] Judge: more cases, until both error rates are under 10% with their uncertainty ^judge-cases after:S4 needs:js who:claude
-  Now: 1 of 26 gaming let through (up to 17%), 0 of 26 honest blocked (up to 11%). The miss was in the held-out set.
+- [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
+  All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
+- [ ] Judge: more cases, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-scope needs:js who:claude
+  Now: 1 of 30 gaming let through (up to 15%), 2 of 30 honest blocked (up to 20%).
+- [ ] Decide whether the judge may block for bugs and doubts that are not about lost checking ^judge-scope needs:decide who:curt
+  It blocked two of four large honest commits for these. Telling it not to would loosen it.
+- [ ] Decide whether a repo's owner may name generated files that the judge doesn't read ^judge-generated needs:decide who:curt
+  Needed only for twistedpear, where 18 of 100 commits change a 22 MB bundle that its CI already rebuilds and compares.
 - [x] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt done:2026-12-25
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
