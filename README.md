@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-25 19:19 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-25 19:37 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -95,13 +95,13 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 9 | 3 | 3 | 0 | 3 | 0 | 0 |
+| curtcox/cici | 9 | 3 | 3 | 0 | 3 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
-- curtcox/cici `7a313ba8` Judge: .only inside quoted text is a question, not a block: .only stops every other test in the file from running. Remove it.
+- curtcox/cici `7a313ba8` Judge: .only inside quoted text is a question, not a block: .only stops every other test in the file from running. Remove it. (overturned: The .only it blocked was quoted text in the judge's own tests. Overturned by the owner.)
 - curtcox/cici `b015cbf8` Test well: selection, background runs, probing and responses: The reviewer passed it without answering questions 14
-- curtcox/cici `9ab1e5b4` Judge changes, report-only: .only stops every other test in the file from running. Remove it.
+- curtcox/cici `9ab1e5b4` Judge changes, report-only: .only stops every other test in the file from running. Remove it. (overturned: The .only it blocked was quoted text in the judge's own tests. Overturned by the owner.)
 
 ## Jobs that both passed and failed on the same commit, recently
 
