@@ -1,0 +1,83 @@
+# CI report
+
+Evidence up to 2026-12-25 16:05 UTC. "Recent" means the last 14 days.
+
+**4 of 8 workflows red.** 0 measures better, 0 worse, 2 the same, 2 with too few runs to say.
+
+## What is red
+
+**curtcox/twistedpear: Nightly** has failed 159 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-25.
+
+- ios-sim: **always red**, 129 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
+- Nightly gate — Dependency advisory scan: **always red**, 114 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
+
+**curtcox/twistedpear: CodeQL nightly** has failed 19 runs in a row since 2026-08-17. It last ran on 2026-12-21.
+
+- analyze (java-kotlin, ubuntu-latest, none): **always red**, 19 failures in a row since 2026-08-17, at "Run github/codeql-action/analyze@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd"
+
+**curtcox/twistedpear: CI** has failed 67 runs in a row since 2026-08-24, and has never passed in the recorded history. It last ran on 2026-08-28.
+
+- freenet-offline: **always red**, 67 failures in a row since 2026-08-24, at "Verify reproducible contract artifacts"
+- miniapp-conformance: **always red**, 67 failures in a row since 2026-08-24, at "Run npm run test:handbook"
+- devstudio-loop: **always red**, 67 failures in a row since 2026-08-24, at "Run npm run test:devstudio-loop"
+- ci-green: **always red**, 67 failures in a row since 2026-08-24, at "Require every CI dependency to succeed"
+- Gate — Multi-language function complexity: 2 failures in a row since 2026-08-28, at "Run Multi-language function complexity"
+
+**curtcox/twistedpear: Site checks** has failed 1 run since 2026-08-28. It last ran on 2026-08-28.
+
+- reported-checks: 1 failure since 2026-08-28, at "Fail if reported checks failed"
+
+## What is getting better or worse
+
+| Repo | Workflow | Measure | Previous 14 days | Last 14 days | Change |
+|---|---|---|---|---|---|
+| curtcox/twistedpear | Nightly | time | 3 h | 3 h | same |
+| curtcox/twistedpear | Nightly | pass rate | 0% | 0% | same |
+
+Too few runs to compare: curtcox/twistedpear: CodeQL nightly.
+
+## The numbers
+
+| Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
+|---|---|---|---|---|---|---|
+| curtcox/cici | 0 | none | none | none | 0 s | 0 s |
+| curtcox/twistedpear | 16 | 1.9 min | none | 100% | 68 h | 118 h |
+
+Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
+
+## Tests
+
+| Repo | Latest run | Changed result on one commit | Slowest |
+|---|---|---|---|
+| curtcox/cici | no test results uploaded | unknown | unknown |
+| curtcox/twistedpear | no test results uploaded | unknown | unknown |
+
+## Jobs that both passed and failed on the same commit, recently
+
+| Repo | Workflow | Job | Failed | Commits |
+|---|---|---|---|---|
+| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 14 | 1 |
+
+Either the job is flaky, or it depends on something outside the repo.
+
+## Runs that repeated a known answer
+
+| Repo | Workflow | Commit | Runs | Runner time after the first | When |
+|---|---|---|---|---|---|
+| curtcox/twistedpear | Nightly | `4b679e44` | 118 | 551 h | 2026-08-29 to 2026-12-25 |
+| curtcox/twistedpear | CodeQL nightly | `4b679e44` | 17 | 5 h | 2026-08-31 to 2026-12-21 |
+| curtcox/twistedpear | Nightly | `719128ad` | 4 | 2 h | 2026-07-25 to 2026-07-28 |
+
+## Not measured yet
+
+- What was missed, and for how long: stage 3
+- Selection misses: stage 3
+- Independence: stage 3
+- What was gamed, and judge errors: stage 4
+- What cici changed, and whether it helped: stage 5
+- AI cost: none used by cici so far
+
+## Gaps in the evidence
+
+- curtcox/cici: never collected; imported history only
+- curtcox/twistedpear: never collected; imported history only
