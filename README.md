@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-25 18:57 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-25 18:58 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -65,7 +65,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 10 | none | 19 s | 0% | 4.2 min | 4.2 min |
+| curtcox/cici | 12 | none | 21 s | 0% | 5.2 min | 5.2 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -74,12 +74,12 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | 65 passed | none seen | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.6 s)<br>test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (0.9 s)<br>test/background.test.js &#62; bisect finds the commit that broke a test written later (0.7 s) |
+| curtcox/cici | 66 passed | none seen | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (3.6 s)<br>test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (1.1 s)<br>test/run.test.js &#62; a result is reused only for identical inputs, and is never called passed (1.1 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 49 of 49 | 0 files | 0% | 0 full runs | unknown |
+| curtcox/cici | 49 of 49 | 0 files | 0% | 1 full run | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 
 ## Problems that reached the default branch
@@ -95,7 +95,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 6 | 3 | 2 | 0 | 1 | 0 | 0 |
+| curtcox/cici | 7 | 3 | 2 | 0 | 2 | 0 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
