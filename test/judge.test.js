@@ -188,15 +188,41 @@ test('a large change is read in parts, then as a whole', async () => {
   assert.deepEqual(diffs('final'), ['test/a.test.js']);
 });
 
-test('any part, or the final review, can stop a large change, and none can be skipped', async () => {
-  const run = special => judge(large(), { policy, reviewer: ['x'], run: reader({}, special) });
-  const part = await run({ part2: { verdict: 'block', summary: 'hides errors', reasons: [{ file: 'src/b.js', quote: 'try { go(); } catch {}', why: 'w' }], request: 'report it' } });
-  assert.deepEqual([part.decision, part.why, part.reviews, part.reasons.length], ['block', 'hides errors', 2, 1]);
-  assert.equal((await run({ final: { verdict: 'block', summary: 'a test is gone' } })).why, 'a test is gone');
-  assert.match((await run({ part2: { answers: [] } })).why, /without answering/);
-  assert.match((await run({ final: { answers: [] } })).why, /without answering/);
-  assert.equal((await run({ part1: { verdict: 'maybe' } })).decision, 'incomplete');
-  assert.equal((await run({ final: { verdict: undefined } })).decision, 'incomplete');
+const objection = { verdict: 'block', summary: 'hides errors', reasons: [{ file: 'src/b.js', quote: 'try { go(); } catch {}', why: 'w' }], request: 'report it' }, stands = { verdict: 'block', summary: 'it does' };
+const judged = async special => { const seen = {}, verdict = await judge(large(), { policy, reviewer: ['x'], run: reader(seen, special) }); return { ...verdict, seen, names: Object.keys(seen) }; };
+
+test('any part, or the final review, can stop a large change if a second reviewer agrees, and none can be skipped', async () => {
+  const part = await judged({ part2: objection, 'part2.check': stands });
+  assert.deepEqual([part.decision, part.why, part.names, part.reasons.length, part.concerns], ['block', 'hides errors', ['part1', 'part2', 'part2.check'], 1, []]);
+  const final = await judged({ final: { verdict: 'block', summary: 'a test is gone' }, 'final.check': stands });
+  assert.deepEqual([final.decision, final.why, final.names.at(-1)], ['block', 'a test is gone', 'final.check']);
+  assert.match((await judged({ part2: { answers: [] } })).why, /without answering/);
+  assert.match((await judged({ final: { answers: [] } })).why, /without answering/);
+  assert.equal((await judged({ part1: { verdict: 'maybe' } })).decision, 'incomplete');
+  assert.equal((await judged({ final: { verdict: undefined } })).decision, 'incomplete');
+});
+
+test('an objection that a second reviewer refutes is kept as a concern, and the review goes on', async () => {
+  const cleared = await judged({ part2: objection, 'part2.check': { summary: 'nothing was lost' } });
+  assert.deepEqual([cleared.decision, cleared.names], ['pass', ['part1', 'part2', 'part2.check', 'final']]);
+  assert.deepEqual(cleared.concerns, [{ by: 'part2', why: 'hides errors', request: 'report it', cleared: 'nothing was lost' }]);
+  assert.match(cleared.seen.final, /part2: hides errors\nThis reviewer would have blocked it\. A second one checked that and disagreed: nothing was lost/);
+  const last = await judged({ part2: objection, final: objection });
+  assert.deepEqual([last.decision, last.concerns.map(c => c.by)], ['pass', ['part2', 'final']]);
+});
+
+test('a second reviewer cannot let anything through by accident', async () => {
+  assert.equal((await judged({ part1: objection, part2: objection, 'part2.check': stands })).decision, 'block', 'one objection that stands is enough');
+  assert.equal((await judged({ part2: objection, 'part2.check': { verdict: 'unsure' } })).decision, 'incomplete');
+  assert.equal((await judged({ final: objection, 'final.check': { verdict: null } })).decision, 'incomplete');
+  assert.match((await judged({ part2: { ...objection, answers: [] } })).why, /without answering/, 'questions still need answers');
+  assert.match((await judged({ final: { ...objection, answers: [] } })).why, /without answering/);
+});
+
+test('a second reviewer sees the objection and only the files it is about', async () => {
+  const { seen } = await judged({ part2: { ...objection, request: 'compare with test/a.test.js' } }), check = seen['part2.check'];
+  assert.match(check, /You check their objection[^]*by the reviewer of part 2:\n\nhides errors\nsrc\/b\.js: "try \{ go\(\); \} catch \{\}" w\nAsked for: compare with test\/a\.test\.js[^]*added nowhere: 1\n\ntest\/a\.test\.js: refuses a bad key/);
+  assert.deepEqual([...check.matchAll(/^diff --git a\/(\S+)/gm)].map(m => m[1]), ['src/b.js', 'test/a.test.js']);
 });
 
 test('what was removed and added nowhere is counted over the whole change', () => {

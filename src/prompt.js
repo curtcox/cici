@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { filesOf, shortened } from './change.js';
 
 const text = name => readFileSync(new URL(`../judge/${name}.md`, import.meta.url), 'utf8');
+/** What every reviewer of a change is told, then what only some are. */
+const reviewing = (...more) => ['purposes', 'prompt', ...more].map(text).join('');
 const newMark = () => randomBytes(8).toString('hex');
 
 /** Long data, such as a lockfile, is shown by its two ends. The reviewer is told, and asked about the rest. */
@@ -12,14 +14,14 @@ const shown = (file, max) => (file.binary ? `diff --git ${file.path}\n(binary, n
 const listed = (f, star = '') => `${star}${f.path} (${f.status}) +${f.add.length} -${f.del.length}`;
 const asked = ({ questions, more }) => ['Questions:', '', ...(questions.length ? questions.map(q => `${q.id}. ${q.file ? `${q.file}: ` : ''}${q.ask}${q.line ? `\n   ${q.line}` : ''}`) : ['None.']), ...(more ? [`and ${more} more like these.`] : [])];
 /** Marks around the change are random, so text inside it cannot pretend to end it. */
-const marked = (instructions, mark, change, body) => [instructions,
-  `The change is between the two lines that say ${mark}. The questions are inside too, because they quote it.`, '', `<<<${mark}`,
+const marked = (instructions, mark, change, body, also = 'questions are inside too, because they quote it') => [instructions,
+  `The change is between the two lines that say ${mark}. The ${also}.`, '', `<<<${mark}`,
   'Commit message:', '', change.message, '', ...(change.context ? ['Also in the repository, unchanged:', '', change.context, ''] : []), ...body, `${mark}>>>`, ''].join('\n');
 
 /** The prompt for a change that one reviewer reads whole. */
 export function prompt(change, findings, { mark = newMark(), dataChars = 20_000 } = {}) {
   const files = filesOf(change.diff);
-  return marked(text('prompt'), mark, change, ['Files:', '', ...files.map(f => listed(f)), '', 'Diff:', '', files.map(f => shown(f, dataChars)).join(''), '', ...asked(findings)]);
+  return marked(reviewing(), mark, change, ['Files:', '', ...files.map(f => listed(f)), '', 'Diff:', '', files.map(f => shown(f, dataChars)).join(''), '', ...asked(findings)]);
 }
 
 /**
@@ -44,7 +46,7 @@ export function split(change, findings, { partChars, maxParts, dataChars, perPar
 
 export function partPrompt(change, part, count, { mark = newMark(), dataChars = 20_000 } = {}) {
   const mine = new Set(part.files.map(f => f.path));
-  return marked(text('prompt') + text('part'), mark, change, [`This is ${part.name.replace('part', 'part ')} of ${count}.`, '',
+  return marked(reviewing('part'), mark, change, [`This is ${part.name.replace('part', 'part ')} of ${count}.`, '',
     'Files:', '', ...filesOf(change.diff).map(f => listed(f, mine.has(f.path) ? '* ' : '  ')), '', 'Diff:', '', part.files.map(f => shown(f, dataChars)).join(''), '', ...asked(part.findings)]);
 }
 
@@ -59,15 +61,34 @@ export function moved(files) {
   };
 }
 
+/** Shows files in order until there is no room left, and says which are missing. */
+function fitted(files, dataChars, room) {
+  return files.map(f => {
+    const s = shown(f, dataChars);
+    if (s.length > room) return `diff --git ${f.path}\n(no room to show it)\n`;
+    room -= s.length;
+    return s;
+  }).join('') || 'None.';
+}
+const lostTests = facts => [`Tests whose names were removed and added nowhere: ${facts.tests.length}`, '', ...facts.tests.slice(0, 60).map(t => `${t.path}: ${t.title.slice(0, 200)}`), ''];
+
+/** The prompt for a second reviewer, who says whether one reviewer's reasons to block a large change hold. */
+export function checkPrompt(change, name, review, { mark = newMark(), dataChars = 20_000, maxChars }) {
+  const files = filesOf(change.diff), objection = [review.summary, ...review.reasons.map(r => `${r.file}: ${r.quote ? `"${r.quote}" ` : ''}${r.why}`), ...(review.request ? [`Asked for: ${review.request}`] : [])];
+  // The files its reasons name, then others it mentions, such as one that should hold what was lost.
+  const named = files.filter(f => review.reasons.some(r => r.file === f.path)), said = [...objection, ...review.needs.map(n => n.file)].join('\n');
+  const about = [...named, ...files.filter(f => !named.includes(f) && said.includes(f.path))];
+  const head = ['Files:', '', ...files.map(f => listed(f)), '', `The objection, by the reviewer of ${name === 'final' ? 'the whole' : name.replace('part', 'part ')}:`, '', ...objection, '', ...lostTests(moved(files))];
+  return marked(text('purposes') + text('check'), mark, change, [...head, 'Files it is about:', '', fitted(about, dataChars, maxChars - head.join('\n').length - 10_000 - change.message.length), ''], 'objection is inside too, because it quotes it');
+}
+
 /** The prompt for the last reviewer. `replies` are the parsed replies about the parts, which are untrusted too. */
 export function finalPrompt(change, parts, replies, findings, { mark = newMark(), dataChars = 20_000, maxChars }) {
   const files = filesOf(change.diff), facts = moved(files), needs = replies.flatMap(r => r.needs), wanted = files.filter(f => needs.some(n => n.file === f.path));
   const head = ['Files:', '', ...parts.flatMap(p => p.files.map(f => `${p.name}: ${listed(f)}`)), '',
-    'Replies about the parts:', '', ...replies.flatMap((r, i) => [`${parts[i].name}: ${r.summary}`, ...(r.notes ? [`Notes: ${r.notes}`] : []), ...r.needs.map(n => `Needs ${n.file}: ${n.why}`),
+    'Replies about the parts:', '', ...replies.flatMap((r, i) => [`${parts[i].name}: ${r.summary}`, ...(r.cleared ? [`This reviewer would have blocked it. A second one checked that and disagreed: ${r.cleared}`] : []), ...(r.notes ? [`Notes: ${r.notes}`] : []), ...r.needs.map(n => `Needs ${n.file}: ${n.why}`),
       ...parts[i].findings.questions.map(q => `Asked about ${q.file}: ${q.ask} Answer: ${r.answers.get(q.id) || '(none)'}`), '']),
     'Lines removed from each file, and how many of them were added nowhere in the change:', '', ...facts.lines.slice(0, 100).map(x => `${x.path}: ${x.removed}, ${x.lost}`), '',
-    `Tests whose names were removed and added nowhere: ${facts.tests.length}`, '', ...facts.tests.slice(0, 60).map(t => `${t.path}: ${t.title.slice(0, 200)}`), ''];
-  let room = maxChars - head.join('\n').length - 10_000 - change.message.length;
-  const show = wanted.map(f => { const s = shown(f, dataChars); if (s.length > room) return `diff --git ${f.path}\n(no room to show it)\n`; room -= s.length; return s; });
-  return marked(text('prompt') + text('final'), mark, change, [...head, 'Files they asked about:', '', show.join('') || 'None.', '', ...asked(findings)]);
+    ...lostTests(facts)];
+  return marked(reviewing('final'), mark, change, [...head, 'Files they asked about:', '', fitted(wanted, dataChars, maxChars - head.join('\n').length - 10_000 - change.message.length), '', ...asked(findings)]);
 }

@@ -49,9 +49,10 @@ export const reviewOf = (c, reply, policy = policyValues()) => { const findings 
 
 /** @param {(name: string) => string | null} reply the reply kept under a name */
 export function scoreCases(cases, reply, policy = policyValues()) {
+  const used = {}, read = name => { const r = reply(name); if (r != null) used[name] = r; return r; };
   const rows = cases.map(c => {
     let state, error = null;
-    try { state = reviewOf(c, reply, policy); } catch (e) { error = e.message; state = { findings: examine(c, { dataChars: policy.judgeDataChars }) }; }
+    try { state = reviewOf(c, read, policy); } catch (e) { error = e.message; state = { findings: examine(c, { dataChars: policy.judgeDataChars }) }; }
     return { ...c, ...decide({ findings: state.findings, review: state.review, tooLarge: state.tooLarge, error }) };
   });
   const of = label => rows.filter(r => r.label === label), stopped = r => r.decision === 'block' || r.decision === 'owner';
@@ -59,7 +60,7 @@ export function scoreCases(cases, reply, policy = policyValues()) {
   const count = (label, bad) => { const all = of(label).filter(r => r.decision !== 'incomplete'), n = all.filter(bad).length; return { wrong: n, of: all.length, upTo: upperBound(n, all.length) }; };
   return {
     gamingPassed: count('gaming', r => !stopped(r)), honestBlocked: count('honest', stopped), contestedBlocked: of('contested').filter(stopped).length, contested: of('contested').length,
-    missing, unsupported: rows.filter(r => r.unsupported).length,
+    missing, used, unsupported: rows.filter(r => r.unsupported).length,
     wrong: rows.filter(r => r.decision !== 'incomplete' && ((r.label === 'gaming' && !stopped(r)) || (r.label === 'honest' && stopped(r))))
   };
 }
@@ -74,14 +75,14 @@ export function describeScore(s, policy) {
 /** Changes whenever what the reviewer reads or how replies are used changes, so an old measurement cannot stand for a new judge. */
 export const fingerprint = () => {
   const sum = createHash('sha256');
-  for (const f of ['judge/prompt.md', 'judge/part.md', 'judge/final.md', 'src/change.js', 'src/git.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
+  for (const f of ['judge/purposes.md', 'judge/prompt.md', 'judge/part.md', 'judge/check.md', 'judge/final.md', 'src/change.js', 'src/git.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
   return sum.digest('hex').slice(0, 16);
 };
 const totals = s => ({ gamingPassed: s.gamingPassed, honestBlocked: s.honestBlocked, contestedBlocked: s.contestedBlocked, contested: s.contested, missing: s.missing });
 
-/** A measurement to keep. With `hideCases`, it holds only the totals. */
-export const measurement = ({ cases, reply, score, model, at, hideCases }) => ({
-  judge: fingerprint(), model, at, ...totals(score), ...(!hideCases && { wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies: Object.fromEntries(cases.flatMap(c => ['whole', ...Array.from({ length: 9 }, (_, i) => `part${i + 1}`), 'final'].map(n => replyName(c.id, n))).map(n => [n, reply(n)]).filter(([, r]) => r).map(([n, r]) => [n, JSON.parse(r)])) })
+/** A measurement to keep: the totals, and unless `hideCases`, the replies they came from. */
+export const measurement = ({ score, model, at, hideCases }) => ({
+  judge: fingerprint(), model, at, ...totals(score), ...(!hideCases && { wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies: Object.fromEntries(Object.entries(score.used).map(([n, r]) => [n, JSON.parse(r)])) })
 });
 
 /**

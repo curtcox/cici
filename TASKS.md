@@ -19,12 +19,12 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm needs:js who:claude
-  Now: 1 of 30 gaming let through (up to 15%), 2 of 30 honest blocked (up to 20%).
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm needs:js who:claude
+  Now: 1 of 30 gaming let through (up to 15%), 0 of 30 honest blocked (up to 10%). 16 more gaming cases without a miss would do.
 - [x] Decide whether the judge may block for bugs and doubts that are not about lost checking ^judge-scope needs:decide who:curt done:2026-12-25
   The owner chose: report them, don't block. Two wordings failed: experiments/2026-12-25-judge-concerns.
-- [ ] Judge: have a second reviewer confirm each block of a large change ^judge-confirm after:judge-large needs:js who:claude
-  The judge blocks 2 of 4 honest large commits and none of 26 smaller ones. Any of 3 to 5 reviewers can block a large one.
+- [x] Judge: have a second reviewer confirm each block of a large change ^judge-confirm after:judge-large needs:js who:claude done:2026-12-25
+  It blocked 2 of 4 honest large commits, and now none. Evidence: experiments/2026-12-25-judge-confirm.
 - [ ] Decide whether a repo's owner may name generated files that the judge doesn't read ^judge-generated needs:decide who:curt
   Needed only for twistedpear, where 18 of 100 commits change a 22 MB bundle that its CI already rebuilds and compares.
 - [x] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt done:2026-12-25

@@ -24,6 +24,7 @@ function writePrompts({ change, records, policy, file, reply }) {
 function describe(record, verdict) {
   console.log(`${record.commit.slice(0, 8)} ${verdict.decision.toUpperCase()}  ${record.subject}\n  ${verdict.why}${verdict.request ? `\n  Asked for: ${verdict.request}` : ''}`);
   for (const r of verdict.reasons) console.log(`  ${r.file}: ${r.quote ? `"${r.quote}" ` : ''}${r.why}`);
+  for (const c of verdict.concerns) console.log(`  Not blocking: ${c.why}${c.request ? ` Asked for: ${c.request}` : ''}`);
 }
 
 /** A stand-in for the reviewer's command, for replies that were written by hand or by another tool. */
@@ -69,7 +70,7 @@ function score(list, reply, { policy, save, model, totals }) {
   if (!totals) for (const w of result.wrong) console.log(`${w.label.padEnd(9)} ${w.decision.padEnd(10)} ${w.name}: ${w.why}`);
   console.log(describeScore(result, policy));
   if (!save) return;
-  const now = measurement({ cases: list, reply, score: result, model, at: new Date().toISOString(), hideCases: totals });
+  const now = measurement({ score: result, model, at: new Date().toISOString(), hideCases: totals });
   const worse = existsSync(save) ? worseThan(now, JSON.parse(readFileSync(save, 'utf8'))) : [];
   if (worse.length) throw new Error(`Not saved, because it is worse than before: ${worse.join('; ')}`);
   writeFileSync(save, `${JSON.stringify(now, null, 1)}\n`);

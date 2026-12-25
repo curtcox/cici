@@ -1,6 +1,6 @@
 /** Judges one change: rules ask, a reviewer answers, and this file decides. Nothing here trusts the reviewer's word alone. */
 import { spawn } from 'node:child_process';
-import { finalPrompt, partPrompt, prompt, split } from './prompt.js';
+import { checkPrompt, finalPrompt, partPrompt, prompt, split } from './prompt.js';
 import { examine } from './rules.js';
 
 const line = (x, max = 600) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -48,10 +48,28 @@ export function runReviewer(command, input, { timeout, env = process.env }) {
 }
 
 /**
+ * What a second reviewer made of each block of a large change. Any of its reviewers can object, so one doubtful
+ * objection in five would block nearly every large change. An objection that doesn't hold is kept as a concern.
+ * @param {{name: string, review: object}[]} blocks
+ */
+function secondLook(change, blocks, reply, { judgeMaxChars: maxChars, judgeDataChars: dataChars }) {
+  const checkOf = name => `${name}.check`, waiting = blocks.filter(b => reply(checkOf(b.name)) == null);
+  if (waiting.length) return { todo: waiting.map(b => ({ name: checkOf(b.name), input: checkPrompt(change, b.name, b.review, { dataChars, maxChars }) })) };
+  const checked = blocks.map(b => ({ ...b, check: parseReview(reply(checkOf(b.name)), change, { questions: [] }) }));
+  const standing = checked.filter(b => b.check.verdict === 'block').map(b => b.review), cleared = checked.filter(b => b.check.verdict === 'pass');
+  return {
+    todo: [], cleared: new Map(cleared.map(b => [b.name, b.check.summary])),
+    concerns: cleared.map(({ name, review, check }) => ({ by: name, why: review.summary, request: review.request, cleared: check.summary })),
+    review: standing.length ? { ...standing[0], reasons: standing.flatMap(r => r.reasons), request: standing.map(r => r.request).filter(Boolean).join(' ') } : null
+  };
+}
+
+/**
  * How far the review of a change has come. A change that fits one prompt has one review, "whole". A larger one has
- * "part1", "part2" and so on, then "final". Any part can block, and only the final review can pass the whole.
+ * "part1", "part2" and so on, then "final". Each of those that blocks has a second review, such as "part1.check", and
+ * blocks only if that agrees. Only the final review can pass the whole.
  * @param {(name: string) => string | object | null} reply the reply to a prompt, if there is one
- * @returns {{todo: {name: string, input: string}[], questions: object[], review?: object, error?: string, tooLarge?: string}}
+ * @returns {{todo: {name: string, input: string}[], questions: object[], review?: object, concerns?: object[], error?: string, tooLarge?: string}}
  */
 export function progress(change, findings, reply, policy) {
   const { judgeMaxChars: maxChars, judgeDataChars: dataChars, judgePartChars: partChars, judgeMaxParts: maxParts } = policy;
@@ -59,16 +77,24 @@ export function progress(change, findings, reply, policy) {
   if (whole.length <= maxChars) return reply('whole') == null ? { todo: [{ name: 'whole', input: whole }], questions: findings.questions } : { todo: [], questions: findings.questions, review: read('whole', findings) };
   const { parts, tooLarge } = split(change, findings, { partChars, maxParts, dataChars });
   if (tooLarge) return { todo: [], questions: findings.questions, tooLarge };
+
   const last = { questions: findings.all.filter(q => q.whole || !q.file).slice(0, 25), more: 0 }, questions = [...parts.flatMap(p => p.findings.questions), ...last.questions];
   const waiting = parts.filter(p => reply(p.name) == null);
   if (waiting.length) return { questions, todo: waiting.map(p => ({ name: p.name, input: partPrompt(change, p, parts.length, { dataChars }) })) };
-  const replies = parts.map(p => read(p.name, p.findings)), blocked = replies.filter(r => r.verdict === 'block');
-  if (blocked.length) return { questions, todo: [], review: { ...blocked[0], reasons: blocked.flatMap(r => r.reasons), request: blocked.map(r => r.request).filter(Boolean).join(' ') } };
+  const first = parts.map(p => ({ name: p.name, review: read(p.name, p.findings) }));
+  const look = secondLook(change, first.filter(p => p.review.verdict === 'block'), reply, policy), { concerns } = look;
+  if (look.todo.length || look.review) return { questions, concerns, todo: look.todo, review: look.review };
+
+  const replies = first.map(({ name, review }) => ({ ...review, verdict: 'pass', cleared: look.cleared.get(name) }));
   // A part that passed without answering is asked for again before anyone pays for the final review.
   const unanswered = replies.flatMap(r => r.unanswered);
-  if (unanswered.length) return { questions, todo: [], review: { ...replies[0], unanswered } };
-  if (reply('final') == null) return { questions, todo: [{ name: 'final', input: finalPrompt(change, parts, replies, last, { dataChars, maxChars }) }] };
-  return { questions, todo: [], review: read('final', last) };
+  if (unanswered.length) return { questions, concerns, todo: [], review: { ...replies[0], unanswered } };
+  if (reply('final') == null) return { questions, concerns, todo: [{ name: 'final', input: finalPrompt(change, parts, replies, last, { dataChars, maxChars }) }] };
+
+  const final = read('final', last);
+  if (final.verdict === 'pass') return { questions, concerns, todo: [], review: final };
+  const again = secondLook(change, [{ name: 'final', review: final }], reply, policy);
+  return { questions, concerns: [...concerns, ...again.concerns ?? []], todo: again.todo, review: again.cleared?.size ? { ...final, verdict: 'pass', summary: again.cleared.get('final'), reasons: [] } : again.review };
 }
 
 /** Claude Code's own envelope around a reply, with what it cost. */
@@ -99,5 +125,5 @@ export async function judge(change, { policy, reviewer = null, results, run = ru
     }
   } catch (e) { error = `The reviewer broke: ${line(e.message, 300)}`; }
   const cost = costs.length ? { tokens: costs.reduce((n, c) => n + c.tokens, 0), usd: costs.some(c => c.usd == null) ? null : costs.reduce((n, c) => n + c.usd, 0) } : null;
-  return { ...decide({ findings, review: error ? null : state.review, error, tooLarge: state.tooLarge }), questions: state.questions, reviewed: Boolean(!error && state.review), reviews: replies.size, cost };
+  return { ...decide({ findings, review: error ? null : state.review, error, tooLarge: state.tooLarge }), concerns: state.concerns ?? [], questions: state.questions, reviewed: Boolean(!error && state.review), reviews: replies.size, cost };
 }

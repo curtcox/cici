@@ -78,6 +78,6 @@ export function verdictRecord({ repo, change, verdict, at, version, by, model, m
   return {
     schema: 1, kind: 'verdict', repo, at, key: `verdict/${repo}/${change.commit}/${by}`, commit: change.commit, base: change.base,
     subject: change.message.split('\n')[0].slice(0, 200), mode, by, judge: version, model: verdict.reviewed ? model ?? 'unknown' : null,
-    decision: verdict.decision, why: verdict.why, request: verdict.request, reasons: verdict.reasons, questions: verdict.questions.length, cost: verdict.cost ?? null, overturned: null
+    decision: verdict.decision, why: verdict.why, request: verdict.request, reasons: verdict.reasons, concerns: verdict.concerns ?? [], questions: verdict.questions.length, cost: verdict.cost ?? null, overturned: null
   };
 }

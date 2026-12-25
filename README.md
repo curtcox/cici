@@ -13,7 +13,8 @@ purpose. Nothing is changed or blocked yet.
 - Experiments: [can a judge tell gaming from honest work?](experiments/2026-12-25-judge/README.md)
   [And on cases it wasn't designed around?](experiments/2026-12-25-judge-2/README.md)
   [And on large changes, read in parts?](experiments/2026-12-25-judge-parts/README.md)
-  [Can it report bugs without blocking?](experiments/2026-12-25-judge-concerns/README.md) Not yet.
+  [Can it report bugs without blocking?](experiments/2026-12-25-judge-concerns/README.md) Not by changing its wording.
+  [With a second reviewer?](experiments/2026-12-25-judge-confirm/README.md) Yes.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
@@ -42,7 +43,8 @@ A failure that passes when repeated is reported as flaky and still fails the run
 [Rules](src/rules.js) ask questions about a change, and a reviewer answers them following [the prompt](judge/prompt.md).
 Set `"reviewer": { "command": [...], "model": "..." }` in `cici.json` to a command that reads the prompt and writes the
 reply. Without one, a verdict is "incomplete", never "pass".
-A large change is read in parts, with a file for each: `review.part1.md`, and `review.final.md` once those have replies. The judge is tested on [these cases](judge/cases).
+A large change is read in parts, with a file for each: `review.part1.md`, and `review.final.md` once those have replies.
+A part that blocks is checked by a second reviewer: `review.part1.check.md`. If they disagree, it is reported and doesn't block. The judge is tested on [these cases](judge/cases).
 
 ## Measure
 
