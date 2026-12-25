@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main, 'candidate/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: mkdir cici-results && node -p 'JSON.stringify({ os:process.env.ImageOS, node:process.versions.node })' > cici-results/env.json
+      - run: npm run test:junit
+      # cici's collector reads this artifact. A failing test is still a result, so upload it either way.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cici-results
+          path: cici-results/
+          retention-days: 14
+  tasks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npx --yes github:curtcox/todo#155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03 check --strict TASKS.md

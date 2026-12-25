@@ -1,0 +1,14 @@
+{
+  "name": "cici",
+  "version": "0.2.0",
+  "description": "Continuous improvement for continuous integration",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "cici": "src/cli.js" },
+  "files": ["src"],
+  "scripts": {
+    "test": "node --test",
+    "test:junit": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=cici-results/node-test.xml"
+  }
+}

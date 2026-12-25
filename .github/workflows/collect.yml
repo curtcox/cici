@@ -1,0 +1,41 @@
+name: Collect
+# Records finished CI runs on the evidence branch and rewrites the report there. It never checks a change, so
+# when it breaks, the only loss is evidence: the next collection fills the gap from GitHub's own history.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: evidence
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      # Always main's code, whatever run started this.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: node src/cli.js open
+      - id: collect
+        run: node src/cli.js collect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # A failed collection is evidence too, so report and publish it.
+      - if: always() && steps.collect.outcome != 'skipped'
+        run: node src/cli.js report && node src/cli.js publish

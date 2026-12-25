@@ -1,0 +1,39 @@
+/**
+ * Reads test cases from JUnit XML. The files come from code under test, so this is a plain scanner: it
+ * expands only the five built-in entities and character references, and never loads anything.
+ */
+const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+const point = n => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd');
+const decode = s => s.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (all, hex, dec, name) =>
+  hex ? point(parseInt(hex, 16)) : dec ? point(Number(dec)) : ENTITIES[name] ?? all);
+
+export function parseJUnit(xml) {
+  const tests = [], suites = [];
+  let current = null;
+  const tag = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([A-Za-z][\w.:-]*)((?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+  for (const [, close, name, attributes, empty] of xml.matchAll(tag)) {
+    if (!name) continue;
+    if (name === 'testsuite') {
+      if (close) suites.pop();
+      else if (!empty) suites.push(read(attributes).name ?? '');
+    } else if (name === 'testcase') {
+      if (close) { current = null; continue; }
+      const a = read(attributes);
+      const where = a.file ?? (a.classname && a.classname !== 'test' ? a.classname : null);
+      const test = { name: [where, ...suites.filter(s => s && s !== where), a.name ?? '(unnamed)'].filter(Boolean).join(' > ').slice(0, 500), outcome: 'passed', ms: Number.isFinite(Number(a.time)) ? Math.round(Number(a.time) * 1000) : null };
+      tests.push(test);
+      current = empty ? null : test;
+    } else if (current && !close) {
+      if (name === 'failure') current.outcome = 'failed';
+      else if (name === 'error') current.outcome = 'error';
+      else if (name === 'skipped' && current.outcome === 'passed') current.outcome = 'skipped';
+      // Surefire and Playwright record a retried pass this way. It is a flake, not a pass.
+      else if (name === 'flakyFailure' || name === 'flakyError') current.outcome = 'flaky';
+    }
+  }
+  return tests;
+}
+
+function read(text) {
+  return Object.fromEntries([...text.matchAll(/([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(([, k, a, b]) => [k, decode(a ?? b)]));
+}

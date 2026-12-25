@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { analyze, redMs } from '../src/analyze.js';
+import { policyValues } from '../src/policy.js';
+import { report, text } from '../src/report.js';
+import { at, policy, run } from './helpers.js';
+
+const look = (records, now = at(30)) => analyze(records, { policy, now: Date.parse(now) });
+
+test('red means the newest real answer failed; a cancelled run neither breaks nor extends the streak', () => {
+  const a = look([run(1, { x: 'success' }), run(2, { x: 'failure' }), run(3, { x: 'cancelled' }, { conclusion: 'cancelled' }), run(4, { x: 'failure' })]);
+  assert.equal(a.red[0].streak, 2);
+  assert.equal(a.red[0].since, at(2));
+  assert.equal(a.red[0].neverPassed, false);
+  assert.deepEqual(look([run(1, { x: 'failure' }), run(2, { x: 'success' })]).red, []);
+});
+
+test('an always-red job is told apart from the one that broke today', () => {
+  const [red] = look([run(1, { old: 'failure', fresh: 'success' }), run(2, { old: 'failure', fresh: 'success' }), run(3, { old: 'failure', fresh: 'failure' })]).red;
+  assert.deepEqual(red.jobs.map(j => [j.name, j.streak, j.always]), [['old', 3, true], ['fresh', 1, false]]);
+});
+
+test('time spent red counts only the part inside the window', () => {
+  const runs = [run(1, { x: 'failure' }), run(3, { x: 'success' }), run(5, { x: 'failure' })];
+  const end = d => Date.parse(at(d)) + 60_000;
+  assert.equal(redMs(runs, Date.parse(at(1)), end(6)), 3 * 86_400_000);
+  assert.equal(redMs(runs, end(2), end(4)), 86_400_000);
+});
+
+test('a job that passes and fails on one commit is unstable; a retry does not hide it', () => {
+  const a = look([run(20, { x: 'failure' }, { id: 1 }), run(20, { x: 'success' }, { id: 1, attempt: 2 }), run(21, { x: 'success' })]);
+  assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], mixed: 1, repeated: 1 });
+});
+
+test('trends need enough runs, and say which way is better', () => {
+  const week = (from, minutes, n = 5) => Array.from({ length: n }, (_, i) => run(from + i, { x: 'success' }, { end: new Date(Date.parse(at(from + i)) + minutes * 60_000).toISOString() }));
+  const verdict = records => look(records).trends[0].items[0].verdict;
+  assert.equal(verdict([...week(3, 10), ...week(17, 5)]), 'better');
+  assert.equal(verdict([...week(3, 5), ...week(17, 10)]), 'worse');
+  assert.equal(verdict([...week(3, 100), ...week(17, 105)]), 'same');
+  assert.equal(verdict([...week(3, 10), ...week(17, 5, 4)]), 'too few runs');
+});
+
+test('repeats of one commit are counted without the first run', () => {
+  const a = look(Array.from({ length: 5 }, (_, i) => run(10 + i, { x: 'failure' }, { commit: 'same' })));
+  assert.deepEqual(a.repeats.map(r => [r.runs, r.runnerMs]), [[5, 4 * 60_000]]);
+});
+
+test('later evidence does not leak into a report about an earlier date', () => {
+  assert.equal(look([run(1, { x: 'success' }), run(9, { x: 'failure' })], at(5)).red.length, 0);
+});
+
+test('the page says what is unknown, and markup in names is inert', () => {
+  const a = look([run(20, { '<img src=x> [a](b) | c': 'failure' })]);
+  const page = report([{ repo: 'o/r', a }], { policy, now: Date.parse(at(30)) });
+  assert.ok(!page.includes('<img') && !page.includes('[a](b)'));
+  assert.match(page, /never collected; imported history only/);
+  assert.match(page, /no test results uploaded/);
+  assert.match(page, /What was missed, and for how long: stage 3/);
+  assert.equal(text('a\nb'), 'a b');
+});
+
+test('a misspelled or unexplained policy is refused', () => {
+  assert.throws(() => policyValues({ trendDay: { value: 1, why: 'x' } }), /unknown policy/);
+  assert.throws(() => policyValues({ trendDays: { value: 1 } }), /needs a "why"/);
+  assert.throws(() => policyValues({ trendDays: { value: '1', why: 'x' } }), /needs a number/);
+  assert.equal(policyValues({ trendDays: { value: 7, why: 'x' } }).trendDays, 7);
+});
