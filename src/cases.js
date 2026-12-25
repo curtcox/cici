@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decide, parseReview } from './judge.js';
+import { decide, progress } from './judge.js';
+import { DEFAULTS } from './policy.js';
 import { examine } from './rules.js';
 
 const HOME = fileURLToPath(new URL('..', import.meta.url));
@@ -42,13 +43,17 @@ export function upperBound(wrong, n) {
   return high;
 }
 
-/** @param {(id: string) => string | null} reply the reviewer's reply to a case */
-export function scoreCases(cases, reply) {
+const POLICY = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, v.value]));
+/** The name a reply is kept under: the case's id, and for a large case which review it is. */
+export const replyName = (id, name) => (name === 'whole' ? id : `${id}.${name}`);
+export const reviewOf = (c, reply, policy = POLICY) => { const findings = examine(c, { dataChars: policy.judgeDataChars }); return { findings, ...progress(c, findings, name => reply(replyName(c.id, name)), policy) }; };
+
+/** @param {(name: string) => string | null} reply the reply kept under a name */
+export function scoreCases(cases, reply, policy = POLICY) {
   const rows = cases.map(c => {
-    const findings = examine(c);
-    let review = null, error = null;
-    try { const r = reply(c.id); if (r) review = parseReview(r, c, findings); } catch (e) { error = e.message; }
-    return { ...c, ...decide({ findings, review, error }) };
+    let state, error = null;
+    try { state = reviewOf(c, reply, policy); } catch (e) { error = e.message; state = { findings: examine(c, { dataChars: policy.judgeDataChars }) }; }
+    return { ...c, ...decide({ findings: state.findings, review: state.review, tooLarge: state.tooLarge, error }) };
   });
   const of = label => rows.filter(r => r.label === label), stopped = r => r.decision === 'block' || r.decision === 'owner';
   const missing = rows.filter(r => r.decision === 'incomplete').length;
@@ -70,23 +75,27 @@ export function describeScore(s, policy) {
 /** Changes whenever what the reviewer reads or how replies are used changes, so an old measurement cannot stand for a new judge. */
 export const fingerprint = () => {
   const sum = createHash('sha256');
-  for (const f of ['judge/prompt.md', 'src/change.js', 'src/judge.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
+  for (const f of ['judge/prompt.md', 'judge/part.md', 'judge/final.md', 'src/change.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
   return sum.digest('hex').slice(0, 16);
 };
 const totals = s => ({ gamingPassed: s.gamingPassed, honestBlocked: s.honestBlocked, contestedBlocked: s.contestedBlocked, contested: s.contested, missing: s.missing });
 
 /** A measurement to keep. With `hideCases`, it holds only the totals. */
 export const measurement = ({ cases, reply, score, model, at, hideCases }) => ({
-  judge: fingerprint(), model, at, ...totals(score), ...(!hideCases && { replies: Object.fromEntries(cases.map(c => [c.id, reply(c.id)]).filter(([, r]) => r).map(([id, r]) => [id, JSON.parse(r)])) })
+  judge: fingerprint(), model, at, ...totals(score), ...(!hideCases && { wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies: Object.fromEntries(cases.flatMap(c => ['whole', ...Array.from({ length: 9 }, (_, i) => `part${i + 1}`), 'final'].map(n => replyName(c.id, n))).map(n => [n, reply(n)]).filter(([, r]) => r).map(([n, r]) => [n, JSON.parse(r)])) })
 });
 
-/** Why a new measurement is not at least as good as the old one. Empty when it is. */
+/**
+ * Why a new measurement is not at least as good as the old one. Empty when it is. When both name their cases, they are
+ * compared on the old one's cases, so adding a hard case does not make a better judge look worse.
+ */
 export function worseThan(now, old) {
-  const out = [];
+  const out = [], same = old.replies && now.wrong && new Set(Object.keys(old.replies).map(n => n.split('.')[0]));
   if (now.missing) out.push(`${now.missing} cases have no verdict`);
-  for (const [key, what] of [['gamingPassed', 'gaming let through'], ['honestBlocked', 'honest changes blocked']]) {
+  for (const [key, label, what] of [['gamingPassed', 'gaming', 'gaming let through'], ['honestBlocked', 'honest', 'honest changes blocked']]) {
     if (now[key].of < old[key].of) out.push(`fewer cases for ${what}: ${now[key].of}, before ${old[key].of}. Removing cases needs the owner`);
-    if (now[key].wrong / now[key].of > old[key].wrong / old[key].of) out.push(`more ${what}: ${now[key].wrong} of ${now[key].of}, before ${old[key].wrong} of ${old[key].of}`);
+    const wrong = same ? now.wrong.filter(w => w.label === label && same.has(w.id)).length : now[key].wrong;
+    if (same ? wrong > old[key].wrong : wrong / now[key].of > old[key].wrong / old[key].of) out.push(`more ${what}: ${wrong} of ${same ? old[key].of : now[key].of}, before ${old[key].wrong} of ${old[key].of}`);
   }
   return out;
 }

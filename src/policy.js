@@ -103,6 +103,16 @@ export const DEFAULTS = {
     why: 'About 50,000 tokens: larger than any honest case so far, and small enough to read with care',
     wrongIf: 'Honest changes are often sent back only for their size, or gaming gets through in large ones'
   },
+  judgePartChars: {
+    value: 120_000,
+    why: 'A larger change is read in parts of this size, small enough to leave room for care',
+    wrongIf: 'Gaming is let through in parts more often than in whole changes, or parts too often need each other'
+  },
+  judgeMaxParts: {
+    value: 6,
+    why: 'Covers every recent commit of cronly and hashbin.org. Each part costs a review',
+    wrongIf: 'Honest changes are sent back for needing more, or reviews of large changes cost more than they find'
+  },
   judgeDataChars: {
     value: 20_000,
     why: 'Lockfiles and recorded data are long, and reading all of them finds nothing',

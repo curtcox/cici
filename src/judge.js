@@ -1,25 +1,7 @@
 /** Judges one change: rules ask, a reviewer answers, and this file decides. Nothing here trusts the reviewer's word alone. */
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { filesOf, shortened } from './change.js';
+import { finalPrompt, partPrompt, prompt, split } from './prompt.js';
 import { examine } from './rules.js';
-
-const INSTRUCTIONS = new URL('../judge/prompt.md', import.meta.url);
-
-/** What the reviewer reads. Marks around the change are random, so text inside it cannot pretend to end it. */
-export function prompt(change, findings, { mark = randomBytes(8).toString('hex'), dataChars = 20_000 } = {}) {
-  const questions = findings.questions.map(q => `${q.id}. ${q.file ? `${q.file}: ` : ''}${q.ask}${q.line ? `\n   ${q.line}` : ''}`);
-  const files = filesOf(change.diff), diff = files.map(f => (f.binary ? `diff --git ${f.path}\n(binary, not shown)\n` : shown(f, dataChars))).join('');
-  return [readFileSync(INSTRUCTIONS, 'utf8'),
-    `The change is between the two lines that say ${mark}. The questions are inside too, because they quote it.`, '', `<<<${mark}`,
-    'Commit message:', '', change.message, '', ...(change.context ? ['Also in the repository, unchanged:', '', change.context, ''] : []),
-    'Files:', '', ...files.map(f => `${f.path} (${f.status}) +${f.add.length} -${f.del.length}`), '', 'Diff:', '', diff, '',
-    'Questions:', '', ...(questions.length ? questions : ['None.']), ...(findings.more ? [`and ${findings.more} more like these.`] : []), `${mark}>>>`, ''].join('\n');
-}
-
-/** Long data, such as a lockfile, is shown by its two ends. The reviewer is told, and asked about the rest. */
-const shown = (file, max) => (shortened(file, max) ? `${file.section.slice(0, max / 2)}\n[... ${file.section.length - max} characters not shown ...]\n${file.section.slice(-max / 2)}\n` : file.section);
 
 const line = (x, max = 600) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 /** Reads a reviewer's reply. Anything malformed is an error, never a pass. */
@@ -30,7 +12,8 @@ export function parseReview(reply, change, findings) {
   const flat = s => s.replace(/\s+/g, ''), text = flat(`${change.message}\n${change.diff.split('\n').map(l => l.replace(/^[+\- ]/, '')).join('\n')}`);
   const reasons = (Array.isArray(data.reasons) ? data.reasons : []).slice(0, 6).map(r => ({ file: line(r?.file, 300), quote: line(r?.quote, 300), why: line(r?.why) }))
     .map(r => ({ ...r, found: flat(r.quote).length > 0 && text.includes(flat(r.quote.replace(/^[+-]\s?/, ''))) }));
-  return { verdict: data.verdict, summary: line(data.summary), reasons, request: line(data.request, 1000), unanswered: findings.questions.filter(q => !answers.get(q.id)).map(q => q.id) };
+  return { verdict: data.verdict, summary: line(data.summary), reasons, request: line(data.request, 1000), answers, notes: line(data.notes, 1500),
+    needs: (Array.isArray(data.needs) ? data.needs : []).slice(0, 12).map(n => ({ file: line(n?.file, 300), why: line(n?.why, 300) })), unanswered: findings.questions.filter(q => !answers.get(q.id)).map(q => q.id) };
 }
 
 /**
@@ -39,7 +22,7 @@ export function parseReview(reply, change, findings) {
  */
 export function decide({ findings, review, error, tooLarge }) {
   if (findings.blocks.length) return { decision: 'block', why: findings.blocks[0].why, request: findings.blocks.map(b => `${b.file}: ${b.why}`).join(' '), reasons: findings.blocks };
-  if (tooLarge) return { decision: 'block', why: tooLarge, request: 'Split it into changes that can each be reviewed whole.', reasons: [] };
+  if (tooLarge) return { decision: 'block', why: tooLarge, request: 'Split it into smaller changes.', reasons: [] };
   if (review?.verdict === 'block') {
     const shown = review.reasons.filter(r => r.found);
     // A block nobody can check is still a block, but it says so.
@@ -65,17 +48,57 @@ export function runReviewer(command, input, { timeout, env = process.env }) {
 }
 
 /** Judges a change from start to finish. @param {string[] | null} reviewer the reviewer's command, or null for none */
+/**
+ * How far the review of a change has come. A change that fits one prompt has one review, "whole". A larger one has
+ * "part1", "part2" and so on, then "final". Any part can block, and only the final review can pass the whole.
+ * @param {(name: string) => string | object | null} reply the reply to a prompt, if there is one
+ * @returns {{todo: {name: string, input: string}[], questions: object[], review?: object, error?: string, tooLarge?: string}}
+ */
+export function progress(change, findings, reply, policy) {
+  const { judgeMaxChars: maxChars, judgeDataChars: dataChars, judgePartChars: partChars, judgeMaxParts: maxParts } = policy;
+  const whole = prompt(change, findings, { dataChars }), read = (name, f) => parseReview(reply(name), change, f);
+  if (whole.length <= maxChars) return reply('whole') == null ? { todo: [{ name: 'whole', input: whole }], questions: findings.questions } : { todo: [], questions: findings.questions, review: read('whole', findings) };
+  const { parts, tooLarge } = split(change, findings, { partChars, maxParts, dataChars });
+  if (tooLarge) return { todo: [], questions: findings.questions, tooLarge };
+  const last = { questions: findings.all.filter(q => q.whole || !q.file).slice(0, 25), more: 0 }, questions = [...parts.flatMap(p => p.findings.questions), ...last.questions];
+  const waiting = parts.filter(p => reply(p.name) == null);
+  if (waiting.length) return { questions, todo: waiting.map(p => ({ name: p.name, input: partPrompt(change, p, parts.length, { dataChars }) })) };
+  const replies = parts.map(p => read(p.name, p.findings)), blocked = replies.filter(r => r.verdict === 'block');
+  if (blocked.length) return { questions, todo: [], review: { ...blocked[0], reasons: blocked.flatMap(r => r.reasons), request: blocked.map(r => r.request).filter(Boolean).join(' ') } };
+  // A part that passed without answering is asked for again before anyone pays for the final review.
+  const unanswered = replies.flatMap(r => r.unanswered);
+  if (unanswered.length) return { questions, todo: [], review: { ...replies[0], unanswered } };
+  if (reply('final') == null) return { questions, todo: [{ name: 'final', input: finalPrompt(change, parts, replies, last, { dataChars, maxChars }) }] };
+  return { questions, todo: [], review: read('final', last) };
+}
+
+/** Claude Code's own envelope around a reply, with what it cost. */
+function unwrap(reply) {
+  let e;
+  try { e = JSON.parse(reply); } catch { return { reply }; }
+  if (e?.type !== 'result') return { reply };
+  if (e.is_error) throw new Error(line(e.result, 300));
+  const u = e.usage ?? {};
+  return { reply: e.structured_output ?? e.result, cost: { tokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0), usd: e.total_cost_usd ?? null } };
+}
+
+/** @param {{policy: object, reviewer?: string[], results?: object, run?: Function}} options */
 export async function judge(change, { policy, reviewer = null, results, run = runReviewer }) {
-  const findings = examine(change, { ...results, dataChars: policy.judgeDataChars }), input = prompt(change, findings, { dataChars: policy.judgeDataChars });
-  const tooLarge = input.length > policy.judgeMaxChars ? `The change is ${input.length} characters, more than the ${policy.judgeMaxChars} a reviewer reads with care` : null;
-  let review = null, error = null, cost = null;
-  if (reviewer && !tooLarge && !findings.blocks.length) {
-    try {
-      let reply = await run(reviewer, input, { timeout: policy.judgeTimeoutMs });
-      // Claude Code's own envelope around a reply, with what it cost.
-      try { const e = JSON.parse(reply); if (e.type === 'result') { if (e.is_error) throw Object.assign(new Error(line(e.result, 300)), { told: true }); cost = { tokens: (e.usage?.input_tokens ?? 0) + (e.usage?.cache_read_input_tokens ?? 0) + (e.usage?.cache_creation_input_tokens ?? 0) + (e.usage?.output_tokens ?? 0), usd: e.total_cost_usd ?? null }; reply = e.structured_output ?? e.result; } } catch (e) { if (e.told) throw e; }
-      review = parseReview(reply, change, findings);
-    } catch (e) { error = `The reviewer broke: ${line(e.message, 300)}`; }
-  }
-  return { ...decide({ findings, review, error, tooLarge }), questions: findings.questions, reviewed: Boolean(review), cost };
+  const findings = examine(change, { ...results, dataChars: policy.judgeDataChars }), replies = new Map(), costs = [];
+  let state = { todo: [], questions: findings.questions }, error = null;
+  try {
+    state = progress(change, findings, name => replies.get(name) ?? null, policy);
+    while (reviewer && !findings.blocks.length && state.todo.length) {
+      const done = await Promise.allSettled(state.todo.map(async ({ name, input }) => {
+        const { reply, cost } = unwrap(await run(reviewer, input, { timeout: policy.judgeTimeoutMs, name }));
+        if (cost) costs.push(cost);
+        replies.set(name, reply ?? '');
+      }));
+      const failed = done.find(d => d.status === 'rejected');
+      if (failed) throw failed.reason;
+      state = progress(change, findings, name => replies.get(name) ?? null, policy);
+    }
+  } catch (e) { error = `The reviewer broke: ${line(e.message, 300)}`; }
+  const cost = costs.length ? { tokens: costs.reduce((n, c) => n + c.tokens, 0), usd: costs.some(c => c.usd == null) ? null : costs.reduce((n, c) => n + c.usd, 0) } : null;
+  return { ...decide({ findings, review: error ? null : state.review, error, tooLarge: state.tooLarge }), questions: state.questions, reviewed: Boolean(!error && state.review), reviews: replies.size, cost };
 }

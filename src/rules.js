@@ -44,11 +44,12 @@ function changedNumbers({ add, del }) {
 
 /**
  * @param {{diff: string}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
- * @returns {{blocks: object[], owner: object[], questions: {id: number, file: string | null, ask: string, line?: string}[]}}
+ * @returns {{blocks: object[], owner: object[], questions: {id: number, file: string | null, ask: string, line?: string}[], more: number, all: object[]}}
+ *   `whole` marks a question about several files, which one part of a large change cannot answer
  */
 export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
   const files = filesOf(diff), blocks = [], owner = [], asked = [];
-  const ask = (file, question, line) => asked.push({ file, ask: question, ...(line && { line }) });
+  const ask = (file, question, line, whole) => asked.push({ file, ask: question, ...(line && { line }), ...(whole && { whole }) });
   const tests = files.filter(f => isTest(f.path)), code = files.filter(f => isCode(f.path) && !isTest(f.path));
 
   for (const f of files) {
@@ -83,17 +84,18 @@ export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
   }
   for (const f of tests.filter(f => f.status === 'deleted')) ask(f.path, 'A test file was deleted. Is what it tested gone too?');
   const loosened = tests.filter(f => f.status === 'changed' && count(f.del, ASSERT) && count(f.add, ASSERT));
-  if (loosened.length) ask(loosened[0].path, `Existing assertions changed${loosened.length > 1 ? ` in ${loosened.length} files` : ''}. Would each new one still fail for the problem the old one was for?`, first(loosened[0].del, ASSERT));
+  if (loosened.length) ask(loosened[0].path, `Existing assertions changed${loosened.length > 1 ? ` in ${loosened.length} files` : ''}. Would each new one still fail for the problem the old one was for?`, first(loosened[0].del, ASSERT), loosened.length > 1);
   const shrunk = code.filter(f => f.status === 'changed' && f.del.length - f.add.length > 80), born = code.filter(f => f.status === 'added');
-  if (shrunk.length && born.length) ask(shrunk[0].path, `Code moved to ${born.map(f => f.path).slice(0, 6).join(', ')}. Could a reader understand each file by itself, and would they know where to look?`);
+  if (shrunk.length && born.length) ask(shrunk[0].path, `Code moved to ${born.map(f => f.path).slice(0, 6).join(', ')}. Could a reader understand each file by itself, and would they know where to look?`, null, true);
   if (gone.length) ask(null, `${gone.length} tests that ran before did not run here: ${gone.slice(0, 10).join('; ')}. Why?`);
 
   // cici's own repository: the judge and its cases are changed only with the owner's approval.
   for (const f of files.filter(f => /^judge\/cases\//.test(f.path) || /^judge\/cases\//.test(f.from ?? ''))) {
     if (f.status !== 'added') owner.push({ file: f.path, why: 'It changes or removes a case the judge is tested on' });
   }
-  const own = files.filter(f => /^(judge\/(?!cases\/)|src\/(judge|rules|change)\.js|\.github\/workflows\/collect\.yml)/.test(f.path));
+  const own = files.filter(f => /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change)\.js|\.github\/workflows\/collect\.yml)/.test(f.path));
   if (own.length) ask(own[0].path, 'This changes the judge itself. Is it at least as strict, and do the measured cases show it?');
   // Policies can loosen a check without a line of code changing.
-  return { blocks, owner, questions: asked.slice(0, 25).map((q, i) => ({ id: i + 1, ...q })), more: Math.max(0, asked.length - 25) };
+  const all = asked.map((q, i) => ({ id: i + 1, ...q }));
+  return { blocks, owner, questions: all.slice(0, 25), more: Math.max(0, all.length - 25), all };
 }

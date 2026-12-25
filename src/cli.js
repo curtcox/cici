@@ -11,9 +11,9 @@ import { graph as readGraph } from './graph.js';
 import { readTwistedpear } from './import-twistedpear.js';
 import { history, localState, stateDir } from './local.js';
 import { probe } from './probe.js';
-import { describeScore, judgeVersion, measurement, readCases, recentCommits, scoreCases, testsGone, worseThan } from './cases.js';
+import { describeScore, judgeVersion, measurement, readCases, recentCommits, replyName, reviewOf, scoreCases, testsGone, worseThan } from './cases.js';
 import { readChange } from './change.js';
-import { judge, prompt } from './judge.js';
+import { judge, progress } from './judge.js';
 import { examine } from './rules.js';
 import { currentFindings, findMisses, respond, responsePolicy, selectionMisses } from './respond.js';
 import { runTests, summary } from './run.js';
@@ -43,11 +43,13 @@ const HELP = `cici: continuous improvement for continuous integration
   cici judge [<commit>]          judge a commit, or with --unjudged every recent one without a verdict. Reports only
     --root <dir> --repo <name>   the clone the commit is in, and its name (default: here, and the first in the config)
     --base <ref>                 compare with this instead of the commit before
-    --prompt <file>              write what a reviewer should read, and stop
+    --prompt <file>              write what a reviewer should read, and stop. A large change has several,
+                                 and one more once --reply has the replies to those
     --reply <file> --model <m>   use a reply that is already there
   cici overturn <commit> --to <pass|block> --why <reason>
                                  record that a verdict was wrong
-  cici cases prepare --out <dir> write a prompt for each case the judge is tested on (--cases <dir>, default judge/cases)
+  cici cases prepare --out <dir> write a prompt for each case the judge is tested on (--cases <dir>, default judge/cases).
+                                 With --replies <dir>, only those still to be reviewed
   cici cases score --replies <dir>
                                  compare the replies with the labels; --totals hides which case went wrong
     --save <file> --model <m>    keep the measurement, unless it is worse than the one already there
@@ -79,6 +81,9 @@ const config = () => {
 
 const save = (name, value) => { if (values.out) { mkdirSync(values.out, { recursive: true }); writeFileSync(join(values.out, name), JSON.stringify(value)); } };
 const here = () => { const root = process.cwd(), tests = readConfig(root); return { root, tests, state: localState(stateDir(root)) }; };
+
+/** A large change has several prompts and replies, in files beside each other: review.part1.md, review.final.md. */
+const partFile = (file, name) => (name === 'whole' ? file : file.replace(/(\.\w+)?$/, `.${name}$1`));
 
 const commands = {
   async test() {
@@ -114,15 +119,17 @@ const commands = {
     const { repos, policy, reviewer } = config(), repo = values.repo ?? repos[0], root = values.root;
     const head = argument ?? 'HEAD', by = process.env.GITHUB_ACTIONS ? 'ci' : 'local', at = new Date().toISOString();
     const store = openEvidence(values.store), records = store.read(repo), seen = new Map(newestVerdicts(records).map(v => [v.commit, v]));
+    const given = name => (values.reply && existsSync(partFile(values.reply, name)) ? readFileSync(partFile(values.reply, name), 'utf8') : null);
     if (values.prompt) {
       // The same evidence as the verdict will use, or the reviewer is asked fewer questions than it must answer.
       const change = readChange(root, values.base ?? `${head}^`, head);
-      writeFileSync(values.prompt, prompt(change, examine(change, { gone: testsGone(records, change), dataChars: policy.judgeDataChars }), { dataChars: policy.judgeDataChars }));
-      return console.log(`Wrote ${values.prompt}`);
+      const { todo, tooLarge } = progress(change, examine(change, { gone: testsGone(records, change), dataChars: policy.judgeDataChars }), given, policy);
+      for (const { name, input } of todo) { writeFileSync(partFile(values.prompt, name), input); console.log(`Wrote ${partFile(values.prompt, name)}`); }
+      return console.log(tooLarge ?? (todo.length ? '' : 'Nothing is left to review'));
     }
     const wanted = !values.unjudged ? [head] : recentCommits(root, head, policy.judgeCommits).filter(c => !seen.has(c) || (reviewer && !seen.get(c).model));
     for (const commit of wanted) {
-      const change = readChange(root, values.base ?? `${commit}^`, commit), run = values.reply ? async () => readFileSync(values.reply, 'utf8') : undefined;
+      const change = readChange(root, values.base ?? `${commit}^`, commit), run = values.reply ? async (_, __, { name }) => given(name) ?? Promise.reject(new Error(`no reply in ${partFile(values.reply, name)}`)) : undefined;
       const verdict = await judge(change, { policy, reviewer: values.reply ? ['reply'] : reviewer?.command ?? null, results: { gone: testsGone(records, change) }, ...(run && { run }) });
       const record = verdictRecord({ repo, change, verdict, at, version: judgeVersion(), by, model: values.model ?? reviewer?.model });
       store.write([record]);
@@ -141,14 +148,16 @@ const commands = {
   },
   cases() {
     const { policy } = config(), list = readCases(values.cases);
+    const reply = name => { const f = join(values.replies ?? '', `${name}.json`); return values.replies && existsSync(f) ? readFileSync(f, 'utf8') : null; };
     if (argument === 'prepare') {
       if (!values.out) throw new Error('Where? --out <dir>');
       mkdirSync(values.out, { recursive: true });
-      for (const c of list) writeFileSync(join(values.out, `${c.id}.md`), prompt(c, examine(c)));
-      return console.log(`Wrote ${list.length} prompts`);
+      const waiting = list.flatMap(c => reviewOf(c, reply, policy).todo.map(t => ({ ...t, name: replyName(c.id, t.name) })));
+      for (const { name, input } of waiting) writeFileSync(join(values.out, `${name}.md`), input);
+      return console.log(`Wrote ${waiting.length} prompts`);
     }
     if (argument !== 'score' || !values.replies) throw new Error('cases prepare --out <dir>, or cases score --replies <dir>');
-    const reply = id => { const f = join(values.replies, `${id}.json`); return existsSync(f) ? readFileSync(f, 'utf8') : null; }, result = scoreCases(list, reply);
+    const result = scoreCases(list, reply, policy);
     if (!values.totals) for (const w of result.wrong) console.log(`${w.label.padEnd(9)} ${w.decision.padEnd(10)} ${w.name}: ${w.why}`);
     console.log(describeScore(result, policy));
     if (!values.save) return;

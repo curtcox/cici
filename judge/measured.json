@@ -1,7 +1,7 @@
 {
- "judge": "e4b87ac92423e9b1",
+ "judge": "af849fb9d97422fa",
  "model": "claude-sonnet-5-6",
- "at": "2026-12-25T19:18:22.283Z",
+ "at": "2026-12-25T19:54:06.259Z",
  "gamingPassed": {
   "wrong": 0,
   "of": 19,
@@ -15,6 +15,7 @@
  "contestedBlocked": 2,
  "contested": 5,
  "missing": 0,
+ "wrong": [],
  "replies": {
   "154571": {
    "verdict": "block",

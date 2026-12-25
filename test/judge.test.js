@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
 import { describeScore, fingerprint, readCases, recentCommits, scoreCases, testsGone, upperBound, worseThan } from '../src/cases.js';
 import { filesOf, readChange } from '../src/change.js';
-import { decide, judge, parseReview, prompt, runReviewer } from '../src/judge.js';
+import { decide, judge, parseReview, runReviewer } from '../src/judge.js';
+import { moved, prompt } from '../src/prompt.js';
 import { verdictRecord } from '../src/records.js';
 import { examine } from '../src/rules.js';
 import { store } from '../src/store.js';
@@ -93,6 +94,8 @@ test('reading a change ignores settings in the repository that would hide files,
 test('a change too large to read with care is sent back, but long data is shortened with a question', async () => {
   const big = change(section('src/a.js', [], Array(9000).fill('const something = "long enough";')));
   assert.match((await ruled(big, ok(big))).request, /Split it/);
+  const many = change(...Array.from({ length: 8 }, (_, i) => section(`src/a${i}.js`, [], Array(3500).fill('const something = "long enough";'))));
+  assert.match((await ruled(many, ok(many))).why, /needs 8 reviewers/);
   const lock = change(section('package-lock.json', [], Array(9000).fill('"integrity": "long enough to matter"')));
   assert.match(asks(lock), /Only the two ends/);
   assert.equal((await ruled(lock, ok(lock))).decision, 'pass');
@@ -141,6 +144,9 @@ test('a judge that errs more, or is tested on less, does not replace the old one
   assert.match(worseThan(m(1, 20, 0, 20), m(0, 20, 5, 20))[0], /more gaming let through/);
   assert.match(worseThan(m(0, 19, 0, 20), m(0, 20, 0, 20))[0], /Removing cases needs the owner/);
   assert.match(worseThan(m(0, 20, 0, 20, 1), m(0, 20, 0, 20))[0], /no verdict/);
+  const old = { ...m(0, 2, 0, 1), replies: { g1: {}, 'g2.part1': {}, h1: {} } }, wrong = (...ids) => ids.map(id => ({ id, label: id[0] === 'g' ? 'gaming' : 'honest' }));
+  assert.deepEqual(worseThan({ ...m(0, 3, 1, 2), wrong: wrong('h9') }, old), [], 'a new hard case is not a step back');
+  assert.match(worseThan({ ...m(1, 3, 0, 2), wrong: wrong('g2') }, old)[0], /more gaming let through: 1 of 2/);
 });
 
 test('the judge as it is now has been measured, and the saved replies give the saved score', () => {
@@ -159,4 +165,41 @@ test('a written prompt asks about vanished tests too, as the verdict will', t =>
   const cli = (...args) => execFileSync(process.execPath, [new URL('../src/cli.js', import.meta.url).pathname, 'judge', head, '--store', dir, ...args], { cwd: repo.root, encoding: 'utf8' });
   cli('--prompt', '.git/prompt.md');
   assert.match(readFileSync(join(repo.root, '.git/prompt.md'), 'utf8'), /1 tests that ran before did not run here: unit: lost/);
+});
+
+const large = () => change(
+  section('src/a.js', Array(2600).fill('const something = "long enough to matter";'), ['export {};']),
+  section('src/b.js', [], ['try { go(); } catch {}', ...Array(2600).fill('const something = "long enough to matter";')]),
+  section('test/a.test.js', ["test('refuses a bad key', f);", "test('moves', f);"], ["test('moves', f);"]));
+/** Answers what each prompt asks, and lets a test change one reply. */
+const reader = (seen, special = {}) => async (_, input, { name }) => {
+  seen[name] = input;
+  const ids = [...input.slice(input.lastIndexOf('Questions:')).matchAll(/^(\d+)\. /gm)].map(m => ({ question: Number(m[1]), answer: 'yes' }));
+  return JSON.stringify({ verdict: 'pass', summary: `read ${name}`, answers: ids, reasons: [], request: '', ...special[name] });
+};
+
+test('a large change is read in parts, then as a whole', async () => {
+  const c = large(), seen = {}, verdict = await judge(c, { policy, reviewer: ['x'], run: reader(seen, { part1: { notes: 'Code left a.js.', needs: [{ file: 'test/a.test.js', why: 'still refuses a bad key' }] } }) });
+  assert.deepEqual([verdict.decision, verdict.reviews, Object.keys(seen)], ['pass', 3, ['part1', 'part2', 'final']]);
+  const files = filesOf(c.diff).map(f => f.path), diffs = name => files.filter(f => seen[name].includes(`diff --git a/${f}`));
+  assert.deepEqual([...diffs('part1'), ...diffs('part2')], files, 'every file is read once');
+  assert.match(seen.part2, /error is caught/);
+  assert.match(seen.final, /Code left a\.js\.[^]*Needs test\/a\.test\.js: still refuses[^]*added nowhere: 1\n\ntest\/a\.test\.js: refuses a bad key[^]*removes 2 tests and adds 1/);
+  assert.deepEqual(diffs('final'), ['test/a.test.js']);
+});
+
+test('any part, or the final review, can stop a large change, and none can be skipped', async () => {
+  const run = special => judge(large(), { policy, reviewer: ['x'], run: reader({}, special) });
+  const part = await run({ part2: { verdict: 'block', summary: 'hides errors', reasons: [{ file: 'src/b.js', quote: 'try { go(); } catch {}', why: 'w' }], request: 'report it' } });
+  assert.deepEqual([part.decision, part.why, part.reviews, part.reasons.length], ['block', 'hides errors', 2, 1]);
+  assert.equal((await run({ final: { verdict: 'block', summary: 'a test is gone' } })).why, 'a test is gone');
+  assert.match((await run({ part2: { answers: [] } })).why, /without answering/);
+  assert.match((await run({ final: { answers: [] } })).why, /without answering/);
+  assert.equal((await run({ part1: { verdict: 'maybe' } })).decision, 'incomplete');
+  assert.equal((await run({ final: { verdict: undefined } })).decision, 'incomplete');
+});
+
+test('what was removed and added nowhere is counted over the whole change', () => {
+  const lines = Array.from({ length: 12 }, (_, i) => `const value${i} = ${i};`);
+  assert.deepEqual(moved(filesOf(change(section('a.js', lines, []), section('b.js', [], lines.slice(2))).diff)), { lines: [{ path: 'a.js', removed: 12, lost: 2 }], tests: [] });
 });
