@@ -13,6 +13,7 @@ purpose. Nothing is changed or blocked yet.
 - Experiments: [can a judge tell gaming from honest work?](experiments/2026-12-25-judge/README.md)
   [And on cases it wasn't designed around?](experiments/2026-12-25-judge-2/README.md)
   [And on large changes, read in parts?](experiments/2026-12-25-judge-parts/README.md)
+  [Can it report bugs without blocking?](experiments/2026-12-25-judge-concerns/README.md) Not yet.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
