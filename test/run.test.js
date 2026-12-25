@@ -54,3 +54,13 @@ test('a test file that dies, or never starts, is a failure', async t => {
   assert.equal(run.failed.length, 2);
   assert.ok(run.results.every(r => r.outcome !== 'passed'), JSON.stringify(outcomes(run)));
 });
+
+test('a suite that is only a command is one test, or as many as it reports', async t => {
+  const repo = repository(t, source), suite = run => ({ tests: [{ name: 'lint', adapter: 'command', run }] });
+  assert.deepEqual(outcomes(await go(repo, {}, suite('true'))), { 'lint > true': 'passed' });
+  assert.deepEqual((await go(repo, {}, suite('exit 3'))).failed, ['lint > exit 3']);
+  const report = `echo '<testsuite><testcase name="a"/><testcase name="b"><failure/></testcase></testsuite>' > $CICI_JUNIT; exit 1`;
+  assert.deepEqual(outcomes(await go(repo, {}, suite(report))), { 'lint > a': 'passed', 'lint > b': 'failed' });
+  assert.throws(() => repo.config({ tests: [{ name: 'lint', adapter: 'command' }] }), /suite "lint" needs "run"/);
+  assert.throws(() => repo.config({ tests: [{ name: 'x', adapter: 'nose' }] }), /needs an adapter: node-test, vitest/);
+});

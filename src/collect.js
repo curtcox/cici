@@ -51,9 +51,8 @@ async function testResults(api, run) {
 export async function collect({ api, store, repo, policy, now = Date.now(), log = () => {} }) {
   checkRepo(repo);
   const requestsBefore = api.requests, problems = [];
-  const known = store.read(repo).filter(r => r.kind === 'run');
-  const keys = new Set(known.map(r => r.key));
-  const collected = store.read(repo).some(r => r.kind === 'collection' && r.outcome === 'passed');
+  const before = store.read(repo), keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
+  const collected = before.some(r => r.kind === 'collection' && r.outcome === 'passed');
   const since = new Date(now - (collected ? policy.lookbackDays : policy.backfillDays) * DAY).toISOString();
   let added = 0, left = 0;
   try {
