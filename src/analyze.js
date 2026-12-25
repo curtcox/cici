@@ -116,6 +116,9 @@ export function analyze(records, { policy, now = Date.now() }) {
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),
     unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result')),
     runnerMs: recent.reduce((s, r) => s + r.runnerMs, 0), weightedMs: recent.reduce((s, r) => s + r.weightedMs, 0),
-    collection: collections.at(-1) ?? null
+    collection: collections.at(-1) ?? null,
+    // Collection reads every run from this date on. Anything older was imported, and may be incomplete.
+    completeSince: collections.find(c => c.outcome === 'passed')?.since ?? null,
+    costs: past.filter(r => r.kind === 'cost')
   };
 }

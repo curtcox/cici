@@ -1,7 +1,7 @@
 # cici design
 
-Stage 1, 2026-12-25. Nothing here is built yet except the
-[judge experiment](../experiments/2026-12-25-judge/README.md).
+Written for stage 1 on 2026-12-25, after a [judge experiment](../experiments/2026-12-25-judge/README.md). Evidence,
+collection and the report are built (stage 2). The rest is not.
 
 cici watches the CI of many small repositories. It records what ran, turns failures into work, decides
 whether a change may land, and tries improvements, keeping only those that measurably helped.
@@ -46,14 +46,24 @@ is a few minutes' delay when a dispatch is missed.
 
 ## Evidence
 
-An `evidence` branch in this repository holds all repos, so a watched repo stores nothing. It keeps twistedpear's
-`index.ndjson` and `runs/` layout, which makes its history importable as it is. New records go in monthly files of
-one JSON object per line: `evidence/<repo>/<yyyy-mm>.ndjson`.
+An `evidence` branch in this repository holds all repos, so a watched repo stores nothing. Records are JSON, one
+per line, in monthly files: `evidence/<owner>/<repo>/<yyyy-mm>.ndjson`. The report is that branch's `README.md`,
+which GitHub displays without any hosting.
 
-Every record has `schema`, `kind`, `repo`, `at` and `source` (a run, job or local session). The kinds:
+twistedpear's history is converted, not copied. Its one file per run takes 94 MB for 480 runs; the same runs take
+5.5 MB here, because steps that passed in under 10 seconds are counted and not listed. Two things learned doing it:
+
+- **GitHub changes a run's `updated_at` months later,** when its logs expire. A run's end therefore comes from its
+  jobs. twistedpear's collector uses `updated_at`, so a late backfill there records runs as lasting months.
+- **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
+
+Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording something twice changes nothing. The kinds
+(`run`, `result`, `collection` and `cost` exist today):
 
 | Kind | Holds |
 |---|---|
+| `run` | One attempt of a workflow run: jobs, failed and slow steps, times |
+| `collection` | What was read, and any problems. A failed collection is a gap in the report |
 | `result` | One check or test on one commit (below) |
 | `selection` | What was chosen, what was left out, and why |
 | `flake` | Differing results on the same inputs, and the shared state suspected |
@@ -72,14 +82,15 @@ Every record has `schema`, `kind`, `repo`, `at` and `source` (a run, job or loca
  "source":{"run":123,"job":456}}
 ```
 
-- `outcome` is `passed`, `failed`, `error` (the check itself broke), `skipped`, `not-run` or `reused`. A `reused`
-  result names the original in `reusedFrom`. The report never folds these into "passed".
+- `outcome` is `passed`, `failed`, `error` (the check itself broke), `flaky`, `cancelled`, `skipped`, `neutral`,
+  `not-run` or `reused`. A `reused` result names the original in `reusedFrom`. The report never folds these into "passed".
 - `inputs.outside` lists what a check reads beyond the repository, such as an advisory database. A check with none
   need not run again on the same digest. This is what would have stopped the 118 repeats.
-- A pass on `attempt` 2 also writes a `flake`.
+- A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable.
+- `tree`, `inputs` and reuse arrive with selection in stage 3. Until then nothing is ever reported as `reused`.
 
-Raw samples were 249 MB of twistedpear's 343 MB, against 6 MB for compressed run details. Samples are off by
-default and expire.
+Raw samples were 249 MB of twistedpear's 343 MB, against 6 MB for compressed run details. cici does not
+collect them.
 
 ## Trust
 
@@ -158,7 +169,7 @@ Every policy carries its reason and what would show it wrong:
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
 | 3 | Test selection from imports misses few failures | Untested. Stage 3 compares it with full runs |
 | 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
-| 5 | Reading public repos' runs from here stays within API limits | One read worked. Stage 2 measures the rest |
+| 5 | Reading public repos' runs from here stays within API limits | **Holds so far.** The first collection read 34 runs of 2 repos in 73 requests |
 
 I chose the first because automatic merging depends on it. If a judge can't do this, the improver would need
 your approval for every change, and the tool would fail its main purpose. The second is more certain to bite, but
@@ -191,7 +202,7 @@ haven't seen the prompt.
 
 | Decision | Why | What would change it |
 |---|---|---|
-| Generalize twistedpear's collector | Three strings to change, no dependencies, 480 runs to test on | Its format can't hold per-test results cleanly |
+| Reuse twistedpear's approach and history, not its files | It had no place for test results, reruns or gaps, and assumed one repo | twistedpear wants to switch to this and loses something |
 | One evidence branch here | Nothing to install or clean up elsewhere | It passes 500 MB, or private repos are added |
 | Collect by schedule, plus a dispatch from the agent | No server, no secret in watched repos | Verdicts wait more than 5 minutes for a trigger |
 | Private repos later | `cve` is the only one pushed to in December; its data shouldn't land in a public branch | You ask for it |

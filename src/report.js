@@ -45,7 +45,11 @@ export function report(repos, { policy, now }) {
   const days = policy.trendDays;
   const unstable = repos.flatMap(({ repo, a }) => a.unstable.jobs.map(j => [text(repo), text(j.workflow), text(j.name), `${j.failed} of ${j.runs}`, j.commits]));
   const repeated = repos.flatMap(({ repo, a }) => a.repeats.map(r => [text(repo), text(r.workflow), `\`${r.commit.slice(0, 8)}\``, r.runs, hours(r.runnerMs), `${day(r.first)} to ${day(r.last)}`]));
-  const gaps = repos.flatMap(({ repo, a }) => !a.collection ? [`- ${text(repo)}: never collected; imported history only`] : a.collection.problems.map(p => `- ${text(repo)}: ${text(p)}`));
+  const gaps = repos.flatMap(({ repo, a }) => !a.collection ? [`- ${text(repo)}: never collected; imported history only`] : [
+    ...(a.completeSince ? (a.first < a.completeSince ? [`- ${text(repo)}: complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : []) : [`- ${text(repo)}: no collection has finished without problems yet`]),
+    ...a.collection.problems.map(p => `- ${text(repo)}: ${text(p)}`)
+  ]);
+  const costs = repos.flatMap(({ a }) => a.costs);
   const redCount = repos.reduce((n, { a }) => n + a.red.length, 0), workflows = repos.reduce((n, { a }) => n + a.workflows, 0);
   const verdicts = repos.flatMap(({ a }) => a.trends.flatMap(t => t.items.map(i => i.verdict)));
   const count = v => verdicts.filter(x => x === v).length;
@@ -67,7 +71,8 @@ export function report(repos, { policy, now }) {
       `None, out of ${repos.reduce((n, { a }) => n + a.unstable.repeated, 0)} times a job ran more than once on a commit.`, '']),
     '## Runs that repeated a known answer', '',
     ...(repeated.length ? table(['Repo', 'Workflow', 'Commit', 'Runs', 'Runner time after the first', 'When'], repeated) : ['None.', '']),
-    '## Not measured yet', '', ...NOT_YET.map(([what, when]) => `- ${what}: ${when}`), '- AI cost: none used by cici so far', '',
+    '## Not measured yet', '', ...NOT_YET.map(([what, when]) => `- ${what}: ${when}`), '',
+    '## AI use', '', ...(costs.length ? table(['When', 'For', 'Model', 'Tokens', 'Price'], costs.map(c => [day(c.at), text(c.purpose), text(c.model), c.tokens.toLocaleString('en-US'), c.usd == null ? 'unknown' : `$${c.usd.toFixed(2)}`])) : ['None recorded.', '']),
     '## Gaps in the evidence', '', ...(gaps.length ? gaps : ['None known.']), ''
   ].join('\n');
 }

@@ -66,3 +66,9 @@ export function resultRecord({ run, job, check, index, test, env }) {
     env: env ?? null, source: { run: run.run }
   };
 }
+
+/** One use of an AI model. A price nobody measured is null, never zero. */
+export function costRecord({ repo, at, purpose, model, tokens, usd = null }) {
+  if (!purpose || !model || !Number.isInteger(tokens) || tokens < 0 || (usd != null && !(usd >= 0))) throw new Error('A cost needs a purpose, a model, whole tokens, and a price or none');
+  return { schema: 1, kind: 'cost', repo, at, key: `cost/${repo}/${at}/${model}/${purpose}`, purpose, model, tokens, usd };
+}

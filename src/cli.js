@@ -6,6 +6,7 @@ import { analyze } from './analyze.js';
 import { collect } from './collect.js';
 import { github } from './github.js';
 import { readTwistedpear } from './import-twistedpear.js';
+import { costRecord } from './records.js';
 import { DEFAULTS, policyValues } from './policy.js';
 import { openStore, publishStore } from './publish.js';
 import { report } from './report.js';
@@ -18,6 +19,7 @@ const HELP = `cici: continuous improvement for continuous integration
   cici report [--at <date>]      write the report to README.md in the store, or as of a date to the screen
   cici import-twistedpear <dir>  convert a checkout of twistedpear's ci-metrics branch
   cici publish                   commit and push the store
+  cici cost <purpose>            record AI use: --repo, --model, --tokens, and --usd and --at if known
   cici policy                    list every setting, its reason, and what would show it is wrong
 
   --store <dir>    default .cici
@@ -25,7 +27,7 @@ const HELP = `cici: continuous improvement for continuous integration
 
 const { values, positionals: [command, argument] } = parseArgs({
   allowPositionals: true,
-  options: { store: { type: 'string', default: '.cici' }, config: { type: 'string', default: 'cici.json' }, at: { type: 'string' }, help: { type: 'boolean' } }
+  options: { store: { type: 'string', default: '.cici' }, config: { type: 'string', default: 'cici.json' }, at: { type: 'string' }, repo: { type: 'string' }, model: { type: 'string' }, tokens: { type: 'string' }, usd: { type: 'string' }, help: { type: 'boolean' } }
 });
 const config = () => {
   const { repos, policies } = JSON.parse(readFileSync(values.config, 'utf8'));
@@ -59,6 +61,10 @@ const commands = {
   },
   publish() {
     console.log(publishStore(values.store, 'Record CI evidence') ? 'Published' : 'Nothing new');
+  },
+  cost() {
+    const at = new Date(values.at ?? Date.now()).toISOString();
+    openEvidence(values.store).write([costRecord({ repo: values.repo, at, purpose: argument, model: values.model, tokens: Number(values.tokens), usd: values.usd == null ? null : Number(values.usd) })]);
   },
   policy() {
     const current = config().policy;

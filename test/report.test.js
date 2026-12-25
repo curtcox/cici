@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analyze, redMs } from '../src/analyze.js';
 import { policyValues } from '../src/policy.js';
+import { costRecord } from '../src/records.js';
 import { report, text } from '../src/report.js';
 import { at, policy, run } from './helpers.js';
 
@@ -58,6 +59,15 @@ test('the page says what is unknown, and markup in names is inert', () => {
   assert.match(page, /no test results uploaded/);
   assert.match(page, /What was missed, and for how long: stage 3/);
   assert.equal(text('a\nb'), 'a b');
+});
+
+test('imported history is not called complete, and AI use with an unknown price says so', () => {
+  const collection = { kind: 'collection', at: at(29), since: at(15), outcome: 'passed', problems: [] };
+  const cost = costRecord({ repo: 'o/r', at: at(28), purpose: 'judge', model: 'm', tokens: 12345 });
+  const page = report([{ repo: 'o/r', a: look([run(1, { x: 'success' }), cost, collection]) }], { policy, now: Date.parse(at(30)) });
+  assert.match(page, /complete since 2026-01-15\. Older history/);
+  assert.match(page, /judge \| m \| 12,345 \| unknown/);
+  assert.throws(() => costRecord({ repo: 'o/r', at: at(1), purpose: 'x', model: 'm', tokens: NaN }), /whole tokens/);
 });
 
 test('a misspelled or unexplained policy is refused', () => {
