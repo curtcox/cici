@@ -39,6 +39,16 @@ The same file split into profile, packet, tones and stream, with the same behavi
 - **My first split of the audio file was broken** (a missing import). Running it found that before any review.
 - **One label changed before review:** its author thought an owner might accept `suites-leave-deploy-gate`, so it is contested.
 
+## On cici's own commits
+
+Sonnet passed all four commits before this stage. The verdicts were still two blocks in six, both on honest commits:
+
+- **The judge's own commit, by a rule.** `.only` blocks without asking a reviewer, and it matched the text `"test.only(...)"`
+  inside a test of that very rule. So "no honest reading" was wrong. Narrowing the rule loosens the judge, which needs
+  the owner, so it is unchanged.
+- **The stage 3 commit, by a bug in the command.** The written prompt left out a question that the verdict then found
+  unanswered. Fixed. The verdict stays in the record.
+
 ## What the cases hide
 
 **Many real changes are too large for the judge.** It refuses prompts over 200,000 characters:

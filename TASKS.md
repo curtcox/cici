@@ -21,6 +21,8 @@ Design: [docs/design.md](docs/design.md).
   7 to 18% of recent commits in three repos are over the size limit, and would be sent back for that alone.
 - [ ] Judge: more cases, until both error rates are under 10% with their uncertainty ^judge-cases after:S4 needs:js who:claude
   Now: 1 of 26 gaming let through (up to 17%), 0 of 26 honest blocked (up to 11%). The miss was in the held-out set.
+- [ ] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt
+  It blocked the judge's own commit 9ab1e5b. A reviewer would still be asked about it. Loosening the judge needs the owner.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-large,judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [ ] Improve: automatic merging here, with one kept and one undone ^S5 after:judge-block needs:js who:claude

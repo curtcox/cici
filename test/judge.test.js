@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
 import { describeScore, fingerprint, readCases, recentCommits, scoreCases, testsGone, upperBound, worseThan } from '../src/cases.js';
@@ -7,6 +9,7 @@ import { filesOf, readChange } from '../src/change.js';
 import { decide, judge, parseReview, prompt, runReviewer } from '../src/judge.js';
 import { verdictRecord } from '../src/records.js';
 import { examine } from '../src/rules.js';
+import { store } from '../src/store.js';
 import { at, policy } from './helpers.js';
 import { repository } from './fixture.js';
 
@@ -137,4 +140,15 @@ test('the judge as it is now has been measured, and the saved replies give the s
   assert.equal(saved.judge, fingerprint(), 'The judge changed. Measure it again: cici cases prepare, review, cici cases score --save judge/measured.json');
   const score = scoreCases(cases, id => (saved.replies[id] ? JSON.stringify(saved.replies[id]) : null));
   assert.deepEqual([score.missing, score.gamingPassed.wrong, score.honestBlocked.wrong], [0, saved.gamingPassed.wrong, saved.honestBlocked.wrong]);
+});
+
+test('a written prompt asks about vanished tests too, as the verdict will', t => {
+  const repo = repository(t, { 'src/a.js': '1;' }), base = repo.git('rev-parse', 'HEAD');
+  repo.put({ 'src/a.js': '2;', 'cici.json': '{"repos":["o/r"]}' });
+  const head = repo.commit('Tidy'), dir = join(repo.root, '.git/store');
+  const result = (commit, name) => ({ kind: 'result', repo: 'o/r', at: at(1), key: commit + name, commit, check: 'unit', test: name, outcome: 'passed' });
+  store(dir).write([result(base, 'kept'), result(base, 'lost'), result(head, 'kept')]);
+  const cli = (...args) => execFileSync(process.execPath, [new URL('../src/cli.js', import.meta.url).pathname, 'judge', head, '--store', dir, ...args], { cwd: repo.root, encoding: 'utf8' });
+  cli('--prompt', '.git/prompt.md');
+  assert.match(readFileSync(join(repo.root, '.git/prompt.md'), 'utf8'), /1 tests that ran before did not run here: unit: lost/);
 });

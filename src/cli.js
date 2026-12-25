@@ -113,8 +113,13 @@ const commands = {
   async judge() {
     const { repos, policy, reviewer } = config(), repo = values.repo ?? repos[0], root = values.root;
     const head = argument ?? 'HEAD', by = process.env.GITHUB_ACTIONS ? 'ci' : 'local', at = new Date().toISOString();
-    if (values.prompt) { const change = readChange(root, values.base ?? `${head}^`, head); writeFileSync(values.prompt, prompt(change, examine(change))); return console.log(`Wrote ${values.prompt}`); }
     const store = openEvidence(values.store), records = store.read(repo), seen = new Map(newestVerdicts(records).map(v => [v.commit, v]));
+    if (values.prompt) {
+      // The same evidence as the verdict will use, or the reviewer is asked fewer questions than it must answer.
+      const change = readChange(root, values.base ?? `${head}^`, head);
+      writeFileSync(values.prompt, prompt(change, examine(change, { gone: testsGone(records, change), dataChars: policy.judgeDataChars }), { dataChars: policy.judgeDataChars }));
+      return console.log(`Wrote ${values.prompt}`);
+    }
     const wanted = !values.unjudged ? [head] : recentCommits(root, head, policy.judgeCommits).filter(c => !seen.has(c) || (reviewer && !seen.get(c).model));
     for (const commit of wanted) {
       const change = readChange(root, values.base ?? `${commit}^`, commit), run = values.reply ? async () => readFileSync(values.reply, 'utf8') : undefined;
