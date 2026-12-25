@@ -1,8 +1,8 @@
 # CI report
 
-Evidence up to 2026-12-25 16:05 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-25 16:06 UTC. "Recent" means the last 14 days.
 
-**4 of 8 workflows red.** 0 measures better, 0 worse, 2 the same, 2 with too few runs to say.
+**4 of 9 workflows red.** 0 measures better, 0 worse, 4 the same, 4 with too few runs to say.
 
 ## What is red
 
@@ -33,15 +33,17 @@ Evidence up to 2026-12-25 16:05 UTC. "Recent" means the last 14 days.
 |---|---|---|---|---|---|
 | curtcox/twistedpear | Nightly | time | 3 h | 3 h | same |
 | curtcox/twistedpear | Nightly | pass rate | 0% | 0% | same |
+| curtcox/twistedpear | CI telemetry | time | 33 s | 34 s | same |
+| curtcox/twistedpear | CI telemetry | pass rate | 100% | 100% | same |
 
-Too few runs to compare: curtcox/twistedpear: CodeQL nightly.
+Too few runs to compare: curtcox/cici: CI; curtcox/twistedpear: CodeQL nightly.
 
 ## The numbers
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 0 | none | none | none | 0 s | 0 s |
-| curtcox/twistedpear | 16 | 1.9 min | none | 100% | 68 h | 118 h |
+| curtcox/cici | 1 | none | 16 s | 0% | 21 s | 21 s |
+| curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -49,7 +51,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | no test results uploaded | unknown | unknown |
+| curtcox/cici | 27 passed | none seen | the evidence branch starts empty, then grows, and a lost race fails instead of overwriting (0.2 s)<br>reads what node --test really writes (0.1 s)<br>records a run once, with its tests (0.1 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 ## Jobs that both passed and failed on the same commit, recently
@@ -67,6 +69,7 @@ Either the job is flaky, or it depends on something outside the repo.
 | curtcox/twistedpear | Nightly | `4b679e44` | 118 | 551 h | 2026-08-29 to 2026-12-25 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 17 | 5 h | 2026-08-31 to 2026-12-21 |
 | curtcox/twistedpear | Nightly | `719128ad` | 4 | 2 h | 2026-07-25 to 2026-07-28 |
+| curtcox/twistedpear | CI telemetry | `4b679e44` | 33 | 15.9 min | 2026-11-26 to 2026-12-25 |
 
 ## Not measured yet
 
@@ -79,5 +82,4 @@ Either the job is flaky, or it depends on something outside the repo.
 
 ## Gaps in the evidence
 
-- curtcox/cici: never collected; imported history only
-- curtcox/twistedpear: never collected; imported history only
+None known.
