@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-25 19:37 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-25 19:55 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -65,7 +65,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 16 | none | 16 s | 0% | 6.8 min | 6.8 min |
+| curtcox/cici | 18 | none | 18.5 s | 0% | 7.7 min | 7.7 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -74,7 +74,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | 67 passed | none seen | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (3.3 s)<br>test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (1 s)<br>test/background.test.js &#62; bisect finds the commit that broke a test written later (1 s) |
+| curtcox/cici | 70 passed | none seen | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.4 s)<br>test/background.test.js &#62; bisect finds the commit that broke a test written later (0.8 s)<br>test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (0.7 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
@@ -95,10 +95,11 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 9 | 3 | 3 | 0 | 3 | 2 | 0 |
+| curtcox/cici | 11 | 3 | 4 | 0 | 4 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
+- curtcox/cici `1496aedf` Measure the judge on large changes: four real commits, with and without a hidden edit: The change is 200383 characters, more than the 200000 a reviewer reads with care
 - curtcox/cici `7a313ba8` Judge: .only inside quoted text is a question, not a block: .only stops every other test in the file from running. Remove it. (overturned: The .only it blocked was quoted text in the judge's own tests. Overturned by the owner.)
 - curtcox/cici `b015cbf8` Test well: selection, background runs, probing and responses: The reviewer passed it without answering questions 14
 - curtcox/cici `9ab1e5b4` Judge changes, report-only: .only stops every other test in the file from running. Remove it. (overturned: The .only it blocked was quoted text in the judge's own tests. Overturned by the owner.)
