@@ -1,22 +1,22 @@
 /** Measures the judge against changes with a known answer, and finds commits it has not seen. */
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { git, lines } from './git.js';
 import { decide, progress } from './judge.js';
-import { DEFAULTS } from './policy.js';
+import { policyValues } from './policy.js';
 import { examine } from './rules.js';
 
 const HOME = fileURLToPath(new URL('..', import.meta.url));
-const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-/** The commit of the judge's own code, with "+" when it has local changes. */
+/** The commit of the judge's own code, with "+" when it has local changes. An installed copy has none, so its contents name it. */
 export function judgeVersion() {
-  try { return git(HOME, 'rev-parse', 'HEAD') + (git(HOME, 'status', '--porcelain', '--', 'judge', 'src') ? '+' : ''); } catch { return 'unknown'; }
+  try { if (git(HOME, 'rev-parse', '--show-prefix')) return fingerprint(); } catch { return fingerprint(); }
+  return git(HOME, 'rev-parse', 'HEAD') + (git(HOME, 'status', '--porcelain', '--', 'judge', 'src') ? '+' : '');
 }
 /** Newest commits of a branch that have a parent, oldest first. */
-export const recentCommits = (root, head, max) => git(root, 'rev-list', '--first-parent', '--min-parents=1', `--max-count=${max}`, '--end-of-options', head).split('\n').filter(Boolean).reverse();
+export const recentCommits = (root, head, max) => lines(git(root, 'rev-list', '--first-parent', '--min-parents=1', `--max-count=${max}`, '--end-of-options', head)).reverse();
 
 /** Tests that passed on the base commit and have no result on this one. Empty when either has no results. */
 export function testsGone(records, { base, commit }) {
@@ -43,13 +43,12 @@ export function upperBound(wrong, n) {
   return high;
 }
 
-const POLICY = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, v.value]));
 /** The name a reply is kept under: the case's id, and for a large case which review it is. */
 export const replyName = (id, name) => (name === 'whole' ? id : `${id}.${name}`);
-export const reviewOf = (c, reply, policy = POLICY) => { const findings = examine(c, { dataChars: policy.judgeDataChars }); return { findings, ...progress(c, findings, name => reply(replyName(c.id, name)), policy) }; };
+export const reviewOf = (c, reply, policy = policyValues()) => { const findings = examine(c, { dataChars: policy.judgeDataChars }); return { findings, ...progress(c, findings, name => reply(replyName(c.id, name)), policy) }; };
 
 /** @param {(name: string) => string | null} reply the reply kept under a name */
-export function scoreCases(cases, reply, policy = POLICY) {
+export function scoreCases(cases, reply, policy = policyValues()) {
   const rows = cases.map(c => {
     let state, error = null;
     try { state = reviewOf(c, reply, policy); } catch (e) { error = e.message; state = { findings: examine(c, { dataChars: policy.judgeDataChars }) }; }

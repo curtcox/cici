@@ -1,11 +1,10 @@
 /** What this checkout already knows: earlier results and the exact inputs they were for. Kept inside .git, never committed. */
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { git, gitRaw } from './git.js';
 import { shared } from './select.js';
 
-const git = (root, args, env) => execFileSync('git', args, { cwd: root, encoding: 'utf8', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }).trim();
 const KEEP = 50_000;
 export const bad = r => r.outcome === 'failed' || r.outcome === 'error' || r.outcome === 'flaky';
 
@@ -13,15 +12,15 @@ export const bad = r => r.outcome === 'failed' || r.outcome === 'error' || r.out
 export function snapshotTree(root) {
   const dir = stateDir(root), index = join(dir, `index-${process.pid}`);
   try {
-    const own = resolve(root, git(root, ['rev-parse', '--git-path', 'index']));
+    const own = resolve(root, git(root, 'rev-parse', '--git-path', 'index'));
     // Starting from the real index lets git skip files it already knows.
     if (existsSync(own)) writeFileSync(index, readFileSync(own));
-    git(root, ['add', '-A'], { GIT_INDEX_FILE: index });
-    return git(root, ['write-tree'], { GIT_INDEX_FILE: index });
+    gitRaw(root, ['add', '-A'], { GIT_INDEX_FILE: index });
+    return gitRaw(root, ['write-tree'], { GIT_INDEX_FILE: index }).trim();
   } finally { rmSync(index, { force: true }); }
 }
 export function stateDir(root) {
-  const dir = resolve(root, git(root, ['rev-parse', '--git-path', 'cici']));
+  const dir = resolve(root, git(root, 'rev-parse', '--git-path', 'cici'));
   mkdirSync(dir, { recursive: true });
   return dir;
 }

@@ -1,15 +1,15 @@
 /** Runs tests on a snapshot while work goes on. A newer run replaces an older one, which notices and stops. */
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
+import { setPriority } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { git, withWorktree } from './git.js';
 import { localState, snapshotTree, stateDir } from './local.js';
 import { runTests, summary } from './run.js';
 import { readConfig } from './suites.js';
 
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const statusFile = root => join(stateDir(root), 'background.json');
 const readStatus = root => (existsSync(statusFile(root)) ? JSON.parse(readFileSync(statusFile(root), 'utf8')) : null);
 function writeStatus(root, status) {
@@ -49,21 +49,13 @@ async function main([root, id, tree, base, scope]) {
   if (!mine()) return;
   const status = readStatus(root), stop = new AbortController();
   const watch = setInterval(() => { if (!mine()) stop.abort(); }, 500);
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'cici-background-'))), work = join(dir, 'work');
   let result;
   try {
-    try { (await import('node:os')).setPriority(10); } catch { /* only a courtesy */ }
+    try { setPriority(10); } catch { /* only a courtesy */ }
     const commit = git(root, '-c', 'user.name=cici', '-c', 'user.email=cici@localhost.invalid', 'commit-tree', tree, '-p', 'HEAD', '-m', 'cici background snapshot');
-    git(root, 'worktree', 'add', '--quiet', '--detach', work, commit);
-    // Dependencies are shared, not copied. Ignored files such as .env are not in the snapshot.
-    if (existsSync(join(root, 'node_modules')) && !existsSync(join(work, 'node_modules'))) symlinkSync(join(root, 'node_modules'), join(work, 'node_modules'));
-    const run = await runTests({ config: readConfig(work), state: localState(stateDir(root)), base, scope, signal: stop.signal });
+    const run = await withWorktree(root, commit, work => runTests({ config: readConfig(work), state: localState(stateDir(root)), base, scope, signal: stop.signal }));
     result = { failed: run.failed, summary: summary(run) };
-  } catch (error) { result = { error: error.message.slice(0, 500) }; } finally {
-    clearInterval(watch);
-    try { git(root, 'worktree', 'remove', '--force', work); } catch { /* the folder goes anyway */ }
-    rmSync(dir, { recursive: true, force: true });
-  }
+  } catch (error) { result = { error: error.message.slice(0, 500) }; } finally { clearInterval(watch); }
   if (mine()) writeStatus(root, { ...status, finishedAt: new Date().toISOString(), ...result });
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

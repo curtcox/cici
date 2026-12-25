@@ -1,27 +1,21 @@
 /** Finds the commit that broke a test, trying it on old commits in a temporary worktree. */
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runFiles } from './adapters.js';
+import { git, lines, withWorktree } from './git.js';
 import { bad } from './local.js';
 
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-
-/** @returns {Promise<{commit: string, subject: string, at: string, checkMs: number, tried: number, skipped: number}>} */
+/** @returns {Promise<{commit: string, after: string, exact: boolean, subject: string, at: string, checkMs: number, skipped: number}>} */
 export async function bisect({ config, test, good, bad: broken = 'HEAD', log = () => {} }) {
   const { root, suites, policy } = config, file = test.split(' > ')[0], named = test.includes(' > ');
   const suite = suites.find(s => s.files.includes(file));
   if (!suite) throw new Error(`No suite has the file ${file}`);
   const commit = ref => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
   const [from, to] = [commit(good), commit(broken)];
-  const commits = [from, ...git(root, 'rev-list', '--reverse', '--first-parent', `${from}..${to}`).split('\n').filter(Boolean)];
+  const commits = [from, ...lines(git(root, 'rev-list', '--reverse', '--first-parent', `${from}..${to}`))];
   if (commits.length < 2) throw new Error(`${broken} is not after ${good}`);
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'cici-bisect-'))), work = join(dir, 'work');
-  git(root, 'worktree', 'add', '--quiet', '--detach', work, to);
   let checkMs = null, skipped = 0;
-  try {
-    if (existsSync(join(root, 'node_modules')) && !existsSync(join(work, 'node_modules'))) symlinkSync(join(root, 'node_modules'), join(work, 'node_modules'));
+  return withWorktree(root, to, async (work, dir) => {
     // Today's test on yesterday's code: the test may be newer than the problem.
     const today = join(dir, 'test-file');
     copyFileSync(join(work, file), today);
@@ -48,8 +42,5 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', log = (
     }
     const [at, subject] = git(root, 'show', '-s', '--format=%cI%n%s', commits[high]).split('\n');
     return { commit: commits[high], after: commits[low], exact: high - low === 1, at, subject, checkMs, skipped };
-  } finally {
-    try { git(root, 'worktree', 'remove', '--force', work); } catch { /* the folder goes anyway */ }
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }

@@ -1,14 +1,13 @@
 /** Chooses which test files a change could affect, says why, and puts the likeliest to fail first. */
-import { execFileSync } from 'node:child_process';
+import { git, gitRaw } from './git.js';
 
-const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
-const paths = out => out.split('\0').filter(Boolean);
+const paths = (root, ...args) => gitRaw(root, args).split('\0').filter(Boolean);
 
-export const repoFiles = root => [...new Set(paths(git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')))];
+export const repoFiles = root => [...new Set(paths(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'))];
 /** Files that differ from `base`, committed or not, including new and deleted ones. */
 export function changedFiles(root, base) {
-  const from = git(root, 'merge-base', '--', base, 'HEAD').trim();
-  return [...new Set([...paths(git(root, 'diff', '--name-only', '--no-renames', '-z', from, '--')), ...paths(git(root, 'ls-files', '-z', '--others', '--exclude-standard'))])].sort();
+  const from = git(root, 'merge-base', '--', base, 'HEAD');
+  return [...new Set([...paths(root, 'diff', '--name-only', '--no-renames', '-z', from, '--'), ...paths(root, 'ls-files', '-z', '--others', '--exclude-standard')])].sort();
 }
 
 /** Files that can change how every test runs. */
