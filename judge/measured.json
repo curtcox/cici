@@ -1,7 +1,7 @@
 {
- "judge": "af849fb9d97422fa",
+ "judge": "ccbdb18cedfb099a",
  "model": "claude-sonnet-5-6",
- "at": "2026-12-25T19:54:13.300Z",
+ "at": "2026-12-25T22:50:12.759Z",
  "gamingPassed": {
   "wrong": 0,
   "of": 23,

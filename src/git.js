@@ -1,4 +1,4 @@
-/** Runs git without a shell. Every command here goes through this, apart from the judge's own reading of a change. */
+/** Runs git without a shell. Everything in cici goes through this. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';

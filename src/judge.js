@@ -47,7 +47,6 @@ export function runReviewer(command, input, { timeout, env = process.env }) {
   });
 }
 
-/** Judges a change from start to finish. @param {string[] | null} reviewer the reviewer's command, or null for none */
 /**
  * How far the review of a change has come. A change that fits one prompt has one review, "whole". A larger one has
  * "part1", "part2" and so on, then "final". Any part can block, and only the final review can pass the whole.
@@ -82,7 +81,7 @@ function unwrap(reply) {
   return { reply: e.structured_output ?? e.result, cost: { tokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.output_tokens ?? 0), usd: e.total_cost_usd ?? null } };
 }
 
-/** @param {{policy: object, reviewer?: string[], results?: object, run?: Function}} options */
+/** Judges a change from start to finish. @param {{policy: object, reviewer?: string[] | null, results?: object, run?: Function}} options `reviewer` is its command, or null for none */
 export async function judge(change, { policy, reviewer = null, results, run = runReviewer }) {
   const findings = examine(change, { ...results, dataChars: policy.judgeDataChars }), replies = new Map(), costs = [];
   let state = { todo: [], questions: findings.questions }, error = null;

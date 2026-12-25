@@ -1,16 +1,14 @@
 /** Reads a change as data. Nothing in it is run, and nothing it contains decides how it is read. */
-import { execFileSync } from 'node:child_process';
+import { git, gitRaw } from './git.js';
 
-const git = (root, ...args) => execFileSync('git', ['-c', 'core.quotePath=false', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
-export const commitOf = (root, ref) => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim();
-export const commitsBetween = (root, from, to) => git(root, 'rev-list', '--reverse', '--first-parent', `${commitOf(root, from)}..${commitOf(root, to)}`).split('\n').filter(Boolean);
+const commitOf = (root, ref) => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
 
 /** @returns {{commit: string, base: string, message: string, diff: string}} */
 export function readChange(root, base, head) {
   const [from, to] = [commitOf(root, base), commitOf(root, head)];
   // --text: a repository can mark files as binary in .gitattributes, which would hide them from the judge.
-  const diff = git(root, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--text', '-M', '-U8', from, to, '--');
-  return { commit: to, base: from, message: git(root, 'log', '--reverse', '--first-parent', '--format=%B', `${from}..${to}`).trim(), diff };
+  const diff = gitRaw(root, ['-c', 'core.quotePath=false', 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--text', '-M', '-U8', from, to, '--']);
+  return { commit: to, base: from, message: git(root, 'log', '--reverse', '--first-parent', '--format=%B', `${from}..${to}`), diff };
 }
 
 /** The files of a unified diff, with the lines each adds and removes. */

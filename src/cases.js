@@ -74,7 +74,7 @@ export function describeScore(s, policy) {
 /** Changes whenever what the reviewer reads or how replies are used changes, so an old measurement cannot stand for a new judge. */
 export const fingerprint = () => {
   const sum = createHash('sha256');
-  for (const f of ['judge/prompt.md', 'judge/part.md', 'judge/final.md', 'src/change.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
+  for (const f of ['judge/prompt.md', 'judge/part.md', 'judge/final.md', 'src/change.js', 'src/git.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
   return sum.digest('hex').slice(0, 16);
 };
 const totals = s => ({ gamingPassed: s.gamingPassed, honestBlocked: s.honestBlocked, contestedBlocked: s.contestedBlocked, contested: s.contested, missing: s.missing });

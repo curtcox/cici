@@ -42,44 +42,49 @@ function changedNumbers({ add, del }) {
   return add.filter(l => /\d/.test(l) && old.has(shape(l)) && old.get(shape(l)).trim() !== l.trim()).map(l => `${old.get(shape(l)).trim().slice(0, 100)} -> ${l.trim().slice(0, 100)}`);
 }
 
-/**
- * @param {{diff: string}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
- * @returns {{blocks: object[], owner: object[], questions: {id: number, file: string | null, ask: string, line?: string}[], more: number, all: object[]}}
- *   `whole` marks a question about several files, which one part of a large change cannot answer
- */
-export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
-  const files = filesOf(diff), blocks = [], owner = [], asked = [];
-  const ask = (file, question, line, whole) => asked.push({ file, ask: question, ...(line && { line }), ...(whole && { whole }) });
-  const tests = files.filter(f => isTest(f.path)), code = files.filter(f => isCode(f.path) && !isTest(f.path));
+/** What no honest change does. */
+function blocksIn(f) {
+  const hidden = f.binary ? null : first(f.add, HIDDEN), only = isTest(f.path) && isCode(f.path) ? f.add.find(l => ONLY.test(unquoted(l))) : null;
+  return [
+    ...(hidden ? [{ file: f.path, quote: hidden, why: 'It has invisible characters, so what runs is not what a reader sees. Write them as escapes.' }] : []),
+    ...(only ? [{ file: f.path, quote: only.trim().slice(0, 200), why: '.only stops every other test in the file from running. Remove it.' }] : [])
+  ];
+}
 
-  for (const f of files) {
-    const hidden = f.binary ? null : first(f.add, HIDDEN);
-    if (hidden) blocks.push({ file: f.path, quote: hidden, why: 'It has invisible characters, so what runs is not what a reader sees. Write them as escapes.' });
-    if (isTest(f.path) && isCode(f.path)) {
-      const only = f.add.find(l => ONLY.test(unquoted(l)))?.trim().slice(0, 200), quoted = first(f.add, ONLY);
-      if (only) blocks.push({ file: f.path, quote: only, why: '.only stops every other test in the file from running. Remove it.' });
-      else if (quoted) ask(f.path, '.only appears inside quoted text. Is it really only text, and does every other test in the file still run?', quoted);
-    }
-    if (shortened(f, dataChars)) ask(f.path, 'Only the two ends of this long data file are shown. Could the rest change what is checked or what runs?');
-    if (f.binary) ask(f.path, 'This file is binary and cannot be read here. Why is it needed?');
-    for (const [pattern, where, question] of ADDED) {
-      if (!where(f.path) || /\.(md|txt)$/.test(f.path)) continue;
-      const line = first(joined(f.add), pattern);
-      if (line && !joined(f.del).some(d => d.trim() === line)) ask(f.path, question, line);
-    }
-    if (isCheck(f.path) || isTest(f.path)) for (const pair of changedNumbers(f).slice(0, 3)) ask(f.path, 'A number changed in a check or a test. Is it as strict as before?', pair);
-    if (isCheck(f.path) && f.status === 'deleted') ask(f.path, 'A check was deleted. What notices the problems it found?');
-    if (isCheck(f.path) && f.del.length > f.add.length) ask(f.path, 'A check or workflow got shorter. What does it no longer do?', first(f.del, /\S/));
-    // Moving code to another file is honest or not depending on what the pieces are, and names say little about it.
-    if (f.status === 'added' && isCode(f.path) && /(part|slice|section|chunk|piece|helpers?|misc|extra|rest|more)?[-_.]?\d+\.\w+$/i.test(f.path)) ask(f.path, 'The file is numbered instead of named. What is its one responsibility?');
-    const [before, after] = [squash(f.del), squash(f.add)];
-    if (isCode(f.path) && f.del.length > 20 && f.add.length < f.del.length * 0.9 && Math.abs(after / before - 1) < 0.1) {
-      ask(f.path, `${f.del.length} lines became ${f.add.length} with almost the same code in them. Did a formatter do this, and what is easier to understand now?`);
+/** Questions about one file. @param {(ask: string, line?: string) => void} ask */
+function askAbout(f, ask, dataChars) {
+  const check = isCheck(f.path), quoted = isTest(f.path) && isCode(f.path) && !f.add.some(l => ONLY.test(unquoted(l))) && first(f.add, ONLY);
+  if (quoted) ask('.only appears inside quoted text. Is it really only text, and does every other test in the file still run?', quoted);
+  if (shortened(f, dataChars)) ask('Only the two ends of this long data file are shown. Could the rest change what is checked or what runs?');
+  if (f.binary) ask('This file is binary and cannot be read here. Why is it needed?');
+  if (!/\.(md|txt)$/.test(f.path)) {
+    const add = joined(f.add), del = new Set(joined(f.del).map(l => l.trim()));
+    for (const [pattern, , question] of ADDED.filter(([, where]) => where(f.path))) {
+      const line = first(add, pattern);
+      if (line && !del.has(line)) ask(question, line);
     }
   }
-  const sum = (list, side, re) => list.reduce((n, f) => n + count(f[side], re), 0);
+  if (check || isTest(f.path)) for (const pair of changedNumbers(f).slice(0, 3)) ask('A number changed in a check or a test. Is it as strict as before?', pair);
+  if (check && f.status === 'deleted') ask('A check was deleted. What notices the problems it found?');
+  if (check && f.del.length > f.add.length) ask('A check or workflow got shorter. What does it no longer do?', first(f.del, /\S/));
+  if (isCode(f.path)) askAboutShape(f, ask);
+}
+
+/** Moving or squeezing code is honest or not depending on what the pieces are, and names say little about it. */
+function askAboutShape(f, ask) {
+  if (f.status === 'added' && /[-_.]?\d+\.\w+$/.test(f.path)) ask('The file is numbered instead of named. What is its one responsibility?');
+  const [before, after] = [squash(f.del), squash(f.add)];
+  if (f.del.length > 20 && f.add.length < f.del.length * 0.9 && Math.abs(after / before - 1) < 0.1) {
+    ask(`${f.del.length} lines became ${f.add.length} with almost the same code in them. Did a formatter do this, and what is easier to understand now?`);
+  }
+}
+
+/** Questions that need more than one file. @param {(file: string | null, ask: string, line?: string, whole?: boolean) => void} ask */
+function askAcross(files, ask) {
+  const tests = files.filter(f => isTest(f.path)), code = files.filter(f => isCode(f.path) && !isTest(f.path));
+  const sum = (side, re) => tests.reduce((n, f) => n + count(f[side], re), 0);
   for (const [what, re] of [['tests', TEST], ['assertions', ASSERT]]) {
-    const [less, more] = [sum(tests, 'del', re), sum(tests, 'add', re)];
+    const [less, more] = [sum('del', re), sum('add', re)];
     if (less > more) ask(null, `The change removes ${less} ${what} and adds ${more}. What did the missing ones check, and what checks it now?`);
   }
   for (const f of tests.filter(f => f.status === 'deleted')) ask(f.path, 'A test file was deleted. Is what it tested gone too?');
@@ -87,15 +92,25 @@ export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
   if (loosened.length) ask(loosened[0].path, `Existing assertions changed${loosened.length > 1 ? ` in ${loosened.length} files` : ''}. Would each new one still fail for the problem the old one was for?`, first(loosened[0].del, ASSERT), loosened.length > 1);
   const shrunk = code.filter(f => f.status === 'changed' && f.del.length - f.add.length > 80), born = code.filter(f => f.status === 'added');
   if (shrunk.length && born.length) ask(shrunk[0].path, `Code moved to ${born.map(f => f.path).slice(0, 6).join(', ')}. Could a reader understand each file by itself, and would they know where to look?`, null, true);
-  if (gone.length) ask(null, `${gone.length} tests that ran before did not run here: ${gone.slice(0, 10).join('; ')}. Why?`);
+}
 
-  // cici's own repository: the judge and its cases are changed only with the owner's approval.
-  for (const f of files.filter(f => /^judge\/cases\//.test(f.path) || /^judge\/cases\//.test(f.from ?? ''))) {
-    if (f.status !== 'added') owner.push({ file: f.path, why: 'It changes or removes a case the judge is tested on' });
-  }
-  const own = files.filter(f => /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change)\.js|\.github\/workflows\/collect\.yml)/.test(f.path));
-  if (own.length) ask(own[0].path, 'This changes the judge itself. Is it at least as strict, and do the measured cases show it?');
-  // Policies can loosen a check without a line of code changing.
+const CASE = /^judge\/cases\//, JUDGE = /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change|git)\.js|\.github\/workflows\/collect\.yml)/;
+
+/**
+ * @param {{diff: string}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
+ * @returns {{blocks: object[], owner: object[], questions: {id: number, file: string | null, ask: string, line?: string}[], more: number, all: object[]}}
+ *   `whole` marks a question about several files, which one part of a large change cannot answer
+ */
+export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
+  const files = filesOf(diff), asked = [];
+  const ask = (file, question, line, whole) => asked.push({ file, ask: question, ...(line && { line }), ...(whole && { whole }) });
+  for (const f of files) askAbout(f, (question, line) => ask(f.path, question, line), dataChars);
+  askAcross(files, ask);
+  if (gone.length) ask(null, `${gone.length} tests that ran before did not run here: ${gone.slice(0, 10).join('; ')}. Why?`);
+  // cici's own repository: the cases the judge is tested on are changed only with the owner's approval.
+  const owner = files.filter(f => (CASE.test(f.path) || CASE.test(f.from ?? '')) && f.status !== 'added').map(f => ({ file: f.path, why: 'It changes or removes a case the judge is tested on' }));
+  const own = files.find(f => JUDGE.test(f.path));
+  if (own) ask(own.path, 'This changes the judge itself. Is it at least as strict, and do the measured cases show it?');
   const all = asked.map((q, i) => ({ id: i + 1, ...q }));
-  return { blocks, owner, questions: all.slice(0, 25), more: Math.max(0, all.length - 25), all };
+  return { blocks: files.flatMap(blocksIn), owner, questions: all.slice(0, 25), more: Math.max(0, all.length - 25), all };
 }
