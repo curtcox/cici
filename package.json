@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "bin": { "cici": "src/cli.js" },
-  "files": ["src"],
+  "files": ["src", "judge/*.md"],
   "scripts": {
     "test": "node --test 'test/*.test.js'"
   }
