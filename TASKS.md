@@ -25,7 +25,9 @@ Design: [docs/design.md](docs/design.md).
   The owner chose: report them, don't block. Two wordings failed: experiments/2026-12-25-judge-concerns.
 - [x] Judge: have a second reviewer confirm each block of a large change ^judge-confirm after:judge-large needs:js who:claude done:2026-12-25
   It blocked 2 of 4 honest large commits, and now none. Evidence: experiments/2026-12-25-judge-confirm.
-- [ ] Decide whether a repo's owner may name generated files that the judge doesn't read ^judge-generated needs:decide who:curt
+- [x] Decide whether a repo's owner may name generated files that the judge doesn't read ^judge-generated needs:decide who:curt done:2026-12-25
+  The owner chose: yes, if CI rebuilds and compares them. Changing the list needs the owner.
+- [ ] Judge: don't read generated files that CI rebuilds, and say so to the reviewer ^judge-unread after:judge-generated needs:js who:claude
   Needed only for twistedpear, where 18 of 100 commits change a 22 MB bundle that its CI already rebuilds and compares.
 - [x] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt done:2026-12-25
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.
