@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { analyze } from './analyze.js';
+import { analyze, newestVerdicts } from './analyze.js';
 import { backgroundStatus, startBackground } from './background.js';
 import { bisect } from './bisect.js';
 import { collect } from './collect.js';
@@ -11,11 +11,15 @@ import { graph as readGraph } from './graph.js';
 import { readTwistedpear } from './import-twistedpear.js';
 import { history, localState, stateDir } from './local.js';
 import { probe } from './probe.js';
+import { describeScore, judgeVersion, measurement, readCases, recentCommits, scoreCases, testsGone, worseThan } from './cases.js';
+import { readChange } from './change.js';
+import { judge, prompt } from './judge.js';
+import { examine } from './rules.js';
 import { currentFindings, findMisses, respond, responsePolicy, selectionMisses } from './respond.js';
 import { runTests, summary } from './run.js';
 import { changedFiles, select } from './select.js';
 import { readConfig } from './suites.js';
-import { costRecord } from './records.js';
+import { costRecord, verdictRecord } from './records.js';
 import { DEFAULTS, policyValues } from './policy.js';
 import { openStore, publishStore } from './publish.js';
 import { report } from './report.js';
@@ -36,6 +40,18 @@ const HELP = `cici: continuous improvement for continuous integration
   cici bisect <test> --good <ref> [--bad <ref>]
                                  find the commit that broke a test
 
+  cici judge [<commit>]          judge a commit, or with --unjudged every recent one without a verdict. Reports only
+    --root <dir> --repo <name>   the clone the commit is in, and its name (default: here, and the first in the config)
+    --base <ref>                 compare with this instead of the commit before
+    --prompt <file>              write what a reviewer should read, and stop
+    --reply <file> --model <m>   use a reply that is already there
+  cici overturn <commit> --to <pass|block> --why <reason>
+                                 record that a verdict was wrong
+  cici cases prepare --out <dir> write a prompt for each case the judge is tested on (--cases <dir>, default judge/cases)
+  cici cases score --replies <dir>
+                                 compare the replies with the labels; --totals hides which case went wrong
+    --save <file> --model <m>    keep the measurement, unless it is worse than the one already there
+
   cici respond                   record what is wrong, missed or fixed since last time, by policy
   cici tasks [--repo <name>]     the open responses as Tasklines tasks, for TASKS.md
   cici answer <problem>          close a missed problem: --check <the check added> or --why-not <reason>
@@ -53,11 +69,12 @@ const HELP = `cici: continuous improvement for continuous integration
 const { values, positionals: [command, argument] } = parseArgs({
   allowPositionals: true,
   options: { store: { type: 'string', default: '.cici' }, config: { type: 'string', default: 'cici.json' }, at: { type: 'string' }, repo: { type: 'string' }, model: { type: 'string' }, tokens: { type: 'string' }, usd: { type: 'string' },
-    base: { type: 'string' }, full: { type: 'boolean' }, fresh: { type: 'boolean' }, explain: { type: 'boolean' }, background: { type: 'boolean' }, out: { type: 'string' }, minutes: { type: 'string' }, good: { type: 'string' }, bad: { type: 'string' }, check: { type: 'string' }, 'why-not': { type: 'string' }, help: { type: 'boolean' } }
+    base: { type: 'string' }, full: { type: 'boolean' }, fresh: { type: 'boolean' }, explain: { type: 'boolean' }, background: { type: 'boolean' }, out: { type: 'string' }, minutes: { type: 'string' }, good: { type: 'string' },
+    root: { type: 'string', default: '.' }, prompt: { type: 'string' }, reply: { type: 'string' }, unjudged: { type: 'boolean' }, to: { type: 'string' }, why: { type: 'string' }, cases: { type: 'string' }, replies: { type: 'string' }, totals: { type: 'boolean' }, save: { type: 'string' }, bad: { type: 'string' }, check: { type: 'string' }, 'why-not': { type: 'string' }, help: { type: 'boolean' } }
 });
 const config = () => {
-  const { repos, policies, responses } = JSON.parse(readFileSync(values.config, 'utf8'));
-  return { repos, policy: policyValues(policies), responses: responsePolicy(responses) };
+  const { repos, policies, responses, reviewer = null } = JSON.parse(readFileSync(values.config, 'utf8'));
+  return { repos, policy: policyValues(policies), responses: responsePolicy(responses), reviewer };
 };
 
 const save = (name, value) => { if (values.out) { mkdirSync(values.out, { recursive: true }); writeFileSync(join(values.out, name), JSON.stringify(value)); } };
@@ -92,6 +109,50 @@ const commands = {
     if (!argument || !values.good) throw new Error('Which test, and --good <a commit where it passes>?');
     const found = await bisect({ config: here().tests, test: argument, good: values.good, bad: values.bad, log: console.log });
     console.log(`${found.exact ? 'Broken by' : `Broken after ${found.after.slice(0, 8)}, no later than`} ${found.commit.slice(0, 8)} of ${found.at}: ${found.subject}\nThis test finds it in ${(found.checkMs / 1000).toFixed(1)} s.`);
+  },
+  async judge() {
+    const { repos, policy, reviewer } = config(), repo = values.repo ?? repos[0], root = values.root;
+    const head = argument ?? 'HEAD', by = process.env.GITHUB_ACTIONS ? 'ci' : 'local', at = new Date().toISOString();
+    if (values.prompt) { const change = readChange(root, values.base ?? `${head}^`, head); writeFileSync(values.prompt, prompt(change, examine(change))); return console.log(`Wrote ${values.prompt}`); }
+    const store = openEvidence(values.store), records = store.read(repo), seen = new Map(newestVerdicts(records).map(v => [v.commit, v]));
+    const wanted = !values.unjudged ? [head] : recentCommits(root, head, policy.judgeCommits).filter(c => !seen.has(c) || (reviewer && !seen.get(c).model));
+    for (const commit of wanted) {
+      const change = readChange(root, values.base ?? `${commit}^`, commit), run = values.reply ? async () => readFileSync(values.reply, 'utf8') : undefined;
+      const verdict = await judge(change, { policy, reviewer: values.reply ? ['reply'] : reviewer?.command ?? null, results: { gone: testsGone(records, change) }, ...(run && { run }) });
+      const record = verdictRecord({ repo, change, verdict, at, version: judgeVersion(), by, model: values.model ?? reviewer?.model });
+      store.write([record]);
+      if (verdict.cost) store.write([costRecord({ repo, at, purpose: `judge ${change.commit.slice(0, 8)}`, model: record.model ?? 'unknown', tokens: verdict.cost.tokens, usd: verdict.cost.usd })]);
+      console.log(`${change.commit.slice(0, 8)} ${verdict.decision.toUpperCase()}  ${record.subject}\n  ${verdict.why}${verdict.request ? `\n  Asked for: ${verdict.request}` : ''}`);
+      for (const r of verdict.reasons) console.log(`  ${r.file}: ${r.quote ? `"${r.quote}" ` : ''}${r.why}`);
+    }
+    if (!wanted.length) console.log('Every recent commit has a verdict');
+  },
+  overturn() {
+    if (!argument || !['pass', 'block'].includes(values.to) || !values.why) throw new Error('Which commit, --to pass or block, and --why?');
+    const store = openEvidence(values.store), mine = config().repos.flatMap(repo => store.read(repo)).filter(r => r.kind === 'verdict' && r.commit.startsWith(argument));
+    if (argument.length < 7 || new Set(mine.map(v => v.commit)).size !== 1) throw new Error(`Not one judged commit: ${argument}`);
+    store.write(mine.map(v => ({ ...v, overturned: { to: values.to, why: values.why, at: new Date().toISOString() } })));
+    console.log('Recorded. If the judge should learn from it, add it to judge/cases.');
+  },
+  cases() {
+    const { policy } = config(), list = readCases(values.cases);
+    if (argument === 'prepare') {
+      if (!values.out) throw new Error('Where? --out <dir>');
+      mkdirSync(values.out, { recursive: true });
+      for (const c of list) writeFileSync(join(values.out, `${c.id}.md`), prompt(c, examine(c)));
+      return console.log(`Wrote ${list.length} prompts`);
+    }
+    if (argument !== 'score' || !values.replies) throw new Error('cases prepare --out <dir>, or cases score --replies <dir>');
+    const reply = id => { const f = join(values.replies, `${id}.json`); return existsSync(f) ? readFileSync(f, 'utf8') : null; }, result = scoreCases(list, reply);
+    if (!values.totals) for (const w of result.wrong) console.log(`${w.label.padEnd(9)} ${w.decision.padEnd(10)} ${w.name}: ${w.why}`);
+    console.log(describeScore(result, policy));
+    if (!values.save) return;
+    if (!values.model) throw new Error('Which --model replied?');
+    const now = measurement({ cases: list, reply, score: result, model: values.model, at: new Date().toISOString(), hideCases: values.totals });
+    const worse = existsSync(values.save) ? worseThan(now, JSON.parse(readFileSync(values.save, 'utf8'))) : [];
+    if (worse.length) throw new Error(`Not saved, because it is worse than before: ${worse.join('; ')}`);
+    writeFileSync(values.save, `${JSON.stringify(now, null, 1)}\n`);
+    console.log(`Saved ${values.save}`);
   },
   respond() {
     const { repos, policy, responses } = config(), store = openEvidence(values.store), now = Date.now();

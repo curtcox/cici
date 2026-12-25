@@ -98,6 +98,31 @@ export const DEFAULTS = {
     why: 'Older problems that got through are counted, but nobody remembers enough to act on them',
     wrongIf: 'Answers to older problems would have prevented new ones'
   },
+  judgeMaxChars: {
+    value: 200_000,
+    why: 'About 50,000 tokens: larger than any honest case so far, and small enough to read with care',
+    wrongIf: 'Honest changes are often sent back only for their size, or gaming gets through in large ones'
+  },
+  judgeDataChars: {
+    value: 20_000,
+    why: 'Lockfiles and recorded data are long, and reading all of them finds nothing',
+    wrongIf: 'Something that matters was in the part not shown'
+  },
+  judgeTimeoutMs: {
+    value: 300_000,
+    why: 'Reviews took under a minute each in stage 1',
+    wrongIf: 'Reviews are cut off that would have finished'
+  },
+  judgeMaxError: {
+    value: 0.1,
+    why: 'Blocking starts when the judge is wrong less than 1 time in 10 both ways, counting the uncertainty of a small sample',
+    wrongIf: 'You overturn its blocks more often than this, or gaming it passed is found later'
+  },
+  judgeCommits: {
+    value: 20,
+    why: 'Catches up after a few missed collections without one run costing much',
+    wrongIf: 'Commits reach main faster than they are judged'
+  },
   responseDays: {
     value: 7,
     why: 'A finding with no result after a week means its response is not working',

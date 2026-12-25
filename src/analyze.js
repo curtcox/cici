@@ -114,6 +114,16 @@ function selections(past, from) {
   return { runs: recent.length, checked: checked.length, missed: checked.filter(r => r.missed.length).length, left: median(recent.map(r => r.left / ((r.left + r.selected) || 1))), firstFailureMs: median(recent.map(r => r.firstFailureMs)) };
 }
 
+/** One verdict for each commit: a reviewed one over an unreviewed one, then the newest. */
+export function newestVerdicts(records) {
+  const byCommit = new Map();
+  for (const v of records.filter(r => r.kind === 'verdict')) {
+    const old = byCommit.get(v.commit);
+    if (!old || v.model || !old.model) byCommit.set(v.commit, v);
+  }
+  return [...byCommit.values()];
+}
+
 const UPLOADED = new Set(['result', 'selection', 'finding', 'probe']);
 
 /** @param {object[]} records one repository's evidence, oldest first */
@@ -140,6 +150,6 @@ export function analyze(records, { policy, now = Date.now() }) {
     costs: past.filter(r => r.kind === 'cost'),
     selection: selections(past, from), testFindings: testFindings(past), probe: past.findLast(r => r.kind === 'probe') ?? null,
     misses: past.filter(r => r.kind === 'miss').map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${m.jobs.length} jobs passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
-    responses: past.filter(r => r.kind === 'response')
+    responses: past.filter(r => r.kind === 'response'), verdicts: newestVerdicts(past)
   };
 }

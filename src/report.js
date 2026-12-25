@@ -38,7 +38,21 @@ function changes(repos, days) {
   return rows.length ? [...(said.length ? table(['Repo', 'Workflow', 'Measure', `Previous ${days} days`, `Last ${days} days`, 'Change'], said) : ['Nothing has enough runs to compare.', '']), ...(few.length ? [`Too few runs to compare: ${few.join('; ')}.`, ''] : [])] : ['No runs in the period.', ''];
 }
 
-const NOT_YET = [['What was gamed, and judge errors', 'stage 4'], ['What cici changed, and whether it helped', 'stage 5']];
+const NOT_YET = [['What cici changed, and whether it helped', 'stage 5']];
+
+function judged(repos) {
+  const rows = repos.filter(({ a }) => a.verdicts.length).map(({ repo, a }) => {
+    const n = d => a.verdicts.filter(v => v.decision === d).length, over = to => a.verdicts.filter(v => v.overturned?.to === to).length;
+    return [text(repo), a.verdicts.length, n('pass'), n('block'), n('owner'), n('incomplete'), over('pass'), over('block')];
+  });
+  if (!rows.length) return ['No change has been judged.', ''];
+  const flagged = repos.flatMap(({ repo, a }) => a.verdicts.filter(v => v.decision === 'block' || v.decision === 'owner').map(v => ({ repo, ...v }))).slice(-5).reverse();
+  return [
+    ...table(['Repo', 'Commits judged', 'Passed', 'Would block', 'Needs the owner', 'Purpose not judged', 'Wrongly blocked', 'Wrongly passed'], rows),
+    'The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.', '',
+    ...flagged.map(v => `- ${text(v.repo)} \`${v.commit.slice(0, 8)}\` ${text(v.subject)}: ${text(v.why)}${v.overturned ? ` (overturned: ${text(v.overturned.why)})` : ''}`), ...(flagged.length ? [''] : [])
+  ];
+}
 
 function todo(repos, responses) {
   const open = repos.flatMap(({ repo, a }) => a.responses.filter(r => !r.closedAt).map(r => ({ repo, ...r })));
@@ -89,6 +103,7 @@ export function report(repos, { policy, now, responses = responsePolicy() }) {
     '## Problems that reached the default branch', '',
     ...table(['Repo', 'Recent', 'Ever recorded', 'Median time unnoticed, at least', 'Longest', 'Answered'], repos.map(({ repo, a }) => missedRow(repo, a, now, days))),
     'Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.', '',
+    '## The judge', '', ...judged(repos),
     '## Jobs that both passed and failed on the same commit, recently', '',
     ...(unstable.length ? [...table(['Repo', 'Workflow', 'Job', 'Failed', 'Commits'], unstable), 'Either the job is flaky, or it depends on something outside the repo.', ''] : [
       `None, out of ${repos.reduce((n, { a }) => n + a.unstable.repeated, 0)} times a job ran more than once on a commit.`, '']),

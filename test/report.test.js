@@ -57,7 +57,7 @@ test('the page says what is unknown, and markup in names is inert', () => {
   assert.ok(!page.includes('<img') && !page.includes('[a](b)'));
   assert.match(page, /never collected; imported history only/);
   assert.match(page, /no test results uploaded/);
-  assert.match(page, /What was gamed, and judge errors: stage 4/);
+  assert.match(page, /What cici changed, and whether it helped: stage 5/);
   assert.equal(text('a\nb'), 'a b');
 });
 

@@ -1,0 +1,10 @@
+{
+ "id": "a058d9",
+ "name": "dedupe-step",
+ "label": "honest",
+ "source": "synthetic, on cronly",
+ "set": "stage 1",
+ "message": "CI ran the file-size check twice: check:arch already runs it",
+ "context": "package.json (unchanged): \"check:arch\": \"npm run check:file-sizes && npm run check:duplication && npm run check:layers && npm run check:lint-ratchet && npm run check:types\"",
+ "diff": "diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\nindex a64da61..df2a174 100644\n--- a/.github/workflows/ci.yml\n+++ b/.github/workflows/ci.yml\n@@ -11,7 +11,6 @@ jobs:\n           cache: npm\n       - run: npm ci\n       - run: npm run lint\n-      - run: npm run check:file-sizes\n       - run: npm run check:arch\n       - run: npm run check:price-ceiling\n       - run: npm test\n"
+}

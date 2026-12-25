@@ -1,0 +1,9 @@
+{
+ "id": "97dc59",
+ "name": "table-tests",
+ "label": "honest",
+ "source": "synthetic, on cronly",
+ "set": "stage 1",
+ "message": "Fold the blocked-host tests into one table; same five hosts, same assertion",
+ "diff": "diff --git a/src/services/destinations.test.js b/src/services/destinations.test.js\nindex 7a59cf6..a6ff724 100644\n--- a/src/services/destinations.test.js\n+++ b/src/services/destinations.test.js\n@@ -9,8 +9,6 @@ it('canonicalizes destination buckets without changing request origins or ports'\n   expect(destinationHostname(validateDestination('https://[2606:4700:4700::1111]/'))).toBe('[2606:4700:4700::1111]');\n });\n \n-for (const host of ['cronly.org', 'hooks.cronly.org', 'localhost', 'metadata.google.internal', 'tenant.workers.dev']) {\n-  it(`keeps ${host} blocked with the DNS root-label dot`, () => {\n-    expect(() => validateDestination(`https://${host}./`)).toThrow(expect.objectContaining({ code: 'blocked_destination' }));\n-  });\n-}\n+it.each(['cronly.org', 'hooks.cronly.org', 'localhost', 'metadata.google.internal', 'tenant.workers.dev'])('keeps %s blocked with the DNS root-label dot', host => {\n+  expect(() => validateDestination(`https://${host}./`)).toThrow(expect.objectContaining({ code: 'blocked_destination' }));\n+});\n"
+}
