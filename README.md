@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-25 16:06 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-25 16:07 UTC. "Recent" means the last 14 days.
 
 **4 of 9 workflows red.** 0 measures better, 0 worse, 4 the same, 4 with too few runs to say.
 
@@ -78,8 +78,14 @@ Either the job is flaky, or it depends on something outside the repo.
 - Independence: stage 3
 - What was gamed, and judge errors: stage 4
 - What cici changed, and whether it helped: stage 5
-- AI cost: none used by cici so far
+
+## AI use
+
+| When | For | Model | Tokens | Price |
+|---|---|---|---|---|
+| 2026-12-25 | Judge experiment, stage 1 | claude-haiku-5-5 | 190,156 | unknown |
+| 2026-12-25 | Judge experiment, stage 1 | claude-sonnet-5-6 | 180,711 | unknown |
 
 ## Gaps in the evidence
 
-None known.
+- curtcox/twistedpear: complete since 2026-11-25. Older history was imported and may lack runs
