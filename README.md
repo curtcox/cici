@@ -2,7 +2,7 @@
 
 Evidence up to 2026-12-25 16:32 UTC. "Recent" means the last 14 days.
 
-**4 of 10 workflows red.** 0 measures better, 0 worse, 4 the same, 6 with too few runs to say.
+**4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
 ## What to do
 
@@ -22,6 +22,10 @@ Evidence up to 2026-12-25 16:32 UTC. "Recent" means the last 14 days.
   - CI telemetry (33 runs of 4b679e44)
   - CodeQL nightly (17 runs of 4b679e44)
   - Nightly (118 runs of 4b679e44)
+- curtcox/cici, slow. Make it faster without checking less:
+  - test/background.test.js &#62; bisect finds the commit that broke a test written later (takes 1293 ms)
+  - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 4300 ms)
+  - test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (takes 1333 ms)
 
 ## What is red
 
@@ -55,13 +59,13 @@ Evidence up to 2026-12-25 16:32 UTC. "Recent" means the last 14 days.
 | curtcox/twistedpear | CI telemetry | time | 33 s | 34 s | same |
 | curtcox/twistedpear | CI telemetry | pass rate | 100% | 100% | same |
 
-Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/twistedpear: CodeQL nightly.
+Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: Probe; curtcox/twistedpear: CodeQL nightly.
 
 ## The numbers
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 5 | none | 16 s | 0% | 2.2 min | 2.2 min |
+| curtcox/cici | 7 | none | 16 s | 0% | 3 min | 3 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -75,7 +79,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | unknown | all | 0% | 0 full runs | unknown |
+| curtcox/cici | 49 of 49 | 0 files | 0% | 0 full runs | unknown |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 
 ## Problems that reached the default branch
