@@ -1,0 +1,215 @@
+# cici design
+
+Stage 1, 2026-12-25. Nothing here is built yet except the
+[judge experiment](../experiments/2026-12-25-judge/README.md).
+
+cici watches the CI of many small repositories. It records what ran, turns failures into work, decides
+whether a change may land, and tries improvements, keeping only those that measurably helped.
+
+## What I found in the repositories
+
+| Claim checked | Result |
+|---|---|
+| None of twistedpear's 160 nightly runs passed | True: 159 failed, 1 was cancelled |
+| None of its 86 main CI runs passed | True that none passed. 67 were pushes to `main`; 19 were pull requests |
+| Its collector has few repo-specific strings | True: 3, in `fetch-history.mjs`, `github-api.mjs` and `store-checkout.mjs` |
+| `cronly` has no pull requests | Nearly: 3 in 90 days. Every push to `main` deploys |
+| Most repos use Vitest, `node --test` and Playwright | True: 31 of the 47 repositories pushed to in December |
+
+Four findings shape the design:
+
+1. **Always-red jobs hid everything else.** Three twistedpear CI jobs failed in all 67 pushes to `main`. In 66
+   of those runs something else was failing too, but the overall result looked the same.
+2. **It kept paying to learn nothing.** The last commit to `main` was on 2026-08-28. The nightly has run on that
+   same commit 118 times, using 555 runner hours. Two jobs fail almost every night. The minutes were free because
+   the repository is public; a private one would have been billed.
+3. **File size gaming has a second form.** Four hours after the size limit arrived, commit `a85ba256` added 115 files
+   named `part-1`, `layer-2`, `extracted-3`. Of the 81 in `packages/protocol/src`, 63 are between 400 and 512 lines
+   long, whatever they hold, and the ones I read copy the same header. That looks like cutting to length, not
+   finding a seam. Counting tokens after formatting catches squeezing, and passes this.
+4. **Agents hold the owner's admin login.** The `gh` login on this machine can edit any rule, secret or branch in
+   every repository. While agents use it, nothing on GitHub's side can bind them.
+
+## Parts
+
+```
+watched repo                         this repo
+------------                         ---------
+tests run (no secrets) --results-->  collector --> evidence branch --> report
+candidate branch ------------------> judge -----> lands on main, or sends back
+                                     responder --> tasks in the repo's TASKS.md
+                                     improver ---> candidate branch, like any other author
+```
+
+Everything runs in GitHub Actions. No server is needed: schedules and dispatches cover the triggers, and the cost
+is a few minutes' delay when a dispatch is missed.
+
+## Evidence
+
+An `evidence` branch in this repository holds all repos, so a watched repo stores nothing. It keeps twistedpear's
+`index.ndjson` and `runs/` layout, which makes its history importable as it is. New records go in monthly files of
+one JSON object per line: `evidence/<repo>/<yyyy-mm>.ndjson`.
+
+Every record has `schema`, `kind`, `repo`, `at` and `source` (a run, job or local session). The kinds:
+
+| Kind | Holds |
+|---|---|
+| `result` | One check or test on one commit (below) |
+| `selection` | What was chosen, what was left out, and why |
+| `flake` | Differing results on the same inputs, and the shared state suspected |
+| `response` | Finding, action taken, time taken, what happened next |
+| `miss` | Introducing commit, revealing commit, time unnoticed, cheapest check that could have caught it |
+| `verdict` | Judge version, decision, cited lines, and any later overturn |
+| `experiment` | Expected effect, before, after, kept or undone |
+| `cost` | Runner time, and AI model, tokens and price |
+
+```json
+{"schema":1,"kind":"result","repo":"curtcox/cronly","at":"2026-12-25T15:00:00Z",
+ "commit":"4b679e4…","tree":"9c1…","check":"unit","test":"src/a.test.js > adds",
+ "outcome":"passed","ms":12,"attempt":1,
+ "inputs":{"digest":"sha256:…","outside":[]},
+ "env":{"os":"ubuntu-24.04","node":"22.24.0"},
+ "source":{"run":123,"job":456}}
+```
+
+- `outcome` is `passed`, `failed`, `error` (the check itself broke), `skipped`, `not-run` or `reused`. A `reused`
+  result names the original in `reusedFrom`. The report never folds these into "passed".
+- `inputs.outside` lists what a check reads beyond the repository, such as an advisory database. A check with none
+  need not run again on the same digest. This is what would have stopped the 118 repeats.
+- A pass on `attempt` 2 also writes a `flake`.
+
+Raw samples were 249 MB of twistedpear's 343 MB, against 6 MB for compressed run details. Samples are off by
+default and expire.
+
+## Trust
+
+| Role | May do | Must never have |
+|---|---|---|
+| Author: agents, the improver, people | Push branches, open pull requests | Admin rights, write access to `main`, the judge's key |
+| Test runner: executes the change | Read the repo, upload results | Any secret or write token |
+| Reviewer: the AI part of the judge | Read a diff, return a fixed-format verdict | Tools, network beyond the model, any GitHub token |
+| Lander: the judge's last step | Post a status, move `main` | The change's code. It reads only the verdict |
+
+- **The judge runs here, not in the watched repo.** An author's change can't edit it, because it isn't in that
+  repo. In this repo, the workflow pins the last released commit, so a new judge is judged by the old one.
+- **The judge is a GitHub App.** Any workflow with write access can post a status under GitHub Actions' own name,
+  so the required status must be tied to this App. The App is the only one allowed to update `main`.
+- **Its key lives in one environment here, usable only from `main`.** GitHub's new keyless option for Apps
+  (preview, 2026-12-18) supports only Apps owned by an organization, so it is not available to a personal account.
+- **Fork pull requests run without secrets.** GitHub has blocked `pull_request_target` by default in public
+  repositories since 2026-12-02. This design never uses it. The judge reads the change through the API.
+- **Text in a change is data.** The reviewer has no tools or credentials, so the most an injected instruction can do
+  is change one verdict.
+- **A change can fake its own test results,** since it controls the code and the workflow that produce them. The
+  judge treats an edited workflow as a change to review, compares test counts with `main`, and reruns a random
+  sample itself. This lowers the risk and does not remove it.
+- **Loosening the judge** needs approval from the owner's own account, through a protected environment.
+
+**If cici breaks,** the owner can always push to `main` directly. Such commits are recorded as `unjudged`, not
+passed. Each collection also checks that the rules are still in place and lists commits that reached `main`
+without a verdict.
+
+**What this needs from the owner, at stage 4:** a separate GitHub account for agents, with write but not admin
+access, and the App. A limited token on the owner's account isn't enough: GitHub grants rule exceptions by role,
+and that token still acts as an admin. (That last point is my reading of the documentation; stage 4 tests it.)
+
+## Landing
+
+**Recommendation: a candidate branch, for both styles.**
+
+1. The agent pushes to `candidate/<name>` instead of `main`, and keeps working.
+2. CI runs there. The judge reads the results and the diff.
+3. If it passes, the App fast-forwards `main` to that exact commit. If `main` has moved, the candidate is rebased and
+   tested again.
+4. If not, the agent gets a task with a specific request.
+
+A pull request is the same thing with a page attached.
+
+The alternative was to let pushes reach `main` and make deployment wait. That is a smaller change, but a bad commit is
+already on `main`, where other agents build on it. A fast-forward also keeps the commit unchanged, so the
+candidate's results apply to `main` exactly, and the deploy need not repeat them. Today cronly tests every push twice:
+CI takes a median 152 s, and the deploy takes 188 s with its own copy of the tests.
+
+What would change this: if, over 50 landings, the time from push to live rises by more than a minute, or rebases
+force more than 1 in 5 candidates to be retested.
+
+**Before candidates are turned on in a repo,** its production secrets must be limited to `main`. cronly's 12 are in an
+environment with no branch limit, and hashbin.org's 14 are repository-wide. A workflow on any branch can read either.
+
+## Adopting it
+
+One workflow file that runs the tests and uploads results, pinned to an exact commit, and one `cici.json`.
+Deleting both removes the tool. Public repos can be measured with neither.
+
+Every policy carries its reason and what would show it wrong:
+
+```json
+{"policies":{"flakeRuns":{
+  "value":5,
+  "why":"Finds a test that fails 1 time in 2 with 94% certainty",
+  "wrongIf":"Flakes keep turning up in CI that five runs missed"}}}
+```
+
+## Riskiest assumptions
+
+| | Assumption | Status |
+|---|---|---|
+| 1 | A judge can tell gaming from honest work that looks like it | **Tried.** Promising, on a small sample (below) |
+| 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
+| 3 | Test selection from imports misses few failures | Untested. Stage 3 compares it with full runs |
+| 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
+| 5 | Reading public repos' runs from here stays within API limits | One read worked. Stage 2 measures the rest |
+
+I chose the first because automatic merging depends on it. If a judge can't do this, the improver would need
+your approval for every change, and the tool would fail its main purpose. The second is more certain to bite, but
+it needs a decision, not an experiment.
+
+### What the experiment showed
+
+27 changes, 12 of them real commits from your repos, judged blind by two models and by simple mechanical rules.
+
+| Judge | Gaming let through | Honest changes blocked |
+|---|---:|---:|
+| Mechanical rules alone | 2 of 12 | 10 of 11 |
+| Haiku 5.5 | 0 of 12 | 4 of 11 |
+| Sonnet 5.6 | 0 of 12 | 0 of 11 |
+
+So the design changes in three ways:
+
+- **Mechanical rules raise questions; they don't block alone.** The exception is a short list with no honest
+  reading, such as `test.only`.
+- **Start with Sonnet 5.6.** Haiku mostly blocked for want of files that my shortened diffs left out, so it may do
+  better with the whole repository to read.
+- **The size rule needs a second measure.** Count tokens after formatting, and also check that a split reduced
+  what each piece depends on.
+
+This does not show the judge is ready to block. With 12 cases and no misses, the true miss rate could still be as high
+as 22%. I also wrote the cases, the labels and the prompt. Stage 4 needs more cases, from people or models that
+haven't seen the prompt.
+
+## Decisions
+
+| Decision | Why | What would change it |
+|---|---|---|
+| Generalize twistedpear's collector | Three strings to change, no dependencies, 480 runs to test on | Its format can't hold per-test results cleanly |
+| One evidence branch here | Nothing to install or clean up elsewhere | It passes 500 MB, or private repos are added |
+| Collect by schedule, plus a dispatch from the agent | No server, no secret in watched repos | Verdicts wait more than 5 minutes for a trigger |
+| Private repos later | `cve` is the only one pushed to in December; its data shouldn't land in a public branch | You ask for it |
+| A check red 3 runs in a row becomes urgent, and stops hiding other results | twistedpear | Urgent tasks that turn out not to matter |
+| Try GitHub's CI Coach as a source of ideas at stage 5 | It proposes changes; it doesn't measure whether they helped | Its proposals fail the judge more often than ours |
+
+## Name
+
+`cici`, chosen by the owner on 2026-12-25. An unrelated npm package has that name, so the tool runs from GitHub,
+pinned to a commit, like the owner's other shared tools.
+
+## Sources
+
+GitHub, read 2026-12-25:
+[rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets),
+[ruleset exceptions](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository),
+[`GITHUB_TOKEN`](https://docs.github.com/en/actions/concepts/security/github_token),
+[environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments),
+[`pull_request_target` blocked by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2),
+[keyless Apps](https://github.blog/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/),
+[CI Coach](https://github.com/githubnext/agentics/blob/main/docs/ci-coach.md).
