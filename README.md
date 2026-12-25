@@ -135,6 +135,7 @@ Either the job is flaky, or it depends on something outside the repo.
 | 2026-12-25 | Judge measurement, stage 4: writing cases | claude-opus-5-6 | 290,160 | unknown |
 | 2026-12-25 | Judge measurement, large changes: reviews | claude-sonnet-5-6 | 1,460,492 | unknown |
 | 2026-12-25 | Judge measurement, large changes: writing cases | claude-opus-5-6 | 302,091 | unknown |
+| 2026-12-25 | Judge measurement, reporting concerns: reviews | claude-sonnet-5-6 | 4,672,068 | unknown |
 
 ## Gaps in the evidence
 
