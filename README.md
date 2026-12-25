@@ -95,10 +95,11 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 6 | 0 | 1 | 0 | 5 | 0 | 0 |
+| curtcox/cici | 6 | 3 | 2 | 0 | 1 | 0 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
+- curtcox/cici `b015cbf8` Test well: selection, background runs, probing and responses: The reviewer passed it without answering questions 14
 - curtcox/cici `9ab1e5b4` Judge changes, report-only: .only stops every other test in the file from running. Remove it.
 
 ## Jobs that both passed and failed on the same commit, recently
@@ -128,6 +129,8 @@ Either the job is flaky, or it depends on something outside the repo.
 |---|---|---|---|---|
 | 2026-12-25 | Judge experiment, stage 1 | claude-haiku-5-5 | 190,156 | unknown |
 | 2026-12-25 | Judge experiment, stage 1 | claude-sonnet-5-6 | 180,711 | unknown |
+| 2026-12-25 | Judge measurement, stage 4: reviews | claude-sonnet-5-6 | 1,138,863 | unknown |
+| 2026-12-25 | Judge measurement, stage 4: writing cases | claude-opus-5-6 | 290,160 | unknown |
 
 ## Gaps in the evidence
 
