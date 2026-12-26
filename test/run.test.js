@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { runTests, summary } from '../src/run.js';
@@ -46,6 +46,17 @@ test('a retry that passes is a flake: the run still fails, and the pass is not r
   rmSync(join(repo.root, 'n.txt'));
   held.quarantine[0].since = '2026-01-01';
   assert.deepEqual((await go(repo, { now: Date.parse('2026-12-01') }, held)).failed, ['f.test.js > f'], 'quarantine runs out');
+});
+
+test('a run that is stopped starts nothing more, and keeps no result it was still checking', async t => {
+  const stop = new AbortController(), log = `import fs from 'node:fs'; fs.mkdirSync('.git/ran', { recursive: true }); fs.writeFileSync('.git/ran/' + process.pid, '');`;
+  // Fails at once, so the run is stopped while the failure is being repeated.
+  const repo = repository(t, Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`t${i}.test.js`, tests({ t: 'assert.ok(false);' }, `${log} await new Promise(r => setTimeout(r, fs.readdirSync('.git/ran').length > 1 ? 20000 : 0));`)])));
+  const ran = () => (existsSync(join(repo.root, '.git/ran')) ? readdirSync(join(repo.root, '.git/ran')).length : 0);
+  const watch = setInterval(() => { if (ran() > 1) stop.abort(); }, 20);
+  t.after(() => clearInterval(watch));
+  const run = await go(repo, { scope: 'full', signal: stop.signal }, { policies: { parallelRuns: { value: 1, why: 'one at a time' } } });
+  assert.deepEqual([run.finished, run.results, repo.state().read(), ran()], [false, [], [], 2]);
 });
 
 test('a test file that dies, or never starts, is a failure', async t => {

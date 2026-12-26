@@ -61,7 +61,6 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
   const runOne = async ({ suite, files }) => {
     const go = list => runFiles({ root, suite, files: list, timeout: policy.fileTimeoutMs, signal });
     const { results: found, output } = await go(files);
-    if (signal?.aborted) return;
     const failing = found.filter(r => bad(r));
     if (failing.length) firstFailureMs ??= Math.round(performance.now() - start);
     // Run the whole file again, not only the test, so a test that needs its neighbours is not called flaky.
@@ -72,6 +71,8 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
       // A process that failed for no test's fault is flaky if a second one works.
       if (second.length && !second.some(bad)) for (const r of failing) if ((r.file ?? files[0]) === file) r.outcome = 'flaky';
     }
+    // What was stopped halfway is not a result: a flaky test could be kept as a broken one.
+    if (signal?.aborted) return;
     // Someone may have edited a file during the run. Then nobody knows which version was tested, so it is not reusable.
     const after = digester({ root, graph, repo }), still = new Map(files.map(f => [f, after(suite, f) === digestOf(suite.name, f)]));
     const kept = found.map(r => {

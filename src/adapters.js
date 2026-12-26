@@ -77,6 +77,8 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
 const clean = env => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(NODE_TEST_CONTEXT|NODE_V8_COVERAGE|VITEST.*|NODE_CHANNEL_FD)$/.test(k)));
 
 function execute([command, ...args], { cwd, env, timeout, signal }) {
+  // An abort that came earlier is never announced again, so waiting for one would start this and let it finish.
+  if (signal?.aborted) return Promise.resolve({ code: null, output: '' });
   return new Promise(resolve => {
     // Its own process group, so a timeout also ends whatever the tests started.
     const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -84,9 +86,10 @@ function execute([command, ...args], { cwd, env, timeout, signal }) {
     const keep = data => { output = (output + data).slice(-200_000); };
     const stop = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
     const timer = setTimeout(() => { keep(`\ncici: stopped after ${timeout} ms`); stop(); }, timeout);
-    signal?.addEventListener('abort', stop, { once: true });
+    signal?.addEventListener('abort', stop);
     child.stdout.on('data', keep); child.stderr.on('data', keep);
-    child.on('error', error => { clearTimeout(timer); resolve({ code: null, output: String(error) }); });
-    child.on('close', code => { clearTimeout(timer); resolve({ code, output }); });
+    const end = answer => { clearTimeout(timer); signal?.removeEventListener('abort', stop); resolve(answer); };
+    child.on('error', error => end({ code: null, output: String(error) }));
+    child.on('close', code => end({ code, output }));
   });
 }
