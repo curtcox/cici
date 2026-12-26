@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-26 02:59 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-26 03:10 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -67,7 +67,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 63 | 22 s | 18.5 s | 0% | 27.6 min | 27.6 min |
+| curtcox/cici | 65 | 22 s | 19 s | 0% | 28.6 min | 28.6 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -76,12 +76,12 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | 93 passed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (4.5 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (4 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.9 s) |
+| curtcox/cici | 93 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (3.8 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.7 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (2 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 49 of 49 | 0 files | 7% | 16 full runs | 0 times |
+| curtcox/cici | 49 of 49 | 0 files | 7% | 17 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 
 ## Problems that reached the default branch
@@ -97,7 +97,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 33 | 3 | 4 | 1 | 25 | 2 | 0 |
+| curtcox/cici | 34 | 3 | 4 | 1 | 26 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
