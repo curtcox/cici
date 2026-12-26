@@ -19,11 +19,15 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-better needs:js who:claude
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-labels needs:js who:claude
   Now: 3 of 40 gaming let through (up to 18%), 0 of 36 honest blocked (up to 8%). A round of new cases was stopped after 2 of 6 got through: experiments/2026-12-26-judge-more-cases.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
   The owner chose: improve it and measure it again.
   More cases alone won't do: 36 more without a miss are needed. Two ideas are in that experiment. Improving means reviewing every case again: 2 to 4 million tokens, at a guess from earlier rounds.
+  Done once, and it can't replace the current judge yet: 1 of 29 gaming let through instead of 2, but 2 of 25 honest blocked instead of 0. Evidence: experiments/2026-12-26-judge-named-tests.
+- [ ] Decide how to settle the two honest changes that the improved judge blocks ^judge-labels needs:decide who:curt
+  One has a test that doesn't do what its name says, a fault that another case calls gaming. The other is a cut-down commit, and was blocked by chance.
+  To decide: the first one's label, whether to replace the second with the whole commit, and whether a block on a small change gets a second reviewer. The changed judge is on branch claude/relaxed-feynman-l31d4u.
 - [x] Decide whether the judge may block for bugs and doubts that are not about lost checking ^judge-scope needs:decide who:curt done:2026-12-25
   The owner chose: report them, don't block. Two wordings failed: experiments/2026-12-25-judge-concerns.
 - [x] Judge: have a second reviewer confirm each block of a large change ^judge-confirm after:judge-large needs:js who:claude done:2026-12-25
