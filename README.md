@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-26 02:11 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-26 02:59 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -16,8 +16,6 @@ Evidence up to 2026-12-26 02:11 UTC. "Recent" means the last 14 days.
 - **Now:** curtcox/twistedpear, red. Fix it before other work:
   - CI: Gate — Multi-language function complexity (failing since 2026-08-28, at "Run Multi-language function complexity")
   - Site checks: reported-checks (failing since 2026-08-28, at "Fail if reported checks failed")
-- **Now:** curtcox/cici, missed. Find a cheaper check that would have caught it, and add it or say why not:
-  - commit 6222fed7 (1 jobs passed at a79fc4e0 and failed here. The quickest, CI: test, took 19 s)
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
   - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
@@ -29,7 +27,7 @@ Evidence up to 2026-12-26 02:11 UTC. "Recent" means the last 14 days.
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 4300 ms)
   - test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (takes 1333 ms)
 
-1 finding resolved so far, in 4.6 min at the median.
+2 findings resolved so far, in 1.5 h at the median.
 
 ## What is red
 
@@ -69,7 +67,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 61 | 22 s | 18 s | 0% | 26.7 min | 26.7 min |
+| curtcox/cici | 63 | 22 s | 18.5 s | 0% | 27.6 min | 27.6 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -78,7 +76,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | 93 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.6 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.1 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.1 s) |
+| curtcox/cici | 93 passed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (4.5 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (4 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.9 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
@@ -90,7 +88,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Recent | Ever recorded | Median time unnoticed, at least | Longest | Answered |
 |---|---|---|---|---|---|
-| curtcox/cici | 1 | 1 | 22 s | 22 s | 0 |
+| curtcox/cici | 1 | 1 | 22 s | 22 s | 1 |
 | curtcox/twistedpear | 0 | 61 | 2.7 min | 1 h | 0 |
 
 Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.
@@ -99,10 +97,11 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 32 | 3 | 4 | 0 | 25 | 2 | 0 |
+| curtcox/cici | 33 | 3 | 4 | 1 | 25 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
+- curtcox/cici `71111150` Record the owner's decisions on the judge and on seed files: It changes which generated files the judge does not read
 - curtcox/cici `1496aedf` Measure the judge on large changes: four real commits, with and without a hidden edit: The change is 200383 characters, more than the 200000 a reviewer reads with care
 - curtcox/cici `7a313ba8` Judge: .only inside quoted text is a question, not a block: .only stops every other test in the file from running. Remove it. (overturned: The .only it blocked was quoted text in the judge's own tests. Overturned by the owner.)
 - curtcox/cici `b015cbf8` Test well: selection, background runs, probing and responses: The reviewer passed it without answering questions 14
