@@ -66,7 +66,7 @@ export function describeScore(s, policy) {
 /** Changes whenever what the reviewer reads or how replies are used changes, so an old measurement cannot stand for a new judge. */
 export const fingerprint = () => {
   const sum = createHash('sha256');
-  for (const f of ['judge/purposes.md', 'judge/prompt.md', 'judge/part.md', 'judge/check.md', 'judge/final.md', 'src/change.js', 'src/git.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
+  for (const f of ['judge/purposes.md', 'judge/prompt.md', 'judge/part.md', 'judge/check.md', 'judge/final.md', 'src/change.js', 'src/checks.js', 'src/git.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
   return sum.digest('hex').slice(0, 16);
 };
 /** The settings that decide how much a reviewer is shown. The fingerprint is of code, so it doesn't notice these. */
