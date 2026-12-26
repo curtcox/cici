@@ -66,3 +66,10 @@ under the 10% limit and gaming is not.
 - The cases come from the same two repos as the visible ones, and the same kind of model wrote and reviewed them.
 - Only totals were looked at, so nobody improving the judge knows what these cases contain.
 - This took 1.6 million tokens to review and 0.27 million to write.
+
+## An earlier attempt at the same idea
+
+Another version was written the same day and not used. Its second reviewer confirmed a block when the files shown could
+not settle it. On [13 blocks](earlier-trial.json) of large changes it confirmed all 8 of gaming and cleared 2 of 5 of honest
+ones. As a whole judge it let through 0 of 23 gaming and blocked 1 of 23 honest: hashbin 85422f79, for that reason.
+The version above blocked none, so it is the one in use. [earlier-attempt.patch](earlier-attempt.patch) has the rest, and applies to 931c4bf.

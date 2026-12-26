@@ -43,4 +43,5 @@ would need new reviews, not all the cases. It would be wrong if the second revie
 - This took about 4.7 million tokens, most of it to review every case twice. A small trial first would have caught the
   first wording's mistake for less than a tenth of that. I ran one only before the second, and it had no large cases in it.
 
-The code, the prompts and all the replies are on the local branch `judge-concerns`.
+[attempt.patch](attempt.patch) has the code and the prompts with the second wording. It applies to 101ac60. Replies:
+[first wording](first-wording.json), [second](second-wording.json).

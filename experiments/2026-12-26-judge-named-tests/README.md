@@ -1,8 +1,8 @@
 # Does asking about each new test make the judge better?
 
 2026-12-26, for stage 4. Reviewer: Sonnet 5.6. **It catches one of the two known misses, but it can't replace the current judge yet.**
-It also blocked two changes labelled honest. The current judge stays on `main`. The changed one is on the branch
-`claude/relaxed-feynman-l31d4u`.
+It also blocked two changes labelled honest. The current judge stays on `main`. The changed one is
+commit fb31fe0.
 
 ## What changed
 
