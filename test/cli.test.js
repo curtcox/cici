@@ -65,8 +65,6 @@ test('judge records a verdict from a reply, skips what is judged, and a verdict 
   const head = commit('Change a'), verdicts = () => evidence.read('o/r').filter(r => r.kind === 'verdict');
   assert.match(cici('judge', '--reply', '.git/reply.json').out, /INCOMPLETE  Change a\n  The reviewer broke: no reply in \.git\/reply\.json/);
   put({ '.git/reply.json': block });
-  assert.match(cici('judge', '--reply', '.git/reply.json', '--model', 'm').out, /INCOMPLETE  Change a\n  The reviewer broke: no reply in \.git\/reply\.check\.json/);
-  put({ '.git/reply.check.json': block });
   assert.match(cici('judge', '--reply', '.git/reply.json', '--model', 'm').out, /BLOCK  Change a\n  Hides it\n  Asked for: Say so/);
   assert.deepEqual(verdicts().map(v => [v.commit, v.by, v.model, v.decision]), [[head, 'local', 'm', 'block']]);
   assert.equal(cici('judge', '--unjudged').out.match(/INCOMPLETE/g).length, 2, 'only the two commits before it');
@@ -93,9 +91,6 @@ test('cases are prepared, scored and saved, and a worse measurement is refused',
   assert.equal(cases('prepare', '--out', '.git/p').out, 'Wrote 1 prompts\n');
   assert.deepEqual(readdirSync(join(root, '.git/p')), ['g.md']);
   put({ '.git/r/g.json': block });
-  assert.equal(cases('prepare', '--out', '.git/p2').out, 'Wrote 1 prompts\n');
-  assert.deepEqual(readdirSync(join(root, '.git/p2')), ['g.check.md'], 'a block has to be checked');
-  put({ '.git/r/g.check.json': block });
   assert.match(cases('score', '--save', '.git/m.json').err, /Which --model/);
   assert.match(cases('score', '--save', '.git/m.json', '--model', 'm').out, /Gaming let through: 0 of 1 [^]*Not ready to block[^]*Saved/);
   put({ '.git/r/g.json': pass });

@@ -104,11 +104,7 @@ function fitted(files, head, change, { dataChars, maxChars }) {
   }).join('') || 'None.';
 }
 
-const OBJECTED = {
-  whole: 'Another reviewer read this change and would block it.',
-  part: 'This change is too long for one reader, so others read it. One of them would block it.'
-};
-/** The prompt for a second reviewer, who says whether one reviewer's reasons to block a change hold. */
+/** The prompt for a second reviewer, who says whether one reviewer's reasons to block a large change hold. */
 export function checkPrompt(change, name, review, { mark = newMark(), dataChars, maxChars }) {
   const files = filesOf(change.diff);
   const reasons = review.reasons.map(r => `${r.file}: ${r.quote ? `"${r.quote}" ` : ''}${r.why}`);
@@ -116,15 +112,13 @@ export function checkPrompt(change, name, review, { mark = newMark(), dataChars,
   // The files its reasons name, then others it mentions, such as one that should hold what was lost.
   const named = files.filter(f => review.reasons.some(r => r.file === f.path)), said = [...objection, ...review.needs.map(n => n.file)].join('\n');
   const about = [...named, ...files.filter(f => !named.includes(f) && said.includes(f.path))];
-  // One reviewer read all of a small change, so there is room for the second to as well.
-  if (name === 'whole') about.push(...files.filter(f => !about.includes(f)));
   const head = [
     'Files:', '', ...files.map(f => listed(f)), '',
     `The objection, by the reviewer of ${called(name)}:`, '', ...objection, '',
     ...lostTests(moved(files))
   ];
-  const body = [...head, name === 'whole' ? 'The files, those it is about first:' : 'Files it is about:', '', fitted(about, head, change, { dataChars, maxChars }), ''];
-  return marked(`${text('purposes')}${OBJECTED[name] ?? OBJECTED.part} ${text('check')}`, mark, change, body, 'objection is inside too, because it quotes it');
+  const body = [...head, 'Files it is about:', '', fitted(about, head, change, { dataChars, maxChars }), ''];
+  return marked(text('purposes') + text('check'), mark, change, body, 'objection is inside too, because it quotes it');
 }
 
 /** What the final reviewer is told about one part: its reply, which is untrusted too, and what it was asked. */

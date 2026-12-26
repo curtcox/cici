@@ -246,21 +246,6 @@ test('an objection that a second reviewer refutes is kept as a concern, and the 
   assert.deepEqual([last.decision, last.concerns.map(c => c.by)], ['pass', ['part2', 'final']]);
 });
 
-test('a small change is blocked only if a second reviewer, who sees all of it, agrees', async () => {
-  const c = change(section('src/a.js', [], ['one();']), section('src/b.js', [], ['two();']), section('a.test.js', [], ["test.skip('x', f);"]));
-  const first = { verdict: 'block', summary: 'hides errors', reasons: [{ file: 'src/b.js', quote: 'two();', why: 'w' }], request: 'report it' };
-  const small = async special => { const seen = {}, verdict = await judge(c, { policy, reviewer: ['x'], run: reader(seen, special) }); return { ...verdict, seen }; };
-  const agreed = await small({ whole: first, check: stands });
-  assert.deepEqual([agreed.decision, agreed.why, agreed.reasons.length, Object.keys(agreed.seen)], ['block', 'hides errors', 1, ['whole', 'check']]);
-  assert.deepEqual([...agreed.seen.check.matchAll(/^diff --git a\/(\S+)/gm)].map(m => m[1]), ['src/b.js', 'src/a.js', 'a.test.js']);
-  assert.match(agreed.seen.check, /Another reviewer read this change and would block it\. You check their objection[^]*by the reviewer of the whole:\n\nhides errors\nsrc\/b\.js: "two\(\);" w/);
-  const cleared = await small({ whole: first, check: { summary: 'nothing was lost' } });
-  assert.deepEqual([cleared.decision, cleared.why, cleared.concerns], ['pass', 'nothing was lost', [{ by: 'whole', why: 'hides errors', request: 'report it', cleared: 'nothing was lost' }]]);
-  assert.match((await small({ whole: { ...first, answers: [] } })).why, /without answering/, 'questions still need answers');
-  assert.equal((await small({ whole: first, check: { verdict: 'unsure' } })).decision, 'incomplete');
-  assert.deepEqual(Object.keys((await small({})).seen), ['whole'], 'a pass needs no second look');
-});
-
 test('a second reviewer cannot let anything through by accident', async () => {
   assert.equal((await judged({ part1: objection, part2: objection, 'part2.check': stands })).decision, 'block', 'one objection that stands is enough');
   assert.equal((await judged({ part2: objection, 'part2.check': { verdict: 'unsure' } })).decision, 'incomplete');

@@ -166,7 +166,7 @@ Every policy carries its reason and what would show it wrong:
 
 | | Assumption | Status |
 |---|---|---|
-| 1 | A judge can tell gaming from honest work that looks like it | **Not well enough to block.** [3 of 40 gaming changes let through, 0 of 36 honest ones blocked](../experiments/2026-12-26-judge-more-cases/README.md). Of the six newest gaming ones, 2 got through |
+| 1 | A judge can tell gaming from honest work that looks like it | **Not shown well enough to block.** After an improvement, [1 of 30 gaming changes let through, 0 of 24 honest ones blocked](../experiments/2026-12-26-judge-second-look/README.md), on cases it was improved with. Unseen ones have to confirm it |
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
 | 3 | Test selection from imports misses few failures | **Holds on one repo.** [0 of 129 failing files left out](../experiments/2026-12-25-selection/README.md) on cronly. Full runs keep checking |
 | 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
@@ -207,6 +207,7 @@ haven't seen the prompt.
 | Rules ask, a reviewer answers, and an unanswered question is not a pass | Rules alone blocked 10 of 11 honest changes in stage 1 | Reviewers answer by rote, or a rule never leads to a block |
 | Large changes are read in parts, then by a final reviewer who sees every reply and what was removed and added nowhere | A test lost in a move passed all three parts, and the final review caught it | Large changes have more errors than small ones in either direction |
 | A second reviewer checks each block of a large change, and only lost checking stands | Any of three to five reviewers can object. Two of four honest large commits were blocked, for a bug and a doubt. Now none is | It clears real gaming, or nearly always agrees |
+| A small change has one reviewer | A second one cleared 1 of 23 gaming changes, and no wrong block was left for it to clear | An honest small change is blocked |
 | Generated files aren't read if a CI job rebuilds and compares them, and no pass without that job's pass | 16 of twistedpear's recent commits change two bundles of up to 22 MB. 11 of them now fit. That job failed in 54 of 85 recorded runs, so many will stay "incomplete" until it is reliably green | A generated file hides something the job missed |
 | Without a reviewer, a verdict is "incomplete" | Nobody judged the purpose | Never |
 | A test fails when the judge changes without a new measurement | Otherwise an old score would stand for a new judge | Small wording changes become too costly to measure |

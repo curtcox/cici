@@ -16,7 +16,8 @@ purpose. Nothing is changed or blocked yet.
   [Can it report bugs without blocking?](experiments/2026-12-25-judge-concerns/README.md) Not by changing its wording.
   [With a second reviewer?](experiments/2026-12-25-judge-confirm/README.md) Yes.
   [Is it good enough to block, on new cases?](experiments/2026-12-26-judge-more-cases/README.md) No.
-  [Does asking about each new test help?](experiments/2026-12-26-judge-named-tests/README.md) It catches more, and blocks more honest changes.
+  [Does asking about each new test help?](experiments/2026-12-26-judge-named-tests/README.md) It catches more, and is now what the judge does.
+  [Does a second reviewer help on small changes?](experiments/2026-12-26-judge-second-look/README.md) No.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
@@ -46,7 +47,7 @@ A failure that passes when repeated is reported as flaky and still fails the run
 Set `"reviewer": { "command": [...], "model": "..." }` in `cici.json` to a command that reads the prompt and writes the
 reply. Without one, a verdict is "incomplete", never "pass".
 A large change is read in parts, with a file for each: `review.part1.md`, and `review.final.md` once those have replies.
-A block is checked by a second reviewer: `review.check.md`, or for a part `review.part1.check.md`. If they disagree, it is reported and doesn't block. The judge is tested on [these cases](judge/cases).
+A part that blocks is checked by a second reviewer: `review.part1.check.md`. If they disagree, it is reported and doesn't block. The judge is tested on [these cases](judge/cases).
 
 `"generated"` in `cici.json` lists files a watched repo builds, with the CI job that rebuilds and compares them. The
 reviewer is told their names and sizes, not their contents, and the change passes only once that job has passed on it.
