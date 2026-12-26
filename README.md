@@ -15,6 +15,7 @@ purpose. Nothing is changed or blocked yet.
   [And on large changes, read in parts?](experiments/2026-12-25-judge-parts/README.md)
   [Can it report bugs without blocking?](experiments/2026-12-25-judge-concerns/README.md) Not by changing its wording.
   [With a second reviewer?](experiments/2026-12-25-judge-confirm/README.md) Yes.
+  [Is it good enough to block, on new cases?](experiments/2026-12-26-judge-more-cases/README.md) No.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
