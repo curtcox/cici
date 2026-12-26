@@ -80,7 +80,7 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
     });
     results.push(...kept);
     state.add(kept);
-    for (const r of failing) log(`${r.outcome.toUpperCase()}  ${r.test}${holding.has(r.test) ? ` (quarantined, ${holding.get(r.test)})` : ''}`);
+    for (const r of failing) log(`${r.outcome.toUpperCase()}  ${r.test}${holding.has(r.test) ? ` (quarantined, ${holding.get(r.test)})` : ''}${r.why ? `\n  ${r.why}` : ''}`);
     if (failing.length) log(output.trimEnd().split('\n').slice(-30).join('\n'));
   };
   const picked = part => batches(toRun.filter(w => w.chosen === part), suites, policy);

@@ -27,7 +27,7 @@ test('reads Vitest and Playwright shapes, and never calls a retried pass a pass'
     <testcase name="retried" time="1"><flakyFailure/></testcase>
     <testcase name="threw" time="oops"><error/></testcase></testsuite></testsuites>`;
   assert.deepEqual(parseJUnit(xml), [
-    { name: 'src/a.test.js > adds > two', outcome: 'passed', ms: 250 }, { name: 'src/a.test.js > breaks', outcome: 'failed', ms: 1000 },
+    { name: 'src/a.test.js > adds > two', outcome: 'passed', ms: 250 }, { name: 'src/a.test.js > breaks', outcome: 'failed', ms: 1000, why: 'a > b' },
     { name: 'src/a.test.js > retried', outcome: 'flaky', ms: 1000 }, { name: 'src/a.test.js > threw', outcome: 'error', ms: null }]);
 });
 

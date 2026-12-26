@@ -36,6 +36,7 @@ test('a retry that passes is a flake: the run still fails, and the pass is not r
   repo.put({ 'f.test.js': tests({ f: 'assert.ok(n > 1);' }, `${counter}//`) });
   const run = await go(repo);
   assert.deepEqual(outcomes(run), { 'f.test.js > f': 'flaky' });
+  assert.ok(run.results[0].why, 'the reason of the first failure is kept');
   assert.deepEqual(run.failed, ['f.test.js > f']);
   const held = { quarantine: [{ test: 'f.test.js > f', task: 'T1', since: new Date().toISOString() }] };
   rmSync(join(repo.root, 'n.txt'));

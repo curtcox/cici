@@ -11,6 +11,7 @@ export function parseJUnit(xml) {
   const tests = [], suites = [];
   let current = null;
   const tag = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([A-Za-z][\w.:-]*)((?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+  const why = text => read(text).message?.replace(/\s+/g, ' ').trim().slice(0, 300);
   for (const [, close, name, attributes, empty] of xml.matchAll(tag)) {
     if (!name) continue;
     if (name === 'testsuite') {
@@ -29,6 +30,8 @@ export function parseJUnit(xml) {
       else if (name === 'skipped' && current.outcome === 'passed') current.outcome = 'skipped';
       // Surefire and Playwright record a retried pass this way. It is a flake, not a pass.
       else if (name === 'flakyFailure' || name === 'flakyError') current.outcome = 'flaky';
+      // The first reason is kept, because a flake may not fail again to give another.
+      if (/fail|error/i.test(name) && !current.why && why(attributes)) current.why = why(attributes);
     }
   }
   return tests;

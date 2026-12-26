@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { backgroundStatus, startBackground } from '../src/background.js';
 import { bisect } from '../src/bisect.js';
+import { stateDir } from '../src/local.js';
 import { runTests } from '../src/run.js';
 import { outcomes, repository, source, tests } from './fixture.js';
 
@@ -37,6 +38,29 @@ test('a newer background run replaces the older one', async t => {
   assert.equal(status.same, true);
   for (let i = 0; i < 50 && repo.git('worktree', 'list').includes('\n'); i++) await new Promise(r => setTimeout(r, 100));
   assert.ok(!repo.git('worktree', 'list').includes('\n'), 'the old run cleaned up');
+});
+
+const running = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+test('a replaced run ends at once, even before it began', async t => {
+  const repo = repository(t, source), file = join(stateDir(repo.root), 'background.json');
+  startBackground(repo.root, { base: 'HEAD', scope: 'full' });
+  const { pid } = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify({ id: 'newer', pid: process.pid, startedAt: new Date(Date.now() + 1).toISOString() }));
+  const from = Date.now();
+  while (running(pid) && Date.now() - from < 10_000) await new Promise(r => setTimeout(r, 20));
+  assert.ok(Date.now() - from < 3000, `it took ${Date.now() - from} ms`);
+});
+
+test('a run that finishes while its status is read is not called broken', t => {
+  const repo = repository(t, source), file = join(stateDir(repo.root), 'background.json'), gone = 2 ** 30;
+  const status = { id: 'x', tree: 'x', pid: gone, startedAt: '2026-01-01T00:00:00.000Z' };
+  // Git runs this filter while the files are compared, which is when the run finishes here.
+  writeFileSync(`${file}.done`, JSON.stringify({ ...status, finishedAt: '2026-01-01T00:00:01.000Z', failed: [], summary: '1 passed' }));
+  repo.git('config', 'filter.finish.clean', `cp '${file}.done' '${file}'; cat`);
+  repo.put({ '.gitattributes': '*.txt filter=finish', 'new.txt': 'x' });
+  writeFileSync(file, JSON.stringify(status));
+  assert.equal(backgroundStatus(repo.root).state, 'finished');
 });
 
 test('bisect finds the commit that broke a test written later', async t => {

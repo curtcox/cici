@@ -61,7 +61,7 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
       const [head, ...rest] = t.name.split(' > ');
       const named = files.find(f => f === head || f.endsWith(`/${head}`));
       const file = named ?? one, own = named && rest.length ? rest.join(' > ') : t.name;
-      return { file, test: `${file ?? suite.name} > ${own}`, outcome: t.outcome, ms: t.ms };
+      return { file, test: `${file ?? suite.name} > ${own}`, outcome: t.outcome, ms: t.ms, ...(t.why && { why: t.why }) };
     // Runners report the tests a name filter left out as skipped.
     }).filter(r => !only || only.includes(r.test) || r.outcome !== 'skipped');
     // A runner that failed without a failing test, or wrote no report, still failed.

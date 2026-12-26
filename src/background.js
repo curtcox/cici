@@ -21,7 +21,7 @@ function writeStatus(root, status) {
 /** Starts a run of the files as they are now and returns at once. */
 export function startBackground(root, { base, scope }) {
   const id = randomUUID(), tree = snapshotTree(root), startedAt = new Date().toISOString();
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), resolve(root), id, tree, base, scope], { cwd: root, detached: true, stdio: 'ignore' });
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), resolve(root), id, tree, base, scope, startedAt], { cwd: root, detached: true, stdio: 'ignore' });
   // Written before the child reads it: the child waits for its own id to appear.
   writeStatus(root, { id, tree, base, scope, pid: child.pid, startedAt });
   child.unref();
@@ -32,20 +32,25 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch { return
 
 /** What the last background run says about the files as they are now. */
 export function backgroundStatus(root) {
-  const s = readStatus(root);
+  let s = readStatus(root);
   if (!s) return { state: 'none', message: 'No background run yet.' };
   const same = s.tree === snapshotTree(root), about = same ? 'the current files' : 'an earlier version of these files, not the current one';
   if (!s.finishedAt) {
-    return alive(s.pid) ? { state: 'running', same, message: `Running since ${s.startedAt}, on ${about}.` }
-      : { state: 'broken', same, message: 'The background run ended without an answer. Nothing is known from it.' };
+    const running = alive(s.pid);
+    // It may have finished since its status was read. A run that is gone has written all it ever will.
+    if (!running) { const last = readStatus(root); if (last?.id === s.id) s = last; }
+    if (running) return { state: 'running', same, message: `Running since ${s.startedAt}, on ${about}.` };
+    if (!s.finishedAt) return { state: 'broken', same, message: 'The background run ended without an answer. Nothing is known from it.' };
   }
   if (s.error) return { state: 'broken', same, message: `The background run broke: ${s.error}` };
   return { state: s.failed.length ? 'failed' : 'finished', same, message: [`Finished ${s.finishedAt}, on ${about}.`, s.summary, ...s.failed.map(t => `FAILED  ${t}`)].join('\n') };
 }
 
-async function main([root, id, tree, base, scope]) {
+async function main([root, id, tree, base, scope, startedAt]) {
   const mine = () => readStatus(root)?.id === id;
-  for (let i = 0; i < 50 && !mine(); i++) await new Promise(r => setTimeout(r, 100));
+  // An older status is from the run before this one, whose starter hasn't written this one's yet.
+  const replaced = () => { const now = readStatus(root); return now && now.id !== id && now.startedAt > startedAt; };
+  for (let i = 0; i < 50 && !mine() && !replaced(); i++) await new Promise(r => setTimeout(r, 100));
   if (!mine()) return;
   const status = readStatus(root), stop = new AbortController();
   const watch = setInterval(() => { if (!mine()) stop.abort(); }, 500);
