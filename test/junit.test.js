@@ -1,23 +1,21 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { parseJUnit } from '../src/junit.js';
+import { folder } from './fixture.js';
 
-test('reads what node --test really writes', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'cici-junit-'));
-  try {
-    writeFileSync(join(dir, 'a.test.mjs'), `import { test, describe } from 'node:test'; import assert from 'node:assert';
-      test('good', () => {}); test('bad <&> one', () => assert.equal(1, 2)); test.skip('left out', () => {});
-      describe('group', () => { test('inner', () => {}); });`);
-    const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
-    let xml;
-    try { xml = execFileSync(process.execPath, ['--test', '--test-reporter=junit', join(dir, 'a.test.mjs')], { env, encoding: 'utf8' }); } catch (error) { xml = error.stdout; }
-    const found = Object.fromEntries(parseJUnit(xml).map(t => [t.name.split(' > ').at(-1), t.outcome]));
-    assert.deepEqual(found, { good: 'passed', 'bad <&> one': 'failed', 'left out': 'skipped', inner: 'passed' });
-  } finally { rmSync(dir, { recursive: true }); }
+test('reads what node --test really writes', t => {
+  const dir = folder(t);
+  writeFileSync(join(dir, 'a.test.mjs'), `import { test, describe } from 'node:test'; import assert from 'node:assert';
+    test('good', () => {}); test('bad <&> one', () => assert.equal(1, 2)); test.skip('left out', () => {});
+    describe('group', () => { test('inner', () => {}); });`);
+  const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
+  let xml;
+  try { xml = execFileSync(process.execPath, ['--test', '--test-reporter=junit', join(dir, 'a.test.mjs')], { env, encoding: 'utf8' }); } catch (error) { xml = error.stdout; }
+  const found = Object.fromEntries(parseJUnit(xml).map(x => [x.name.split(' > ').at(-1), x.outcome]));
+  assert.deepEqual(found, { good: 'passed', 'bad <&> one': 'failed', 'left out': 'skipped', inner: 'passed' });
 });
 
 test('reads Vitest and Playwright shapes, and never calls a retried pass a pass', () => {

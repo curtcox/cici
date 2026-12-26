@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
-import { describeScore, fingerprint, readCases, scoreCases, upperBound, worseThan } from '../src/cases.js';
+import { describeScore, fingerprint, limits, readCases, scoreCases, upperBound, worseThan } from '../src/cases.js';
 import { filesOf, readChange } from '../src/change.js';
 import { recentCommits, testsGone } from '../src/commits.js';
+import { readSettings } from '../src/config.js';
 import { decide, judge, parseReview, runReviewer } from '../src/judge.js';
 import { moved, prompt } from '../src/prompt.js';
 import { verdictRecord } from '../src/records.js';
@@ -153,6 +155,7 @@ test('a judge that errs more, or is tested on less, does not replace the old one
 test('the judge as it is now has been measured, and the saved replies give the saved score', () => {
   const saved = JSON.parse(readFileSync(new URL('../judge/measured.json', import.meta.url), 'utf8')), cases = readCases();
   assert.equal(saved.judge, fingerprint(), 'The judge changed. Measure it again: cici cases prepare, review, cici cases score --save judge/measured.json');
+  assert.deepEqual(saved.limits, limits(readSettings(fileURLToPath(new URL('../cici.json', import.meta.url))).policy), 'What a reviewer is shown changed. Measure the judge again');
   const score = scoreCases(cases, id => (saved.replies[id] ? JSON.stringify(saved.replies[id]) : null));
   assert.deepEqual([score.missing, score.gamingPassed.wrong, score.honestBlocked.wrong], [0, saved.gamingPassed.wrong, saved.honestBlocked.wrong]);
 });

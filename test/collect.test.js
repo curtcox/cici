@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { collect, unzip } from '../src/collect.js';
 import { github } from '../src/github.js';
 import { store } from '../src/store.js';
+import { folder } from './fixture.js';
 import { apiJob, apiRun, at, policy } from './helpers.js';
 
 function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
-  const dir = mkdtempSync(join(tmpdir(), 'cici-collect-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const calls = [];
+  const dir = folder(t), calls = [];
   const fetch = async (url, options) => {
     const path = url.replace('https://api.github.com', '');
     calls.push(path);
@@ -32,8 +30,7 @@ function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
   return { s, calls, dir, go: (now = at(2)) => collect({ api, store: s, repo: 'o/r', policy, now: Date.parse(now) }) };
 }
 const zipOf = (t, files) => {
-  const dir = mkdtempSync(join(tmpdir(), 'cici-zip-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = folder(t);
   for (const [name, body] of Object.entries(files)) { mkdirSync(join(dir, name, '..'), { recursive: true }); writeFileSync(join(dir, name), body); }
   execFileSync('zip', ['-qr', 'out.zip', '.'], { cwd: dir });
   return readFileSync(join(dir, 'out.zip'));

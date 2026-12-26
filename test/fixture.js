@@ -6,9 +6,23 @@ import { dirname, join } from 'node:path';
 import { localState, stateDir } from '../src/local.js';
 import { readConfig } from '../src/suites.js';
 
+/** An empty folder that is gone after the test. */
+export function folder(t) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'cici-fixture-')));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** Waits until something holds, and says what it saw last. The test decides whether that is good enough. */
+export async function until(look, holds, ms = 15_000) {
+  const end = Date.now() + ms;
+  let seen = look();
+  while (!holds(seen) && Date.now() < end) { await new Promise(r => setTimeout(r, 50)); seen = look(); }
+  return seen;
+}
+
 export function repository(t, files) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cici-fixture-')));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = folder(t);
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trim();
   const put = more => { for (const [name, body] of Object.entries(more)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), body); } };
   const commit = message => { git('add', '-A'); git('commit', '-qm', message, '--allow-empty'); return git('rev-parse', 'HEAD'); };

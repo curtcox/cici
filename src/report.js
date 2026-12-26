@@ -29,13 +29,19 @@ function red(repos) {
   ]);
 }
 
+const FEW = 'too few runs';
 function changes(repos, days) {
-  const rows = repos.flatMap(({ repo, a }) => a.trends.flatMap(t => t.items.map(i => {
-    const show = i.name === 'pass rate' ? percent : duration;
-    return [text(repo), text(t.workflow), i.name, i.runs[0] ? show(i.before) : 'no runs', i.runs[1] ? show(i.after) : 'no runs', i.verdict === 'better' || i.verdict === 'worse' ? `**${i.verdict}**` : i.verdict];
-  })));
-  const said = rows.filter(r => r[5] !== 'too few runs'), few = [...new Set(rows.filter(r => r[5] === 'too few runs').map(r => `${r[0]}: ${r[1]}`))];
-  return rows.length ? [...(said.length ? table(['Repo', 'Workflow', 'Measure', `Previous ${days} days`, `Last ${days} days`, 'Change'], said) : ['Nothing has enough runs to compare.', '']), ...(few.length ? [`Too few runs to compare: ${few.join('; ')}.`, ''] : [])] : ['No runs in the period.', ''];
+  const items = repos.flatMap(({ repo, a }) => a.trends.flatMap(t => t.items.map(i => ({ repo, workflow: t.workflow, ...i }))));
+  if (!items.length) return ['No runs in the period.', ''];
+  const row = i => {
+    const show = i.name === 'pass rate' ? percent : duration, moved = i.verdict === 'better' || i.verdict === 'worse';
+    return [text(i.repo), text(i.workflow), i.name, i.runs[0] ? show(i.before) : 'no runs', i.runs[1] ? show(i.after) : 'no runs', moved ? `**${i.verdict}**` : i.verdict];
+  };
+  const said = items.filter(i => i.verdict !== FEW), few = new Set(items.filter(i => i.verdict === FEW).map(i => `${text(i.repo)}: ${text(i.workflow)}`));
+  return [
+    ...(said.length ? table(['Repo', 'Workflow', 'Measure', `Previous ${days} days`, `Last ${days} days`, 'Change'], said.map(row)) : ['Nothing has enough runs to compare.', '']),
+    ...(few.size ? [`Too few runs to compare: ${[...few].join('; ')}.`, ''] : [])
+  ];
 }
 
 const NOT_YET = [['What cici changed, and whether it helped', 'stage 5']];
@@ -63,54 +69,93 @@ function todo(repos, responses) {
   ]);
   return [...(lines.length ? lines : ['Nothing.']), '', ...(closed.length ? [`${plural(closed.length, 'finding')} resolved so far, in ${duration(median(closed.map(r => r.ms)))} at the median.`, ''] : [])];
 }
-const missedRow = (repo, a, now, days) => {
-  const seen = a.misses.filter(m => m.foundBy === 'default branch'), recent = seen.filter(m => Date.parse(m.at) >= now - days * DAY);
-  return [text(repo), recent.length, seen.length, duration(median(seen.map(m => m.unnoticedMs))), seen.length ? duration(Math.max(...seen.map(m => m.unnoticedMs))) : 'none', a.misses.filter(m => m.answer).length];
-};
+
+/** One line for the whole page. */
+function overview(repos) {
+  const sum = f => repos.reduce((n, { a }) => n + f(a), 0), verdicts = repos.flatMap(({ a }) => a.trends.flatMap(t => t.items.map(i => i.verdict)));
+  const count = v => verdicts.filter(x => x === v).length;
+  return [`**${sum(a => a.red.length)} of ${plural(sum(a => a.workflows), 'workflow')} red.** ${plural(count('better'), 'measure')} better, ${count('worse')} worse, ${count('same')} the same, ${count(FEW)} with too few runs to say.`, ''];
+}
+
+function notWorking(repos, policy, now) {
+  const suggested = repos.flatMap(({ repo, a }) => proposals(a.responses, { policy, now }).map(p => `- ${text(repo)}: ${text(p)}`));
+  return suggested.length ? ['Responses that are not working:', '', ...suggested, ''] : [];
+}
+
+const numbers = repos => [
+  ...table(['Repo', 'Recent runs', 'Median time to first failure', 'Median time to a full answer', 'Time spent red', 'Runner time', 'Weighted for price'],
+    repos.map(({ repo, a }) => [text(repo), a.recentRuns, duration(a.firstFailureMs), duration(a.trustedMs), percent(a.redShare), hours(a.runnerMs), hours(a.weightedMs)])),
+  'Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo\'s worst workflow. Weighting uses GitHub\'s price ratios; standard runners are free for public repos.', ''
+];
+
+function tests(repos) {
+  const results = ({ repo, a: { tests: t } }) => [text(repo),
+    Object.entries(t.latest).map(([k, n]) => `${n} ${k}`).join(', ') || 'no test results uploaded',
+    t.recorded ? t.unstable.map(text).join('<br>') || 'none seen' : 'unknown',
+    t.slowest.map(x => `${text(x.test)} (${duration(x.ms)})`).join('<br>') || 'unknown'];
+  const quality = ({ repo, a: { probe, selection: s } }) => [text(repo),
+    probe ? `${probe.independent} of ${probe.probed}` : 'unknown', probe ? plural(probe.left, 'file') : 'all',
+    s.runs ? percent(s.left) : 'not used', s.runs ? plural(s.checked, 'full run') : 'not used', s.checked ? plural(s.missed, 'time') : 'unknown'];
+  return [
+    ...table(['Repo', 'Latest run', 'Changed result on one commit', 'Slowest'], repos.map(results)),
+    ...table(['Repo', 'Independent tests', 'Not yet probed', 'Test files left out by selection', 'Selection checked', 'Selection missed'], repos.map(quality))
+  ];
+}
+
+function missed(repos, days, now) {
+  const row = ({ repo, a }) => {
+    const seen = a.misses.filter(m => m.foundBy === 'default branch'), recent = seen.filter(m => Date.parse(m.at) >= now - days * DAY), times = seen.map(m => m.unnoticedMs);
+    return [text(repo), recent.length, seen.length, duration(median(times)), seen.length ? duration(Math.max(...times)) : 'none', a.misses.filter(m => m.answer).length];
+  };
+  return [...table(['Repo', 'Recent', 'Ever recorded', 'Median time unnoticed, at least', 'Longest', 'Answered'], repos.map(row)),
+    'Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.', ''];
+}
+
+function unstable(repos) {
+  const rows = repos.flatMap(({ repo, a }) => a.unstable.jobs.map(j => [text(repo), text(j.workflow), text(j.name), `${j.failed} of ${j.runs}`, j.commits]));
+  if (!rows.length) return [`None, out of ${repos.reduce((n, { a }) => n + a.unstable.repeated, 0)} times a job ran more than once on a commit.`, ''];
+  return [...table(['Repo', 'Workflow', 'Job', 'Failed', 'Commits'], rows), 'Either the job is flaky, or it depends on something outside the repo.', ''];
+}
+
+function repeated(repos) {
+  const rows = repos.flatMap(({ repo, a }) => a.repeats.map(r => [text(repo), text(r.workflow), `\`${r.commit.slice(0, 8)}\``, r.runs, hours(r.runnerMs), `${day(r.first)} to ${day(r.last)}`]));
+  return rows.length ? table(['Repo', 'Workflow', 'Commit', 'Runs', 'Runner time after the first', 'When'], rows) : ['None.', ''];
+}
+
+function aiUse(repos) {
+  const rows = repos.flatMap(({ a }) => a.costs).map(c => [day(c.at), text(c.purpose), text(c.model), c.tokens.toLocaleString('en-US'), c.usd == null ? 'unknown' : `$${c.usd.toFixed(2)}`]);
+  return rows.length ? table(['When', 'For', 'Model', 'Tokens', 'Price'], rows) : ['None recorded.', ''];
+}
+
+function gaps(repos) {
+  const found = repos.flatMap(({ repo, a }) => {
+    if (!a.collection) return [`- ${text(repo)}: never collected; imported history only`];
+    const start = !a.completeSince ? [`- ${text(repo)}: no collection has finished without problems yet`]
+      : a.first < a.completeSince ? [`- ${text(repo)}: complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : [];
+    return [...start, ...a.collection.problems.map(p => `- ${text(repo)}: ${text(p)}`)];
+  });
+  return [...(found.length ? found : ['None known.']), ''];
+}
 
 /** @param {{repo: string, a: object}[]} repos analyses @param {object} policy @param {number} now */
 export function report(repos, { policy, now, responses = responsePolicy() }) {
   const days = policy.trendDays;
-  const unstable = repos.flatMap(({ repo, a }) => a.unstable.jobs.map(j => [text(repo), text(j.workflow), text(j.name), `${j.failed} of ${j.runs}`, j.commits]));
-  const repeated = repos.flatMap(({ repo, a }) => a.repeats.map(r => [text(repo), text(r.workflow), `\`${r.commit.slice(0, 8)}\``, r.runs, hours(r.runnerMs), `${day(r.first)} to ${day(r.last)}`]));
-  const gaps = repos.flatMap(({ repo, a }) => !a.collection ? [`- ${text(repo)}: never collected; imported history only`] : [
-    ...(a.completeSince ? (a.first < a.completeSince ? [`- ${text(repo)}: complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : []) : [`- ${text(repo)}: no collection has finished without problems yet`]),
-    ...a.collection.problems.map(p => `- ${text(repo)}: ${text(p)}`)
-  ]);
-  const suggested = repos.flatMap(({ repo, a }) => proposals(a.responses, { policy, now }).map(p => `- ${text(repo)}: ${text(p)}`));
-  const costs = repos.flatMap(({ a }) => a.costs);
-  const redCount = repos.reduce((n, { a }) => n + a.red.length, 0), workflows = repos.reduce((n, { a }) => n + a.workflows, 0);
-  const verdicts = repos.flatMap(({ a }) => a.trends.flatMap(t => t.items.map(i => i.verdict)));
-  const count = v => verdicts.filter(x => x === v).length;
+  const sections = {
+    'What to do': [...todo(repos, responses), ...notWorking(repos, policy, now)],
+    'What is red': red(repos),
+    'What is getting better or worse': changes(repos, days),
+    'The numbers': numbers(repos),
+    'Tests': tests(repos),
+    'Problems that reached the default branch': missed(repos, days, now),
+    'The judge': judged(repos),
+    'Jobs that both passed and failed on the same commit, recently': unstable(repos),
+    'Runs that repeated a known answer': repeated(repos),
+    'Not measured yet': [...NOT_YET.map(([what, when]) => `- ${what}: ${when}`), ''],
+    'AI use': aiUse(repos),
+    'Gaps in the evidence': gaps(repos)
+  };
   return [
     '# CI report', '', `Evidence up to ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')} UTC. "Recent" means the last ${days} days.`, '',
-    `**${redCount} of ${plural(workflows, 'workflow')} red.** ${plural(count('better'), 'measure')} better, ${count('worse')} worse, ${count('same')} the same, ${count('too few runs')} with too few runs to say.`, '',
-    '## What to do', '', ...todo(repos, responses),
-    ...(suggested.length ? ['Responses that are not working:', '', ...suggested, ''] : []),
-    '## What is red', '', ...red(repos),
-    '## What is getting better or worse', '', ...changes(repos, days),
-    '## The numbers', '',
-    ...table(['Repo', 'Recent runs', 'Median time to first failure', 'Median time to a full answer', 'Time spent red', 'Runner time', 'Weighted for price'],
-      repos.map(({ repo, a }) => [text(repo), a.recentRuns, duration(a.firstFailureMs), duration(a.trustedMs), percent(a.redShare), hours(a.runnerMs), hours(a.weightedMs)])),
-    'Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo\'s worst workflow. Weighting uses GitHub\'s price ratios; standard runners are free for public repos.', '',
-    '## Tests', '',
-    ...table(['Repo', 'Latest run', 'Changed result on one commit', 'Slowest'], repos.map(({ repo, a }) => [text(repo),
-      Object.entries(a.tests.latest).map(([k, n]) => `${n} ${k}`).join(', ') || 'no test results uploaded', a.tests.recorded ? a.tests.unstable.map(text).join('<br>') || 'none seen' : 'unknown',
-      a.tests.slowest.map(t => `${text(t.test)} (${duration(t.ms)})`).join('<br>') || 'unknown'])),
-    ...table(['Repo', 'Independent tests', 'Not yet probed', 'Test files left out by selection', 'Selection checked', 'Selection missed'], repos.map(({ repo, a }) => [text(repo),
-      a.probe ? `${a.probe.independent} of ${a.probe.probed}` : 'unknown', a.probe ? plural(a.probe.left, 'file') : 'all',
-      a.selection.runs ? percent(a.selection.left) : 'not used', a.selection.runs ? plural(a.selection.checked, 'full run') : 'not used', a.selection.checked ? plural(a.selection.missed, 'time') : 'unknown'])),
-    '## Problems that reached the default branch', '',
-    ...table(['Repo', 'Recent', 'Ever recorded', 'Median time unnoticed, at least', 'Longest', 'Answered'], repos.map(({ repo, a }) => missedRow(repo, a, now, days))),
-    'Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.', '',
-    '## The judge', '', ...judged(repos),
-    '## Jobs that both passed and failed on the same commit, recently', '',
-    ...(unstable.length ? [...table(['Repo', 'Workflow', 'Job', 'Failed', 'Commits'], unstable), 'Either the job is flaky, or it depends on something outside the repo.', ''] : [
-      `None, out of ${repos.reduce((n, { a }) => n + a.unstable.repeated, 0)} times a job ran more than once on a commit.`, '']),
-    '## Runs that repeated a known answer', '',
-    ...(repeated.length ? table(['Repo', 'Workflow', 'Commit', 'Runs', 'Runner time after the first', 'When'], repeated) : ['None.', '']),
-    '## Not measured yet', '', ...NOT_YET.map(([what, when]) => `- ${what}: ${when}`), '',
-    '## AI use', '', ...(costs.length ? table(['When', 'For', 'Model', 'Tokens', 'Price'], costs.map(c => [day(c.at), text(c.purpose), text(c.model), c.tokens.toLocaleString('en-US'), c.usd == null ? 'unknown' : `$${c.usd.toFixed(2)}`])) : ['None recorded.', '']),
-    '## Gaps in the evidence', '', ...(gaps.length ? gaps : ['None known.']), ''
+    ...overview(repos), ...Object.entries(sections).flatMap(([title, lines]) => [`## ${title}`, '', ...lines])
   ].join('\n');
 }

@@ -6,9 +6,11 @@ import { backgroundStatus, startBackground } from '../src/background.js';
 import { bisect } from '../src/bisect.js';
 import { stateDir } from '../src/local.js';
 import { runTests } from '../src/run.js';
-import { outcomes, repository, source, tests } from './fixture.js';
+import { outcomes, repository, source, tests, until } from './fixture.js';
 
 const go = (repo, options = {}, extra) => runTests({ config: repo.config(extra), state: repo.state(), ...options });
+const answered = repo => until(() => backgroundStatus(repo.root), s => s.state !== 'running');
+const worktrees = repo => repo.git('worktree', 'list').split('\n').length;
 
 test('a background run tests the snapshot, not later edits, and leaves nothing behind', async t => {
   const repo = repository(t, source);
@@ -17,12 +19,11 @@ test('a background run tests the snapshot, not later edits, and leaves nothing b
   startBackground(repo.root, { base: 'HEAD', scope: 'full' });
   assert.equal(backgroundStatus(repo.root).state, 'running');
   repo.put({ 'src/a.js': 'export const a = 2; // edited after' });
-  let status;
-  for (let i = 0; i < 150 && (status = backgroundStatus(repo.root)).state === 'running'; i++) await new Promise(r => setTimeout(r, 100));
+  const status = await answered(repo);
   assert.equal(status.state, 'finished', status.message);
   assert.equal(status.same, false);
   assert.match(status.message, /earlier version of these files[^]*2 passed/);
-  assert.equal(repo.git('worktree', 'list').split('\n').length, 1);
+  assert.equal(worktrees(repo), 1);
   repo.put({ 'src/a.js': 'export const a = 1; // snapshot' });
   assert.deepEqual(outcomes(await go(repo, { scope: 'full' })), { 'a.test.js > a': 'reused', 'b.test.js > b': 'reused' }, 'its results are there for the next run');
 });
@@ -32,12 +33,10 @@ test('a newer background run replaces the older one', async t => {
   startBackground(repo.root, { base: 'HEAD', scope: 'full' });
   repo.put({ 'slow.test.js': tests({ quick: '' }) });
   startBackground(repo.root, { base: 'HEAD', scope: 'full' });
-  let status;
-  for (let i = 0; i < 150 && (status = backgroundStatus(repo.root)).state === 'running'; i++) await new Promise(r => setTimeout(r, 100));
+  const status = await answered(repo);
   assert.equal(status.state, 'finished', status.message);
   assert.equal(status.same, true);
-  for (let i = 0; i < 50 && repo.git('worktree', 'list').includes('\n'); i++) await new Promise(r => setTimeout(r, 100));
-  assert.ok(!repo.git('worktree', 'list').includes('\n'), 'the old run cleaned up');
+  assert.equal(await until(() => worktrees(repo), n => n === 1, 5000), 1, 'the old run cleaned up');
 });
 
 const running = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -48,7 +47,7 @@ test('a replaced run ends at once, even before it began', async t => {
   const { pid } = JSON.parse(readFileSync(file, 'utf8'));
   writeFileSync(file, JSON.stringify({ id: 'newer', pid: process.pid, startedAt: new Date(Date.now() + 1).toISOString() }));
   const from = Date.now();
-  while (running(pid) && Date.now() - from < 10_000) await new Promise(r => setTimeout(r, 20));
+  assert.equal(await until(() => running(pid), yes => !yes, 10_000), false);
   assert.ok(Date.now() - from < 3000, `it took ${Date.now() - from} ms`);
 });
 
@@ -75,5 +74,5 @@ test('bisect finds the commit that broke a test written later', async t => {
   assert.equal(found.commit, culprit);
   assert.ok(found.exact);
   await assert.rejects(bisect({ config: repo.config(), test: 'a.test.js > a', good: culprit }), /does not pass on/);
-  assert.ok(existsSync(join(repo.root, 'src/a.js')) && !repo.git('worktree', 'list').includes('\n'));
+  assert.ok(existsSync(join(repo.root, 'src/a.js')) && worktrees(repo) === 1);
 });

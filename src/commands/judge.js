@@ -70,7 +70,7 @@ function score(list, reply, { policy, save, model, totals }) {
   if (!totals) for (const w of result.wrong) console.log(`${w.label.padEnd(9)} ${w.decision.padEnd(10)} ${w.name}: ${w.why}`);
   console.log(describeScore(result, policy));
   if (!save) return;
-  const now = measurement({ score: result, model, at: new Date().toISOString(), hideCases: totals });
+  const now = measurement({ score: result, policy, model, at: new Date().toISOString(), hideCases: totals });
   const worse = existsSync(save) ? worseThan(now, JSON.parse(readFileSync(save, 'utf8'))) : [];
   if (worse.length) throw new Error(`Not saved, because it is worse than before: ${worse.join('; ')}`);
   writeFileSync(save, `${JSON.stringify(now, null, 1)}\n`);

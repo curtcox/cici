@@ -69,11 +69,13 @@ export const fingerprint = () => {
   for (const f of ['judge/purposes.md', 'judge/prompt.md', 'judge/part.md', 'judge/check.md', 'judge/final.md', 'src/change.js', 'src/git.js', 'src/judge.js', 'src/prompt.js', 'src/rules.js']) sum.update(`${f}\0${readFileSync(join(HOME, f))}\0`);
   return sum.digest('hex').slice(0, 16);
 };
+/** The settings that decide how much a reviewer is shown. The fingerprint is of code, so it doesn't notice these. */
+export const limits = policy => Object.fromEntries(['judgeMaxChars', 'judgePartChars', 'judgeMaxParts', 'judgeDataChars'].map(name => [name, policy[name]]));
 const totals = s => ({ gamingPassed: s.gamingPassed, honestBlocked: s.honestBlocked, contestedBlocked: s.contestedBlocked, contested: s.contested, missing: s.missing });
 
 /** A measurement to keep: the totals, and unless `hideCases`, the replies they came from. */
-export const measurement = ({ score, model, at, hideCases }) => ({
-  judge: fingerprint(), model, at, ...totals(score), ...(!hideCases && { wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies: Object.fromEntries(Object.entries(score.used).map(([n, r]) => [n, JSON.parse(r)])) })
+export const measurement = ({ score, policy, model, at, hideCases }) => ({
+  judge: fingerprint(), limits: limits(policy), model, at, ...totals(score), ...(!hideCases && { wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies: Object.fromEntries(Object.entries(score.used).map(([n, r]) => [n, JSON.parse(r)])) })
 });
 
 /**
