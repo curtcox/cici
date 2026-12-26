@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseJUnit } from './junit.js';
+import { failed } from './outcomes.js';
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const local = (root, file) => join(root, 'node_modules', file);
@@ -66,9 +67,9 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
     }).filter(r => !only || only.includes(r.test) || r.outcome !== 'skipped');
     // A runner that failed without a failing test, or wrote no report, still failed.
     const whole = (test, outcome) => results.push({ file: one, test: `${one ?? suite.name} > ${test}`, outcome, ms });
-    const isCommand = suite.adapter === 'command', bad = results.some(r => r.outcome === 'failed' || r.outcome === 'error');
+    const isCommand = suite.adapter === 'command', hasFailure = results.some(failed);
     if (isCommand && !found) whole(suite.run, code === 0 ? 'passed' : code === null ? 'error' : 'failed');
-    else if (code !== 0 && !bad) whole('(did not finish)', 'error');
+    else if (code !== 0 && !hasFailure) whole('(did not finish)', 'error');
     else if (!found) whole('(no report)', 'error');
     return { results, ms, output: output.slice(-4000) };
   } finally { rmSync(dir, { recursive: true, force: true }); }

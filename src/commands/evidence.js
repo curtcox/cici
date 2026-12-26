@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { analyze } from '../analyze.js';
 import { collect as collectRepo } from '../collect.js';
 import { github } from '../github.js';
+import { passed } from '../outcomes.js';
 import { DEFAULTS } from '../policy.js';
 import { openStore, publishStore } from '../publish.js';
 import { costRecord } from '../records.js';
@@ -47,7 +48,7 @@ export function open({ values }) {
 export async function collect({ config, store }) {
   const { repos, policy } = config(), api = github(), evidence = store();
   let read = 0;
-  for (const repo of repos) if ((await collectRepo({ api, store: evidence, repo, policy, log: console.log })).outcome === 'passed') read++;
+  for (const repo of repos) if (passed(await collectRepo({ api, store: evidence, repo, policy, log: console.log }))) read++;
   // Problems are in the evidence and the report. Fail only when nothing could be read.
   if (!read) throw new Error('No repository was collected without problems');
 }

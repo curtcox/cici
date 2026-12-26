@@ -1,4 +1,7 @@
-/** A small GitHub REST client: reads only, with a deadline, retries and a request count. */
+/**
+ * A small GitHub REST client: reads only, with a deadline, retries and a request count. An error with `later` set may
+ * be gone at another time.
+ */
 const API = process.env.GITHUB_API_URL ?? 'https://api.github.com';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -17,14 +20,14 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
           headers: { accept, 'x-github-api-version': '2022-11-28', 'user-agent': 'cici', ...(token && { authorization: `Bearer ${token}` }) }
         });
       } catch (error) {
-        last = new Error(`${error.message} for ${route}`);
+        last = Object.assign(new Error(`${error.message} for ${route}`), { later: true });
         continue;
       }
       if (response.ok) return response;
-      last = Object.assign(new Error(`${response.status} for ${route}`), { status: response.status });
+      const { status } = response, exhausted = response.headers.get('x-ratelimit-remaining') === '0';
+      last = Object.assign(new Error(`${status} for ${route}`), { status, later: exhausted || status >= 500 || status === 429 });
       // An exhausted allowance lasts up to an hour, so retrying now only spends time.
-      const exhausted = response.headers.get('x-ratelimit-remaining') === '0';
-      if (exhausted || (response.status < 500 && ![403, 429].includes(response.status))) break;
+      if (exhausted || (status < 500 && ![403, 429].includes(status))) break;
     }
     throw last;
   }

@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runRecord } from './records.js';
+import { passed } from './outcomes.js';
+import { makeRecord, runRecord } from './records.js';
 import { checkRepo } from './store.js';
 import { DAY } from './time.js';
 import { fromArtifact } from './uploads.js';
@@ -11,7 +12,10 @@ import { fromArtifact } from './uploads.js';
 const MAX_ARTIFACT = 20 * 1024 * 1024;
 export const ARTIFACT = 'cici-results';
 
-/** Files in a zip, read to memory. Nothing is unpacked to disk, so a hostile path has no effect. */
+/**
+ * Files in a zip, read to memory. Nothing is unpacked to disk, so a hostile path has no effect.
+ * @returns {{files: {name: string, text: string}[], left: number}} `left` counts those that were not read
+ */
 export function unzip(bytes) {
   const dir = mkdtempSync(join(tmpdir(), 'cici-'));
   const zip = join(dir, 'a.zip');
@@ -19,17 +23,28 @@ export function unzip(bytes) {
     writeFileSync(zip, bytes);
     const names = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).split('\n').filter(n => n && !n.endsWith('/'));
     // unzip reads * ? [ and \ in a name as a pattern, so those names are refused.
-    return names.filter(n => !/[*?[\]\\]/.test(n) && !n.startsWith('-')).slice(0, 200)
-      .map(name => ({ name, text: execFileSync('unzip', ['-p', zip, name], { encoding: 'utf8', maxBuffer: 5 * MAX_ARTIFACT }) }));
+    const read = names.filter(n => !/[*?[\]\\]/.test(n) && !n.startsWith('-')).slice(0, 200);
+    return { files: read.map(name => ({ name, text: execFileSync('unzip', ['-p', zip, name], { encoding: 'utf8', maxBuffer: 5 * MAX_ARTIFACT }) })), left: names.length - read.length };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-async function testResults(api, run) {
+/**
+ * What a run uploaded. An artifact that can't be read is a gap, and is named in `problems`. An error that may be gone
+ * later is thrown instead: a run is never read again once it is stored, so its results would be lost for good.
+ */
+async function testResults(api, run, problems) {
   const list = await api.all(`/repos/${run.repo}/actions/runs/${run.run}/artifacts`, 'artifacts'), records = [];
-  for (const artifact of list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired)) {
-    records.push(...fromArtifact(run, artifact.name, unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${artifact.id}/zip`, MAX_ARTIFACT))));
+  for (const { id, name } of list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired)) {
+    try {
+      const { files, left } = unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${id}/zip`, MAX_ARTIFACT));
+      records.push(...fromArtifact(run, name, files));
+      if (left) problems.push(`results of run ${run.run}: ${left} files in ${name} were not read`);
+    } catch (error) {
+      if (error.later) throw error;
+      problems.push(`results of run ${run.run}: ${error.message}`);
+    }
   }
   return records;
 }
@@ -39,7 +54,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   checkRepo(repo);
   const requestsBefore = api.requests, problems = [];
   const before = store.read(repo), keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
-  const collected = before.some(r => r.kind === 'collection' && r.outcome === 'passed');
+  const collected = before.some(r => r.kind === 'collection' && passed(r));
   const since = new Date(now - (collected ? policy.lookbackDays : policy.backfillDays) * DAY).toISOString();
   let added = 0, left = 0;
   try {
@@ -57,7 +72,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         const details = latest ? run : await api.get(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}`);
         const jobs = await api.all(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}/jobs`, 'jobs');
         const record = runRecord({ repo, run: { ...details, run_attempt: attempt }, jobs, defaultBranch, keepStepMs: policy.keepStepMs });
-        const tests = latest ? await testResults(api, record).catch(error => { problems.push(`results of run ${run.id}: ${error.message}`); return []; }) : [];
+        const tests = latest ? await testResults(api, record, problems) : [];
         // Tests first: once the run is stored it is never read again.
         store.write([...tests, record]);
         added++;
@@ -70,10 +85,10 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
     problems.push(error.message);
   }
   const at = new Date(now).toISOString();
-  const record = {
-    schema: 1, kind: 'collection', repo, at, key: `collection/${repo}/${at}`, outcome: problems.length ? 'error' : 'passed',
+  const record = makeRecord('collection', { repo, at, id: at }, {
+    outcome: problems.length ? 'error' : 'passed',
     since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20)
-  };
+  });
   store.write([record]);
   log(`${repo}: ${added} new runs, ${record.requests} requests${problems.length ? `, problems: ${record.problems.join('; ')}` : ''}`);
   return record;

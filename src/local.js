@@ -1,13 +1,13 @@
 /** What this checkout already knows: earlier results and the exact inputs they were for. Kept inside .git, never committed. */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readRecords, recordLines, replaceFile } from './files.js';
 import { git, gitRaw } from './git.js';
+import { bad } from './outcomes.js';
 import { fileKey, shared } from './select.js';
 
-const KEEP = 50_000;
-export const bad = r => r.outcome === 'failed' || r.outcome === 'error' || r.outcome === 'flaky';
+const MAX_BYTES = 32 * 1024 * 1024;
 
 /** The tree git would commit now, with uncommitted and new files, without touching the user's index. */
 export function snapshotTree(root) {
@@ -27,13 +27,20 @@ export function stateDir(root) {
 }
 
 /** @param {string} dir where results are kept */
-export function localState(dir) {
+export function localState(dir, { maxBytes = MAX_BYTES } = {}) {
   const file = join(dir, 'results.ndjson');
   const read = () => readRecords(file).flatMap(line => {
     // Damaged lines are lost work, not lost evidence: the test just runs again.
     try { return [JSON.parse(line)]; } catch { return []; }
   });
-  return { dir, read, add: results => replaceFile(file, recordLines([...read(), ...results].slice(-KEEP))) };
+  /** Added at the end, so two runs at the same time, or one that is stopped, can't undo what the other wrote. */
+  const add = results => {
+    appendFileSync(file, recordLines(results));
+    if (statSync(file).size <= maxBytes) return;
+    const all = read();
+    replaceFile(file, recordLines(all.slice(all.length >> 1)));
+  };
+  return { dir, read, add };
 }
 
 /** Summaries by suite and file, for ordering and for reuse. */

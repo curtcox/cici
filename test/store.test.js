@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { localState } from '../src/local.js';
 import { openStore, publishStore } from '../src/publish.js';
 import { store } from '../src/store.js';
 import { folder } from './fixture.js';
@@ -20,6 +21,14 @@ test('a damaged file is an error, not less evidence', t => {
   s.write([run(1, {})]);
   appendFileSync(join(dir, 'evidence/o/r/2026-01.ndjson'), '{"cut');
   assert.throws(() => s.read('o/r'), /2026-01\.ndjson:2 is not valid JSON/);
+});
+
+test('local results of two runs at once are both kept, and the oldest go when the file is large', t => {
+  const dir = folder(t), one = localState(dir, { maxBytes: 400 }), other = localState(dir, { maxBytes: 400 }), names = () => one.read().map(r => r.test);
+  one.add([{ test: 'a' }]); other.add([{ test: 'b' }]); one.add([{ test: 'c' }]);
+  assert.deepEqual(names(), ['a', 'b', 'c']);
+  other.add(Array.from({ length: 40 }, (_, i) => ({ test: `n${i}` })));
+  assert.deepEqual([names().includes('a'), names().at(-1)], [false, 'n39']);
 });
 
 test('repository names cannot leave the store', t => {

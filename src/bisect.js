@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runFiles } from './adapters.js';
 import { git, lines, withWorktree } from './git.js';
-import { bad } from './local.js';
+import { bad } from './outcomes.js';
 
 /** @returns {Promise<{commit: string, after: string, exact: boolean, subject: string, at: string, checkMs: number, skipped: number}>} */
 export async function bisect({ config, test, good, bad: broken = 'HEAD', log = () => {} }) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { outcomeOf, runRecord } from '../src/records.js';
+import { outcomeOf } from '../src/outcomes.js';
+import { runRecord } from '../src/records.js';
 import { apiJob, apiRun, at } from './helpers.js';
 
 const record = (run, jobs = [apiJob()]) => runRecord({ repo: 'o/r', run: apiRun(run), jobs, defaultBranch: 'main', keepStepMs: 10_000 });

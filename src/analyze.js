@@ -1,5 +1,6 @@
 /** Turns one repository's evidence into the answers the report gives. */
 import { newestVerdicts } from './commits.js';
+import { decisive, failed, passed } from './outcomes.js';
 import { DAY } from './time.js';
 
 const time = iso => Date.parse(iso);
@@ -7,15 +8,12 @@ export function median(values) {
   const v = values.filter(x => x != null).sort((a, b) => a - b);
   return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : null;
 }
-const failed = x => x.outcome === 'failed' || x.outcome === 'error';
-/** Cancelled, skipped and not-run say nothing about the code, so they neither break nor extend a streak. */
-const decisive = x => failed(x) || x.outcome === 'passed';
 const groups = (list, f) => [...Map.groupBy(list, f).values()];
 
-/** The unbroken failures at the end of a time-ordered list. */
+/** The unbroken failures at the end of a time-ordered list. What says nothing about the code neither breaks nor extends it. */
 export function streak(items) {
   const known = items.filter(decisive);
-  const lastPass = known.findLastIndex(x => x.outcome === 'passed');
+  const lastPass = known.findLastIndex(passed);
   return known.slice(lastPass + 1);
 }
 
@@ -29,7 +27,7 @@ function redWorkflows(byWorkflow, policy) {
       const run = streak(history);
       return { name, streak: run.length, since: run[0].at, step: run.at(-1).steps.find(failed)?.name ?? null, always: run.length >= policy.alwaysRedRuns };
     }).sort((a, b) => b.streak - a.streak);
-    return [{ workflow: runs.at(-1).workflow, since: bad[0].at, last: bad.at(-1).at, streak: bad.length, neverPassed: !runs.some(r => r.outcome === 'passed'), jobs }];
+    return [{ workflow: runs.at(-1).workflow, since: bad[0].at, last: bad.at(-1).at, streak: bad.length, neverPassed: !runs.some(passed), jobs }];
   });
 }
 
@@ -72,7 +70,7 @@ function trends(byWorkflow, now, policy) {
     const within = (from, to) => runs.filter(r => decisive(r) && time(r.at) >= from && time(r.at) < to);
     const before = within(now - 2 * span, now - span), after = within(now - span, now + 1);
     if (!before.length && !after.length) return [];
-    const pass = list => list.filter(r => r.outcome === 'passed').length / (list.length || 1);
+    const pass = list => list.filter(passed).length / (list.length || 1);
     const rate = trend('pass rate', before.map(() => pass(before)), after.map(() => pass(after)), policy, false, (a, b) => b - a);
     return [{ workflow: runs.at(-1).workflow, items: [trend('time', before.map(r => r.ms), after.map(r => r.ms), policy), rate] }];
   });
@@ -82,7 +80,7 @@ function trends(byWorkflow, now, policy) {
 function unstableJobs(runs) {
   const seen = runs.flatMap(r => r.jobs.filter(decisive).map(j => ({ workflow: r.workflow, name: j.name, commit: r.commit, outcome: j.outcome })));
   const repeated = groups(seen, j => `${j.workflow}\n${j.name}\n${j.commit}`).filter(g => g.length > 1);
-  const mixed = repeated.filter(g => g.some(failed) && g.some(j => j.outcome === 'passed'));
+  const mixed = repeated.filter(g => g.some(failed) && g.some(passed));
   const jobs = groups(mixed.flat(), j => `${j.workflow}\n${j.name}`).map(g => ({
     workflow: g[0].workflow, name: g[0].name, commits: new Set(g.map(j => j.commit)).size, failed: g.filter(failed).length, runs: g.length
   })).sort((a, b) => b.failed - a.failed);
@@ -98,7 +96,7 @@ function repeats(byWorkflow, policy) {
 function testSummary(results) {
   const latest = results.length ? results.filter(r => r.source.run === results.at(-1).source.run) : [];
   const count = Object.fromEntries(groups(latest, r => r.outcome).map(g => [g[0].outcome, g.length]));
-  const mixed = groups(results, r => `${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(r => r.outcome === 'passed')));
+  const mixed = groups(results, r => `${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
   return { recorded: results.length, latest: count, unstable: [...new Set(mixed.map(g => g[0].test))], slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
 }
 

@@ -1,14 +1,15 @@
 /** Turns what a repository's own CI uploaded into evidence. It is untrusted: only expected shapes get through. */
 import { parseJUnit } from './junit.js';
+import { testOutcome } from './outcomes.js';
+import { makeRecord } from './records.js';
 
-const OUTCOMES = new Set(['passed', 'reused', 'failed', 'error', 'flaky', 'skipped']);
 const FINDINGS = new Set(['flaky', 'order-dependent', 'collides', 'slow']);
 const string = (x, max = 500) => (typeof x === 'string' ? x.slice(0, max) : null);
 const count = x => (Number.isFinite(x) && x >= 0 ? Math.round(x) : null);
 const list = (x, max) => (Array.isArray(x) ? x.slice(0, max) : []);
 const digest = x => (/^sha256:[0-9a-f]{64}$/.test(x) ? x : null);
 
-const base = (run, kind, job, rest) => ({ schema: 1, kind, repo: run.repo, at: run.at, key: `${kind}/${run.repo}/${run.run}/${run.attempt}/${job}${rest}`, commit: run.commit, onDefault: run.onDefault, source: { run: run.run } });
+const base = (run, kind, job, rest) => makeRecord(kind, { repo: run.repo, at: run.at, id: `${run.run}/${run.attempt}/${job}${rest}` }, { commit: run.commit, onDefault: run.onDefault, source: { run: run.run } });
 
 /** @param {object} run the run's record @param {string} job the artifact's name @param {object} data run.json */
 export function fromTestRun(run, job, data) {
@@ -16,8 +17,7 @@ export function fromTestRun(run, job, data) {
   const env = { os: string(data.env?.os, 40), node: string(data.env?.node, 40) }, s = data.selection;
   const results = list(data.results, 50_000).map((r, i) => ({
     ...base(run, 'result', job, `/${string(r.suite, 80)}/${i}`), check: string(r.suite, 80), file: string(r.file), test: string(r.test) ?? '(no name)',
-    // An outcome nobody defined is an error, never a pass.
-    outcome: OUTCOMES.has(r.outcome) ? r.outcome : 'error', ms: count(r.ms), attempt: run.attempt, digest: digest(r.digest),
+    outcome: testOutcome(r.outcome), ms: count(r.ms), attempt: run.attempt, digest: digest(r.digest),
     ...(r.reusedFrom && { reusedFrom: string(r.reusedFrom, 40) }), ...(r.quarantined && { quarantined: string(r.quarantined, 80) }), env
   }));
   return [...results, {

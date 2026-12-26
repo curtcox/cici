@@ -2,6 +2,8 @@
  * What to do about each kind of finding. Like every policy these are guesses: cici.json can change them, and the
  * report says when a response is not working.
  */
+import { decisive, failed, passed } from './outcomes.js';
+import { makeRecord } from './records.js';
 import { DAY } from './time.js';
 
 export const RESPONSES = {
@@ -46,7 +48,7 @@ export function respond({ repo, records, findings, responses, now }) {
   for (const f of findings) {
     const known = open.get(f.id), { action } = responses[f.finding];
     if (known) { if (known.detail !== f.detail || known.action !== action) out.push({ ...known, detail: f.detail, action }); }
-    else if (action !== 'none') out.push({ schema: 1, kind: 'response', repo, at, key: `response/${repo}/${f.id}/${at}`, ...f, action, closedAt: null, ms: null });
+    else if (action !== 'none') out.push(makeRecord('response', { repo, at, id: `${f.id}/${at}` }, { ...f, action, closedAt: null, ms: null }));
   }
   for (const [id, r] of open) if (!ids.has(id)) out.push({ ...r, closedAt: at, ms: now - Date.parse(r.at) });
   return out;
@@ -74,12 +76,12 @@ export function findMisses(repo, runs) {
   for (const list of Map.groupBy(main, r => r.path ?? r.workflow).values()) {
     const jobs = Map.groupBy(list.flatMap(r => r.jobs.map(j => ({ ...j, commit: r.commit, workflow: r.workflow }))), j => j.name);
     for (const history of jobs.values()) {
-      const known = history.filter(j => ['passed', 'failed', 'error'].includes(j.outcome));
+      const known = history.filter(decisive);
       known.forEach((j, i) => {
         const before = known[i - 1];
-        if (j.outcome === 'passed' || before?.outcome !== 'passed') return;
+        if (!failed(j) || !passed(before)) return;
         // The same commit passing as well means a flake or an outside cause, not a change that got through.
-        if (known.some(k => k.commit === j.commit && k.outcome === 'passed')) return;
+        if (known.some(k => k.commit === j.commit && passed(k))) return;
         broken.push({ ...j, passedAt: before.commit });
       });
     }
@@ -87,15 +89,15 @@ export function findMisses(repo, runs) {
   // One bad commit can fail twenty jobs. That is one missed problem.
   return [...Map.groupBy(broken, j => j.commit)].map(([commit, jobs]) => {
     const [first] = jobs.toSorted((a, b) => (a.endedAt < b.endedAt ? -1 : 1)), quickest = jobs.toSorted((a, b) => (a.ms ?? Infinity) - (b.ms ?? Infinity))[0];
-    return {
-      schema: 1, kind: 'miss', repo, at: first.endedAt, key: `miss/${repo}/${commit}`, subject: `commit ${commit.slice(0, 8)}`, foundBy: 'default branch',
+    return makeRecord('miss', { repo, at: first.endedAt, id: commit }, {
+      subject: `commit ${commit.slice(0, 8)}`, foundBy: 'default branch',
       passedAt: first.passedAt, failedAt: commit, unnoticedMs: Math.max(0, Date.parse(first.endedAt) - Date.parse(firstSeen.get(commit))),
       jobs: jobs.map(j => `${j.workflow}: ${j.name}`).slice(0, 50), quickest: `${quickest.workflow}: ${quickest.name}`, checkMs: quickest.ms, answer: null
-    };
+    });
   });
 }
 /** Tests that failed although selection had left them out. */
-export const selectionMisses = selections => selections.filter(s => s.onDefault).flatMap(s => s.missed.map(test => ({
-  schema: 1, kind: 'miss', repo: s.repo, at: s.at, key: `miss/${s.repo}/selection/${s.source.run}/${test}`, subject: test, foundBy: 'full run after selection',
+export const selectionMisses = selections => selections.filter(s => s.onDefault).flatMap(s => s.missed.map(test => makeRecord('miss', { repo: s.repo, at: s.at, id: `selection/${s.source.run}/${test}` }, {
+  subject: test, foundBy: 'full run after selection',
   passedAt: null, failedAt: s.commit, unnoticedMs: null, jobs: [], quickest: test, checkMs: null, answer: null
 })));

@@ -64,6 +64,23 @@ test('a failed collection is recorded as a gap, and the next one looks as far ba
   assert.deepEqual(since, ['2025-12-03', '2025-12-03']);
 });
 
+test('results that cannot be fetched now are fetched next time; those that never can be are a gap', async t => {
+  const zip = zipOf(t, { 'a.xml': '<testcase name="a"/>', '[b].xml': '<testcase name="b"/>' });
+  let status = 500;
+  const { s, go } = setup(t, { runs: [apiRun()], zip, broken: path => (path.endsWith('/zip') ? status : null) }), of = kind => s.read('o/r').filter(r => r.kind === kind);
+  assert.match((await go()).problems[0], /^run 1: 500/);
+  assert.deepEqual([of('run').length, of('result').length], [0, 0], 'a stored run is never read again');
+  status = null;
+  assert.deepEqual((await go(at(2, 1))).problems, ['results of run 1: 1 files in cici-results were not read']);
+  assert.deepEqual([of('run').length, of('result').map(r => r.test)], [1, ['a']]);
+  const gone = setup(t, { runs: [apiRun()], zip, broken: path => (path.endsWith('/zip') ? 410 : null) });
+  assert.match((await gone.go()).problems[0], /^results of run 1: 410/);
+  assert.equal(gone.s.read('o/r').filter(r => r.kind === 'run').length, 1);
+  const broken = setup(t, { runs: [apiRun()], zip: 'not a zip' });
+  await broken.go();
+  assert.equal(broken.s.read('o/r').filter(r => r.kind === 'run').length, 1);
+});
+
 test('stops at once when the API allowance is used up', async t => {
   const { calls, go } = setup(t, { runs: [apiRun(), apiRun({ id: 2 }), apiRun({ id: 3 })], broken: path => (path.includes('/jobs') ? 403 : null) });
   assert.equal((await go()).outcome, 'error');
@@ -71,5 +88,6 @@ test('stops at once when the API allowance is used up', async t => {
 });
 
 test('unzip refuses names that act as patterns', t => {
-  assert.deepEqual(unzip(zipOf(t, { 'a.xml': 'A', '[a].xml': 'B', 'd/c.xml': 'C' })).map(f => [f.name, f.text]).sort(), [['a.xml', 'A'], ['d/c.xml', 'C']]);
+  const { files, left } = unzip(zipOf(t, { 'a.xml': 'A', '[a].xml': 'B', 'd/c.xml': 'C' }));
+  assert.deepEqual([files.map(f => [f.name, f.text]).sort(), left], [[['a.xml', 'A'], ['d/c.xml', 'C']], 1]);
 });

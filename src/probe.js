@@ -2,16 +2,15 @@
  * Looks for tests that are defects: flaky, dependent on other tests, or slow. It runs them more ways than
  * normal testing does, so it works to a time limit and goes on next time where it stopped.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADAPTERS, runFiles } from './adapters.js';
-import { readJson } from './files.js';
-import { bad } from './local.js';
+import { readJson, replaceFile } from './files.js';
+import { bad, passed } from './outcomes.js';
 import { pool } from './run.js';
 import { fileKey } from './select.js';
 
 const title = test => test.split(' > ').at(-1);
-const passed = r => r?.outcome === 'passed';
 const middle = numbers => numbers.sort((a, b) => a - b)[numbers.length >> 1];
 
 /**
@@ -101,7 +100,7 @@ export async function probe({ config, state, minutes = config.policy.probeMinute
   });
   await repeatAlone({ root, policy, run, found });
   if (performance.now() < end) await runTogether(all, suites, { root, policy, run, found });
-  writeFileSync(memory, JSON.stringify(last));
+  replaceFile(memory, JSON.stringify(last));
   return { at, probed: found.probed.size, independent: found.independent(), files: found.files, left: all.length - found.files.length, findings: found.list };
 }
 
