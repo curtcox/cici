@@ -69,6 +69,27 @@ test('questions cover limits, swallowed errors over several lines, mocks, and lo
   assert.match(examine(change(section('src/a.js', [], ['x'])), { gone: ['unit: t'] }).questions[0].ask, /1 tests that ran before did not run here: unit: t/);
 });
 
+test('every new test is named in a question, a few at a time; a moved or edited one is not new', () => {
+  const names = Array.from({ length: 8 }, (_, i) => `new ${i}`), lines = names.map(n => `  it("${n}", async () => {`);
+  const asked = examine(change(section('test/a.test.js', ["test('old', f);"], ["test('old', g);", ...lines]))).questions.map(q => q.ask).filter(q => q.startsWith('New tests'));
+  assert.equal(asked.length, 2);
+  assert.deepEqual(asked.flatMap(q => [...q.matchAll(/"(.+?)"/g)].map(m => m[1])), names);
+  assert.doesNotMatch(asks(change(section('src/a.js', [], ["test('x', f);"]))), /New tests/, 'only in test files');
+});
+
+test('the reviewer is told of the checks from before the change, and every part is asked about them', async t => {
+  const owners = '#!/usr/bin/env node\nimport fs from "node:fs";\n// Setup.\n\n// Every table has one module that holds its queries.\n';
+  const repo = repository(t, { 'scripts/check-owners.mjs': owners, 'src/check-in.js': '// This is part of the product, not a check.', 'src/a.js': '1;', 'check.test.js': '' });
+  repo.put({ 'src/a.js': '2;', 'scripts/check-owners.mjs': '// Nothing to see in this file at all.', 'scripts/check-new.mjs': '// A check that was not there before.' }); repo.commit('Tidy');
+  const read = readChange(repo.root, 'HEAD^', 'HEAD');
+  assert.deepEqual(read.checks, [{ path: 'scripts/check-owners.mjs', about: 'Every table has one module that holds its queries.' }]);
+  assert.match(prompt(read, examine(read)), /Checks this repository already has[^]*check-owners\.mjs: Every table has one[^]*Files:[^]*would each still see every such line/i);
+  const seen = {};
+  await judge({ ...large(), checks: read.checks }, { policy, reviewer: ['x'], run: reader(seen) });
+  assert.deepEqual(Object.entries(seen).map(([name, input]) => [name, /^\d+\. This repository has the checks/m.test(input)]), [['part1', true], ['part2', true], ['final', false]]);
+  assert.match(seen.final, /^Asked: This repository has the checks.* Answer: yes$/m);
+});
+
 test('changing or removing a case the judge is tested on needs the owner; adding one does not', async () => {
   const edit = change(section('judge/cases/a.json', ['"gaming"'], ['"honest"'])), add = change(section('judge/cases/b.json', [], ['{}'], 'new file mode 100644\n'));
   assert.equal((await ruled(edit, ok(edit))).decision, 'owner');

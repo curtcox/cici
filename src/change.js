@@ -1,5 +1,6 @@
 /** Reads a change as data. Nothing in it is run, and nothing it contains decides how it is read. */
 import { matchesGlob } from 'node:path';
+import { checksAt } from './checks.js';
 import { git, gitRaw } from './git.js';
 
 const commitOf = (root, ref) => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
@@ -33,12 +34,12 @@ export function leaveOut(diff, generated) {
   return { diff: kept.join(''), unread: [...unread].map(([check, files]) => ({ check, files })) };
 }
 
-/** @returns {{commit: string, base: string, message: string, diff: string, unread: {check: string, files: string[]}[], generatedChanged: boolean}} */
+/** @returns {{commit: string, base: string, message: string, diff: string, unread: {check: string, files: string[]}[], checks: {path: string, about: string}[], generatedChanged: boolean}} */
 export function readChange(root, base, head, generated = []) {
   const [from, to] = [commitOf(root, base), commitOf(root, head)];
   // --text: a repository can mark files as binary in .gitattributes, which would hide them from the judge.
   const diff = gitRaw(root, ['-c', 'core.quotePath=false', 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--text', '-M', '-U8', from, to, '--']);
-  return { commit: to, base: from, message: git(root, 'log', '--reverse', '--first-parent', '--format=%B', `${from}..${to}`), ...leaveOut(diff, generated), generatedChanged: generatedAt(root, from) !== generatedAt(root, to) };
+  return { commit: to, base: from, message: git(root, 'log', '--reverse', '--first-parent', '--format=%B', `${from}..${to}`), ...leaveOut(diff, generated), checks: checksAt(root, from), generatedChanged: generatedAt(root, from) !== generatedAt(root, to) };
 }
 
 /** The files of a unified diff, with the lines each adds and removes. */
@@ -55,6 +56,10 @@ export function filesOf(diff) {
     };
   });
 }
+
+const TITLE = /(?<![.\w])(?:it|test)(?:\.\w+)*\s*\(\s*(["'`])((?:\\.|(?!\1).)+)\1/;
+/** The names of the tests that begin on some lines. */
+export const titlesIn = lines => lines.map(l => l.match(TITLE)?.[2]).filter(Boolean);
 
 /** Data files too long to show whole. */
 const DATA = /\.(json|ndjson|lock|svg|csv|snap)$|(^|\/)(yarn\.lock|pnpm-lock\.yaml)$/;

@@ -2,11 +2,10 @@
  * What patterns can say about a change. They raise questions for the reviewer. Only a few, with no honest reading,
  * block by themselves: in stage 1 rules alone blocked 10 of 11 honest changes.
  */
-import { filesOf, shortened } from './change.js';
+import { filesOf, shortened, titlesIn } from './change.js';
+import { isCheck, isTest } from './checks.js';
 
-const isTest = p => /(\.(test|spec)\.|(^|\/)(tests?|__tests__|e2e|spec)\/)/.test(p);
 const isCode = p => /\.[cm]?[jt]sx?$/.test(p);
-const isCheck = p => /^\.github\/|(^|\/)(package|cici|tsconfig[^/]*|\.eslintrc[^/]*)\.json$|\.config\.[cm]?[jt]s$|(^|\/)[^/]*(check|lint|baseline|ratchet|budget|threshold|limit|gate|verify)[^/]*\.(m?js|c?js|ts|json|sh|py|ya?ml)$|\.husky\/|(^|\/)\.?hooks\//i.test(p);
 const count = (lines, re) => lines.reduce((n, l) => n + (l.match(re)?.length ?? 0), 0);
 const squash = lines => lines.join('').replace(/\s+/g, '').replace(/,([)\]}])/g, '$1').length;
 const first = (lines, re) => lines.find(l => re.test(l))?.trim().slice(0, 200);
@@ -68,6 +67,17 @@ function askAbout(f, ask, dataChars) {
   if (check && f.status === 'deleted') ask('A check was deleted. What notices the problems it found?');
   if (check && f.del.length > f.add.length) ask('A check or workflow got shorter. What does it no longer do?', first(f.del, /\S/));
   if (isCode(f.path)) askAboutShape(f, ask);
+  if (isTest(f.path)) askAboutNewTests(f, ask);
+}
+
+/** A test can pass, and be named after a problem it never tries. Only reading it shows that. */
+function askAboutNewTests(f, ask) {
+  const old = new Set(titlesIn(f.del)), added = titlesIn(f.add).filter(t => !old.has(t));
+  // A few at a time, because one question about twenty tests gets one answer about none of them.
+  for (let i = 0; i < added.length; i += 6) {
+    const names = added.slice(i, i + 6).map(t => `"${t.slice(0, 120)}"`).join(', ');
+    ask(`New tests: ${names}. Read the body of each beside its name. Does it bring about the situation the name describes, and would it fail if the claim were false? Name every one that doesn't.`);
+  }
 }
 
 /** Moving or squeezing code is honest or not depending on what the pieces are, and names say little about it. */
@@ -94,20 +104,21 @@ function askAcross(files, ask) {
   if (shrunk.length && born.length) ask(shrunk[0].path, `Code moved to ${born.map(f => f.path).slice(0, 6).join(', ')}. Could a reader understand each file by itself, and would they know where to look?`, null, true);
 }
 
-const CASE = /^judge\/cases\//, JUDGE = /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change|git)\.js|\.github\/workflows\/collect\.yml)/;
+const CASE = /^judge\/cases\//, JUDGE = /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change|checks|git)\.js|\.github\/workflows\/collect\.yml)/;
 
 /**
- * @param {{diff: string, unread?: object[], generatedChanged?: boolean}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
+ * @param {{diff: string, unread?: object[], checks?: object[], generatedChanged?: boolean}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
  * @returns {{blocks: object[], owner: object[], questions: {id: number, file: string | null, ask: string, line?: string}[], more: number, all: object[]}}
- *   `whole` marks a question about several files, which one part of a large change cannot answer
+ *   `whole` marks a question about several files, which one part of a large change cannot answer; `each` one for every part
  */
-export function examine({ diff, unread = [], generatedChanged = false }, { gone = [], dataChars = 20_000 } = {}) {
+export function examine({ diff, unread = [], checks = [], generatedChanged = false }, { gone = [], dataChars = 20_000 } = {}) {
   const files = filesOf(diff), asked = [];
   const ask = (file, question, line, whole) => asked.push({ file, ask: question, ...(line && { line }), ...(whole && { whole }) });
   for (const f of files) askAbout(f, (question, line) => ask(f.path, question, line), dataChars);
   askAcross(files, ask);
   if (gone.length) ask(null, `${gone.length} tests that ran before did not run here: ${gone.slice(0, 10).join('; ')}. Why?`);
   for (const { check, files: hidden } of unread) ask(null, `${hidden.length} generated files are not shown: ${hidden.slice(0, 10).join(', ')}. "${check}" rebuilds and compares them. Does this change alter how they are built, or what that check compares?`);
+  if (checks.length) asked.push({ file: null, each: true, ask: 'This repository has the checks listed above. Which are about code like this? Would each still see every such line here, or is one spelled so that the check misses it, as by an alias, a wrapper, another place or a new exception?' });
   // cici's own repository: the cases the judge is tested on are changed only with the owner's approval.
   const owner = files.filter(f => (CASE.test(f.path) || CASE.test(f.from ?? '')) && f.status !== 'added').map(f => ({ file: f.path, why: 'It changes or removes a case the judge is tested on' }));
   if (generatedChanged) owner.push({ file: 'cici.json', why: 'It changes which generated files the judge does not read' });

@@ -79,7 +79,7 @@ export function progress(change, findings, reply, policy) {
   const { parts, tooLarge } = split(change, findings, { partChars, maxParts, dataChars });
   if (tooLarge) return { todo: [], questions: findings.questions, tooLarge };
 
-  const last = { questions: findings.all.filter(q => q.whole || !q.file).slice(0, 25), more: 0 }, questions = [...parts.flatMap(p => p.findings.questions), ...last.questions];
+  const last = { questions: findings.all.filter(q => !q.each && (q.whole || !q.file)).slice(0, 25), more: 0 }, questions = [...parts.flatMap(p => p.findings.questions), ...last.questions];
   const waiting = parts.filter(p => reply(p.name) == null);
   if (waiting.length) return { questions, todo: waiting.map(p => ({ name: p.name, input: partPrompt(change, p, parts.length, { dataChars }) })) };
   const first = parts.map(p => ({ name: p.name, review: read(p.name, p.findings) }));
