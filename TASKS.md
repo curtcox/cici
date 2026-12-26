@@ -35,6 +35,8 @@ Design: [docs/design.md](docs/design.md).
   twistedpear's freshness job rebuilds it. It doesn't rebuild `apps/handbook/bundle.js`, which stops the other four, so that one can't be added yet.
 - [x] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt done:2026-12-25
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.
+- [x] Pay down technical debt outside the judge ^debt needs:js who:claude done:2026-12-26
+  One place each for configuration, uploads and state files; the probe, test run and report in parts. It turned up three bugs, now fixed: replaced background runs went on, two suites sharing a file mixed their findings, and a changed size limit kept the judge's old score.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-large,judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [ ] Improve: automatic merging here, with one kept and one undone ^S5 after:judge-block needs:js who:claude
