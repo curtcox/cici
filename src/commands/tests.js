@@ -37,7 +37,7 @@ export function status() {
 }
 
 export async function probe({ values, argument }) {
-  const { tests, state } = here(), found = await findDefects({ config: tests, state, minutes: values.minutes && Number(values.minutes), files: argument && [argument], log: console.log });
+  const { tests, state } = here(), found = await findDefects({ config: tests, state, minutes: values.minutes === undefined ? undefined : Number(values.minutes), files: argument && [argument], log: console.log });
   save(values.out, 'probe.json', found);
   console.log(`${found.independent} of ${found.probed} tests are independent. ${found.findings.length} findings in ${found.files.length} files${found.left ? `; ${found.left} files left for next time` : ''}.`);
 }

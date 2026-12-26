@@ -2,77 +2,107 @@
  * Looks for tests that are defects: flaky, dependent on other tests, or slow. It runs them more ways than
  * normal testing does, so it works to a time limit and goes on next time where it stopped.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADAPTERS, runFiles } from './adapters.js';
+import { readJson } from './files.js';
 import { bad } from './local.js';
 import { pool } from './run.js';
+import { fileKey } from './select.js';
 
-const title = test => test.split(' > ').slice(1).join(' > ').split(' > ').at(-1);
-const outcomes = runs => Map.groupBy(runs.flat(), r => r.test);
+const title = test => test.split(' > ').at(-1);
 const passed = r => r?.outcome === 'passed';
+const middle = numbers => numbers.sort((a, b) => a - b)[numbers.length >> 1];
 
-/** @returns {Promise<{at: string, probed: number, independent: number, files: number, left: number, findings: object[]}>} */
-export async function probe({ config, state, minutes, files: onlyFiles, log = () => {}, now = Date.now() }) {
-  const { root, suites, policy } = config, end = performance.now() + (minutes ?? policy.probeMinutes) * 60_000;
-  const memory = join(state.dir, 'probed.json'), last = existsSync(memory) ? JSON.parse(readFileSync(memory, 'utf8')) : {};
-  const all = suites.filter(s => !s.always).flatMap(suite => suite.files.map(file => ({ suite, file, key: `${suite.name}\n${file}` })))
-    .filter(x => !onlyFiles || onlyFiles.includes(x.file)).sort((a, b) => ((last[a.key] ?? '') < (last[b.key] ?? '') ? -1 : 1));
-  const findings = [], alone = new Map();
-  const seen = { probed: new Set(), dependent: new Set() }, done = [], mixed = [];
-  const add = f => { findings.push(f); log(`${f.finding}: ${f.test}\n  ${f.detail}${f.state?.length ? `. Perhaps through: ${f.state.join(', ')}` : ''}`); };
+/**
+ * Runs one file several times beside others. Tests with one steady answer are checked for depending on their
+ * neighbours; those without are kept in `mixed`, to be looked at when nothing else runs.
+ */
+async function repeatFile({ suite, file, key }, { root, policy, run, found }) {
+  const go = options => run(suite, [file], { parallel: 1, ...options }), runs = [];
+  for (let i = 0; i < policy.probeRepeats; i++) runs.push(await go());
+  const steady = new Map();
+  for (const [test, list] of Map.groupBy(runs.flat(), r => r.test)) {
+    const failures = list.filter(bad).length, passes = list.filter(passed).length;
+    found.probed.add(test);
+    if (failures && passes) { found.mixed.push({ suite, file, key, test, failures, runs: list.length }); continue; }
+    if (passes || failures) steady.set(test, passes ? 'passed' : 'failed');
+    const ms = middle(list.map(r => r.ms ?? 0));
+    if (ms >= policy.slowTestMs) found.add({ finding: 'slow', suite: suite.name, file, test, ms, detail: `takes ${ms} ms` });
+  }
+  found.steady.set(key, steady);
+  if (steady.size < 2) return;
+  for (const f of await dependent({ go, suite, steady, order: runs[0].map(r => r.test), policy })) {
+    found.add({ finding: 'order-dependent', suite: suite.name, file, ...f, state: sharedState(join(root, file), f.test, f.needs ?? f.brokenBy) });
+  }
+}
 
-  await pool(all, policy.parallelRuns, async ({ suite, file, key }) => {
-    if (performance.now() > end) return;
-    const go = async options => (await runFiles({ root, suite, files: [file], timeout: policy.fileTimeoutMs, parallel: 1, ...options })).results;
-    const runs = [];
-    for (let i = 0; i < policy.probeRepeats; i++) runs.push(await go());
-    const byTest = outcomes(runs), order = runs[0].map(r => r.test), steady = new Map();
-    for (const [test, list] of byTest) {
-      const failures = list.filter(bad).length, passes = list.filter(passed).length;
-      seen.probed.add(test);
-      if (failures && passes) { mixed.push({ suite, file, test, failures, runs: list.length }); continue; }
-      if (passes || failures) steady.set(test, passes ? 'passed' : 'failed');
-      const ms = list.map(r => r.ms ?? 0).sort((a, b) => a - b)[list.length >> 1];
-      if (ms >= policy.slowTestMs) add({ finding: 'slow', suite: suite.name, file, test, ms, detail: `takes ${ms} ms` });
+/**
+ * Tells flaky tests from those that only collide with others. With nothing else running, a flaky test still fails
+ * sometimes. Twice the repeats, because here passing is what has to be convincing.
+ */
+async function repeatAlone({ root, policy, run, found }) {
+  const times = 2 * policy.probeRepeats;
+  for (const tests of Map.groupBy(found.mixed, m => m.key).values()) {
+    const [{ suite, file }] = tests, unseen = new Set(tests.map(t => t.test));
+    for (let i = 0; i < times && unseen.size; i++) for (const r of await run(suite, [file], { parallel: 1 })) if (bad(r)) unseen.delete(r.test);
+    for (const { test, failures, runs } of tests) {
+      const common = { suite: suite.name, file, test, failed: failures, runs };
+      found.add(unseen.has(test)
+        ? { finding: 'collides', ...common, detail: `failed ${failures} of ${runs} runs beside other test files, and none of ${times} by itself`, state: sharedOutside(root, file, found.files) }
+        : { finding: 'flaky', ...common, detail: `failed ${failures} of ${runs} runs of identical code, and again with nothing else running` });
     }
-    alone.set(key, steady);
-    if (steady.size > 1) for (const f of await dependent({ go, suite, steady, order, policy })) {
-      seen.dependent.add(f.test);
-      add({ finding: 'order-dependent', suite: suite.name, file, ...f, state: sharedState(join(root, file), f.test, f.needs ?? f.brokenBy) });
-    }
-    last[key] = new Date(now).toISOString();
-    done.push(file);
+  }
+}
+
+/** Runs everything at once. Files that pass by themselves but not now share something outside their own process. */
+async function runTogether(all, suites, { root, policy, run, found }) {
+  const batches = suites.flatMap(suite => {
+    const mine = all.filter(x => x.suite === suite && found.steady.has(x.key)).map(x => x.file);
+    return ADAPTERS[suite.adapter].oneFileEach ? mine.map(f => ({ suite, files: [f] })) : mine.length ? [{ suite, files: mine }] : [];
   });
+  await pool(batches, policy.parallelRuns * 2, async ({ suite, files }) => {
+    for (const { file, test } of (await run(suite, files)).filter(bad)) {
+      if (found.steady.get(fileKey(suite.name, file))?.get(test) !== 'passed' || found.has(suite.name, test)) continue;
+      found.add({ finding: 'collides', suite: suite.name, file, test, detail: 'passes by itself and fails beside other test files', state: sharedOutside(root, file, found.files) });
+    }
+  });
+}
 
-  // The files above ran beside each other. With nothing else running, a flaky test still fails sometimes, and
-  // one that only collides does not. Twice the repeats, because here passing is what has to be convincing.
-  for (const { suite, file, tests } of [...Map.groupBy(mixed, m => m.file)].map(([file, tests]) => ({ suite: tests[0].suite, file, tests }))) {
-    const quiet = new Map(tests.map(t => [t.test, 0])), times = 2 * policy.probeRepeats;
-    for (let i = 0; i < times && [...quiet.values()].includes(0); i++) {
-      for (const r of (await runFiles({ root, suite, files: [file], timeout: policy.fileTimeoutMs, parallel: 1 })).results) if (bad(r) && quiet.has(r.test)) quiet.set(r.test, quiet.get(r.test) + 1);
+/** What a probe has seen so far. */
+function findings(log) {
+  const list = [], probed = new Set();
+  return {
+    list, probed, steady: new Map(), mixed: [], files: [],
+    add(f) { list.push(f); log(`${f.finding}: ${f.test}\n  ${f.detail}${f.state?.length ? `. Perhaps through: ${f.state.join(', ')}` : ''}`); },
+    has: (suite, test) => list.some(f => f.suite === suite && f.test === test),
+    independent() {
+      const dependent = new Set(list.filter(f => f.finding === 'order-dependent' || f.finding === 'collides').map(f => f.test));
+      return [...probed].filter(t => !dependent.has(t)).length;
     }
-    for (const t of tests) {
-      const common = { suite: suite.name, file, test: t.test, failed: t.failures, runs: t.runs };
-      if (quiet.get(t.test)) add({ finding: 'flaky', ...common, detail: `failed ${t.failures} of ${t.runs} runs of identical code, and again with nothing else running` });
-      else { seen.dependent.add(t.test); add({ finding: 'collides', ...common, detail: `failed ${t.failures} of ${t.runs} runs beside other test files, and none of ${times} by itself`, state: sharedOutside(root, file, done) }); }
-    }
-  }
+  };
+}
 
-  // Files that pass by themselves but not beside each other share something outside their own process.
-  if (performance.now() < end) {
-    const together = await pool(suites.filter(s => !s.always).flatMap(suite => {
-      const mine = all.filter(x => x.suite === suite && alone.has(x.key)).map(x => x.file);
-      return ADAPTERS[suite.adapter].oneFileEach ? mine.map(f => ({ suite, files: [f] })) : mine.length ? [{ suite, files: mine }] : [];
-    }), policy.parallelRuns * 2, async ({ suite, files }) => (await runFiles({ root, suite, files, timeout: policy.fileTimeoutMs })).results.map(r => ({ ...r, suite: suite.name })));
-    for (const r of together.flat().filter(bad)) {
-      if (alone.get(`${r.suite}\n${r.file}`)?.get(r.test) !== 'passed' || findings.some(f => f.test === r.test)) continue;
-      seen.dependent.add(r.test);
-      add({ finding: 'collides', suite: r.suite, file: r.file, test: r.test, detail: 'passes by itself and fails beside other test files', state: sharedOutside(root, r.file, done) });
-    }
-  }
+/** @returns {Promise<{at: string, probed: number, independent: number, files: string[], left: number, findings: object[]}>} */
+export async function probe({ config, state, minutes = config.policy.probeMinutes, files: onlyFiles, log = () => {}, now = Date.now() }) {
+  if (!(minutes >= 0)) throw new Error('--minutes needs a number');
+  const { root, policy } = config, suites = config.suites.filter(s => !s.always), end = performance.now() + minutes * 60_000;
+  const memory = join(state.dir, 'probed.json'), last = readJson(memory) ?? {}, at = new Date(now).toISOString(), found = findings(log);
+  const run = async (suite, files, options) => (await runFiles({ root, suite, files, timeout: policy.fileTimeoutMs, ...options })).results;
+  const all = suites.flatMap(suite => suite.files.map(file => ({ suite, file, key: fileKey(suite.name, file) })))
+    .filter(x => !onlyFiles || onlyFiles.includes(x.file)).sort((a, b) => ((last[a.key] ?? '') < (last[b.key] ?? '') ? -1 : 1));
+  if (onlyFiles && !all.length) throw new Error(`No suite has the file ${onlyFiles.join(', ')}`);
+
+  await pool(all, policy.parallelRuns, async item => {
+    if (performance.now() > end) return;
+    await repeatFile(item, { root, policy, run, found });
+    last[item.key] = at;
+    found.files.push(item.file);
+  });
+  await repeatAlone({ root, policy, run, found });
+  if (performance.now() < end) await runTogether(all, suites, { root, policy, run, found });
   writeFileSync(memory, JSON.stringify(last));
-  return { at: new Date(now).toISOString(), probed: seen.probed.size, independent: [...seen.probed].filter(t => !seen.dependent.has(t)).length, files: done, left: all.length - done.length, findings };
+  return { at, probed: found.probed.size, independent: found.independent(), files: found.files, left: all.length - found.files.length, findings: found.list };
 }
 
 /** Tests whose result depends on which others ran first, and which one that is. */

@@ -4,7 +4,6 @@ import { git, lines } from './git.js';
 /** Newest commits of a branch that have a parent, oldest first. */
 export const recentCommits = (root, head, max) => lines(git(root, 'rev-list', '--first-parent', '--min-parents=1', `--max-count=${max}`, '--end-of-options', head)).reverse();
 
-
 /** Tests that passed on the base commit and have no result on this one. Empty when either has no results. */
 export function testsGone(records, { base, commit }) {
   const of = sha => new Set(records.filter(r => r.kind === 'result' && r.commit === sha && r.outcome !== 'skipped').map(r => `${r.check}: ${r.test}`));

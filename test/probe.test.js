@@ -3,11 +3,13 @@ import { test } from 'node:test';
 import { probe } from '../src/probe.js';
 import { repository, tests } from './fixture.js';
 
+/** Counts its runs. A test that needs an odd number fails every second time, so testing the probe takes no luck. */
+const EVERY_SECOND = `import fs from 'node:fs'; const n = Number(fs.existsSync('n.txt') && fs.readFileSync('n.txt', 'utf8')) + 1; fs.writeFileSync('n.txt', String(n));`;
+
 test('finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone', async t => {
   const repo = repository(t, {
     '.gitignore': 'n.txt',
-    // Fails every second run, so this test of the probe does not depend on luck.
-    'flaky.test.js': tests({ sometimes: 'assert.ok(n % 2);', steady: '' }, `import fs from 'node:fs'; const n = Number(fs.existsSync('n.txt') && fs.readFileSync('n.txt', 'utf8')) + 1; fs.writeFileSync('n.txt', String(n));`),
+    'flaky.test.js': tests({ sometimes: 'assert.ok(n % 2);', steady: '' }, EVERY_SECOND),
     'slow.test.js': `import { test } from 'node:test'; test('waits', () => new Promise(r => setTimeout(r, 350)));`,
     'order.test.js': tests({ innocent: '', fills: 'cache.set(1, 1);', bystander: 'assert.ok(LIMIT);', needs: 'assert.ok(cache.has(1));', dirties: 'list.push(1);', 'broken by': 'assert.equal(list.length, 0);' }, 'const cache = new Map();\nconst list = [];\nconst LIMIT = 3;'),
     'honest.test.js': tests({ one: 'reset(); list.push(1);', two: 'reset(); assert.equal(list.length, 0);' }, 'let list;\nconst reset = () => { list = []; };')
@@ -25,4 +27,12 @@ test('finds planted flaky, slow and order-dependent tests, names the cause, and 
 test('stops when its time is up and says what is left', async t => {
   const repo = repository(t, { 'a.test.js': tests({ a: '' }) });
   assert.deepEqual(await probe({ config: repo.config(), state: repo.state(), minutes: 0 }).then(p => [p.probed, p.left]), [0, 1]);
+});
+
+test('when two suites run one file, each has its own findings, and a time that is not a number is refused', async t => {
+  const repo = repository(t, { '.gitignore': 'n.txt', 'f.test.js': tests({ f: 'assert.ok(n % 2);' }, EVERY_SECOND) }), suite = name => ({ name, adapter: 'node-test', files: ['f.test.js'] });
+  const config = repo.config({ tests: [suite('one'), suite('two')], policies: { probeRepeats: { value: 2, why: 'quick' }, parallelRuns: { value: 1, why: 'they share a counter' } } });
+  const found = await probe({ config, state: repo.state(), minutes: 1 });
+  assert.deepEqual(found.findings.map(f => [f.suite, f.finding]), [['one', 'flaky'], ['two', 'flaky']]);
+  await assert.rejects(probe({ config, state: repo.state(), minutes: NaN }), /--minutes needs a number/);
 });

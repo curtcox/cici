@@ -28,7 +28,7 @@ test('a wrong command or option is an error in one line, and help lists every co
 
 test('a misspelled or missing configuration is an error, whichever command reads it', t => {
   const { cici, put } = setup(t, source);
-  assert.match(cici('policy', '--config', 'nowhere.json').err, /^cici: No nowhere\.json here\n$/);
+  assert.match(cici('policy', '--config', 'nowhere.json').err, /^cici: There is no nowhere\.json\n$/);
   put({ 'cici.json': '{"repos":["o/r"],"polices":{}}' });
   for (const command of ['policy', 'test']) assert.match(cici(command).err, /unknown section "polices"/, command);
 });
@@ -54,6 +54,7 @@ test('status is a yes only for a finished run; bisect and probe say what they fo
   assert.match(cici('bisect', 'a.test.js > a').err, /Which test, and --good/);
   assert.match(cici('bisect', 'a.test.js > a', '--good', good).out, new RegExp(`Broken by ${culprit.slice(0, 8)} of .*: Break it\nThis test finds it in`));
   assert.match(cici('probe', 'b.test.js').out, /1 of 1 tests are independent\. 0 findings in 1 files\./);
+  assert.match(cici('probe', 'nowhere.test.js').err, /No suite has the file nowhere\.test\.js/);
 });
 
 const pass = '{"verdict":"pass","summary":"Fine","answers":[]}', block = '{"verdict":"block","summary":"Hides it","reasons":[],"request":"Say so"}';

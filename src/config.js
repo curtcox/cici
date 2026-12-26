@@ -17,7 +17,7 @@ export function generatedFiles(byRepo = {}) {
 }
 
 export function readSettings(file) {
-  if (!existsSync(file)) throw new Error(`No ${file} here`);
+  if (!existsSync(file)) throw new Error(`There is no ${file}`);
   const settings = JSON.parse(readFileSync(file, 'utf8'));
   for (const name of Object.keys(settings)) if (!SECTIONS.includes(name)) throw new Error(`cici.json: unknown section "${name}". It can have ${SECTIONS.join(', ')}`);
   const { repos = [], tests = [], base = 'origin/main', quarantine = [], policies, responses, generated, reviewer = null } = settings;
