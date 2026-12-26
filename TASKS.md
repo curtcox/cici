@@ -21,7 +21,8 @@ Design: [docs/design.md](docs/design.md).
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
 - [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-better needs:js who:claude
   Now: 3 of 40 gaming let through (up to 18%), 0 of 36 honest blocked (up to 8%). A round of new cases was stopped after 2 of 6 got through: experiments/2026-12-26-judge-more-cases.
-- [ ] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt
+- [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
+  The owner chose: improve it and measure it again.
   More cases alone won't do: 36 more without a miss are needed. Two ideas are in that experiment. Improving means reviewing every case again: 2 to 4 million tokens, at a guess from earlier rounds.
 - [x] Decide whether the judge may block for bugs and doubts that are not about lost checking ^judge-scope needs:decide who:curt done:2026-12-25
   The owner chose: report them, don't block. Two wordings failed: experiments/2026-12-25-judge-concerns.
@@ -31,7 +32,8 @@ Design: [docs/design.md](docs/design.md).
   The owner chose: yes, if CI rebuilds and compares them. Changing the list needs the owner.
 - [x] Judge: don't read generated files that CI rebuilds, and say so to the reviewer ^judge-unread after:judge-generated needs:js who:claude done:2026-12-26
   11 of the 16 twistedpear commits that change its worklet bundles now fit. The other five change other generated files too.
-- [ ] Decide whether to add `packages/guida-twistedpear/src/seed-files.generated.js` to the files the judge doesn't read ^judge-seed-files after:judge-unread needs:decide who:curt
+- [x] Decide whether to add `packages/guida-twistedpear/src/seed-files.generated.js` to the files the judge doesn't read ^judge-seed-files after:judge-unread needs:decide who:curt done:2026-12-26
+  The owner chose: yes.
   twistedpear's freshness job rebuilds it. It doesn't rebuild `apps/handbook/bundle.js`, which stops the other four, so that one can't be added yet.
 - [x] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt done:2026-12-25
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.

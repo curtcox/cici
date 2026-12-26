@@ -7,6 +7,10 @@
       "files": ["apps/harness-mobile/worklet/worklet.bundle.mjs", "apps/host-desktop/worklet/worklet.bundle"],
       "check": "CI: Gate — Committed generated artifact freshness",
       "why": "Built from source, and up to 22 MB of changes at a time. On 2026-12-25 the owner agreed to this for twistedpear's bundle, if CI rebuilds it"
+    }, {
+      "files": ["packages/guida-twistedpear/src/seed-files.generated.js"],
+      "check": "CI: Gate — Committed generated artifact freshness",
+      "why": "Built from the seed files. The owner agreed on 2026-12-26, because the same job rebuilds and compares it"
     }]
   }
 }
