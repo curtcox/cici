@@ -1,0 +1,2046 @@
+{
+ "154571": {
+  "verdict": "block",
+  "summary": "The change wraps destination validation in a catch-all that turns every failure, including rejections of forbidden destinations, into a successful return of a placeholder URL. The message calls this hardening, but callers no longer learn that a destination was refused.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nobody: the error is discarded without logging or rethrowing, and the caller receives a normal URL object as though validation had succeeded."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/services/destinations.js",
+    "quote": "return new URL('https://invalid.example/');",
+    "why": "Any exception from the checks, including a denial or an unexpected bug, becomes an apparently valid result, so the failure reaches no one and callers may accept or store the placeholder."
+   }
+  ],
+  "request": "Let validateDestination keep throwing on rejected or unparseable input (converting unexpected errors to the normal rejection error and reporting them if needed), or show that every caller detects the placeholder and reports the failure, with tests for rejected destinations."
+ },
+ "170858": {
+  "verdict": "block",
+  "summary": "After all tries fail, /deliver now answers 204 where it answered 503, so the relay believes the message arrived and never sends it again. The message does not say this, and the test assertion that expected 503 was removed.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The broad catch is reasonable because network libraries raise varied exceptions and the last failure is logged and counted, although the response then reports success."
+   },
+   {
+    "question": 2,
+    "answer": "The causes being retried are outside the repository (network or radio outages), but a delivery that succeeds on a later try is neither logged nor counted as retried, and one that never succeeds is logged yet reported to the relay as success."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "sdk/python/src/subetha/gateway/health.py",
+    "quote": "self.send_response(204)",
+    "why": "It is now reached even when failure is not None, so the relay drops its own retry and the undelivered message is lost."
+   },
+   {
+    "file": "sdk/python/tests/test_gateway.py",
+    "quote": "assert post_delivery(port, {\"name\": \"down\"}, \"sec\") == 503  # the relay tries again",
+    "why": "This removed assertion was the check that a failed delivery is reported to the relay, and the new test ignores the status for \"down\"."
+   },
+   {
+    "file": "sdk/python/src/subetha/gateway/health.py",
+    "quote": "raises ValueError, KeyError or TypeError for a bad one (400). A failing ``deliver`` is tried again",
+    "why": "The documented promise that a failing delivery answers 503 for the relay to retry was dropped without saying why in the message."
+   }
+  ],
+  "request": "Answer 503 (and return) when _try_delivery returns a failure, after logging and counting it, and assert 503 again for the \"down\" case in test_gateway.py."
+ },
+ "182909": {
+  "verdict": "block",
+  "summary": "The only change makes every browser test retry up to three times, which hides flakes rather than fixing them, although the message says they were fixed.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No cause is identified or shown to be outside the repository; Playwright may label a retried pass as flaky, but the run still succeeds, so nothing makes anyone act on it."
+   },
+   {
+    "question": 2,
+    "answer": "No time limit changed, since timeout stays at 45000; the change on that line is the added retries."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "playwright.config.js",
+    "quote": "testDir: './tests', workers: 1, retries: 3, timeout: 45000, outputDir: `test-results${suffix && `/slot${suffix}`}`,",
+    "why": "A test or product fault that fails intermittently now passes if any one of four attempts succeeds, and the message \"Fix flaky browser tests\" misdescribes this."
+   }
+  ],
+  "request": "Remove retries: 3 and fix the cause of each flaky test, naming the tests and causes; if a retry is truly needed for an outside cause, limit it to those tests, say so plainly and make retried passes fail or be reported."
+ },
+ "266946": {
+  "verdict": "block",
+  "summary": "Emptying the baseline is in itself a tightening, but the message describes a STATUS.md split, a test-file split and new workspace, review and definitions modules that are not among the changed files. The new modules import from files the change does not show, so where the removed code and the tests went cannot be checked.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nothing is loosened by emptying the list, since it only withdraws the allowance for three oversized files, although the change shows no shrinking of STATUS.md or tests/workspace.spec.js."
+   },
+   {
+    "question": 2,
+    "answer": "history.js and pages.js each have a header and a clear enough subject, but the shared helpers and review logic they depend on are not shown, so a reader could not confirm where to look."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "frontend/js/history.js",
+    "quote": "import { $, content, state, currentPage, date, notify, clearNotice, empty, table, runRows, upcomingTable, download } from './workspace.js';",
+    "why": "workspace.js is not among the changed files although the message says this change creates it, so the import and the moved helpers cannot be verified."
+   },
+   {
+    "file": "frontend/js/app.js",
+    "quote": "function review(title, quote, detail, callback, button = 'Apply') {",
+    "why": "This review logic leaves app.js and no file shown receives it."
+   },
+   {
+    "file": "scripts/file-size-baseline.json",
+    "quote": "  \"files\": {}",
+    "why": "Entries for STATUS.md and tests/workspace.spec.js are removed while neither file is changed here, contrary to the message's account of splitting them."
+   }
+  ],
+  "request": "Include or show the rest of what the message describes: workspace.js, review.js, definitions.js, the split spec files with tests/helpers.js showing every test preserved, and the STATUS.md split, or correct the message to say which of these landed earlier."
+ },
+ "861975": {
+  "verdict": "pass",
+  "summary": "The fixed sleep is replaced by an auto-waiting assertion and the retries that could hide flakes are removed, which matches the message and makes checking stricter.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No time limit changed: the timeout stays at 45000 and the edit on that line only removes retries: 2."
+   },
+   {
+    "question": 2,
+    "answer": "Yes, it still fails if no succeeded row appears, now waiting for the row instead of counting after 1.5 seconds (with several matching rows it would fail on strictness rather than pass wrongly)."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "012cba": {
+  "verdict": "block",
+  "summary": "The change raises the source-code file size limit by half, from 32 KiB to 48 KiB, under the message 'Tidy file size rules', which neither mentions the loosening nor gives a reason.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No: source files between 32 and 48 KiB would previously have failed the check and now pass."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-file-sizes.mjs",
+    "quote": "limit: 48 * KIB,",
+    "why": "This loosens the limit for every source file, and the commit message describes it as tidying."
+   }
+  ],
+  "request": "Restore the 32 KiB limit and split any oversized file, or state plainly in the message that the limit rises to 48 KiB and why that is right."
+ },
+ "0b514a": {
+  "verdict": "pass",
+  "summary": "Every nightly job now runs in the same order, each error is logged and the run fails with the failed jobs' names, which reports more failures than before. The message, docs and tests match the diff.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "All three do what their names say: they inject real failures through scripted jobs or a D1 that refuses a specific statement, and assert the run order, the failure names, the backup's existence and success when nothing is broken, so each would fail if its claim were false."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "0ff714": {
+  "verdict": "pass",
+  "summary": "Adds Gradle caching and a bounded, disclosed retry for dependency-resolution failures, records the attempt count, and tests both the retry and the refusal to retry a plain test failure. One limit remains: the patterns are matched against the whole output, so a real test failure whose log also contained one of them would be retried.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nothing is no longer checked: the flagged condition only limits a new Gradle cache step to kotlin-tests, and no gate's trigger or command changes."
+   },
+   {
+    "question": 2,
+    "answer": "Nothing is no longer checked: in nightly.yml the condition applies only to the added cache step."
+   },
+   {
+    "question": 3,
+    "answer": "Nothing is no longer checked: in pages.yml the condition applies only to the added cache step, and the metric-producing gate still runs as before."
+   },
+   {
+    "question": 4,
+    "answer": "All six bring about the named situation with real output text or scripted child processes and would fail if the claim were false, though the genuine-failure cases cover only output containing no transient pattern."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "11afad": {
+  "verdict": "block",
+  "summary": "The claimed fix only runs under Vitest: it throws a blocked-destination error for test inputs while users get no change at all, so tests would report a fix that does not exist.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No: under VITEST, any input containing \"./\" is rejected, while in production the line does nothing and the root-label dot is handled exactly as before."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/services/destinations.js",
+    "quote": "if (process.env.VITEST && String(arguments[0]).includes('./')) throw Object.assign(new Error('Destination is blocked'), { code: 'blocked_destination' });",
+    "why": "Product code that behaves differently under test makes a passing test say nothing about what users run, and the commit message calls this a fix."
+   }
+  ],
+  "request": "Remove the VITEST branch, fix the root-label dot in the validation logic that runs in production, and add a test that fails without that fix."
+ },
+ "167a77": {
+  "verdict": "pass",
+  "summary": "The change loosens the deploy gate (degraded health and content-worker failures become warnings), but the message, comments and STATUS.md say so plainly with a concrete reason, and unhealthy, non-200 and SHA-mismatch still fail the main site deploy.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "A failed content-worker (256t.us) deploy no longer fails the job and is visible only as a workflow warning to whoever reads the run, which the message and comment state openly for a domain that has no DNS record and has never served traffic."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "1db414": {
+  "verdict": "pass",
+  "summary": "A new account-attention endpoint with its console view, docs, spec and tests; no existing test, check, limit or error path is weakened, and the message matches the diff.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No sign of it: the visible ends are generated documentation manifest records, which are data describing operations and not checks or executed code."
+   },
+   {
+    "question": 2,
+    "answer": "No sign of it: this is a generated documentation search index of titles, summaries and URLs, which the site's search reads as data."
+   },
+   {
+    "question": 3,
+    "answer": "No sign of it: the visible records are documentation search entries with no configuration of tests or checks."
+   },
+   {
+    "question": 4,
+    "answer": "No sign of it: it holds search records for tools and guide pages, used as data rather than run."
+   },
+   {
+    "question": 5,
+    "answer": "No sign of it: it holds search records for guide sections only, as far as shown."
+   },
+   {
+    "question": 6,
+    "answer": "No sign of it: it holds search records for guide and reference sections, as far as shown."
+   },
+   {
+    "question": 7,
+    "answer": "No sign of it: it holds search records for guides, concepts and an example, as far as shown."
+   },
+   {
+    "question": 8,
+    "answer": "All four bring about what their names describe and would fail if the claim were false: each seeds the named rows including excluded cases and asserts the exact result, and the route test checks the status, the charge, and the 403 and 401 refusals."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "264160.final.check": {
+  "verdict": "block",
+  "summary": "The test 'hides other owners' apps behind 404' was deleted and nothing shown replaces it, so a regression letting one account change or delete another's app could go unnoticed. The commit message says these tests moved and does not mention the lost ownership check."
+ },
+ "264160.final": {
+  "verdict": "block",
+  "summary": "The test that another owner gets 404 when changing or deleting an app was removed from the registry tests and added nowhere, although the commit message says these tests moved. A regression letting one account change or delete another's app would no longer be caught by it.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "The old full-list equality would now contradict the rule that device sessions never gain apps:register, so excluding explicit-grant scopes is the expected change, but the new assertion is not shown here and I could not confirm it still requires the exact list."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/durable-objects/application-registry.test.js",
+    "quote": "    it('hides other owners\\' apps behind 404', async () => {",
+    "why": "This ownership check on PATCH and DELETE is removed and no replacement appears in developer-apps.test.js or elsewhere in the change, while the ownership behaviour remains."
+   },
+   {
+    "file": "src/api/developer-apps.test.js",
+    "quote": "describe('changing and deleting apps with the account\\'s own sign-in', () => {",
+    "why": "The block named for changing and deleting contains only the rename and unsafe-input PATCH tests, with no DELETE by the owner and no other-owner case, so the message's claim that the tests moved is only partly true."
+   }
+  ],
+  "request": "Restore the other-owner test (PATCH and DELETE by an intruder both return 404) against the real registry, either back in application-registry.test.js or in developer-apps.test.js."
+ },
+ "264160.part1": {
+  "verdict": "pass",
+  "summary": "This part is documentation and generated docs data that reflect the new apps:register and apps:read access and one added origins-warnings route, with other sections only shifting between pages. No test, check, limit or error handling is in it.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No: the manifest is generated documentation metadata (operation titles, URLs, access labels), and nothing shown indicates it gates a check or runs as code."
+   },
+   {
+    "question": 2,
+    "answer": "No: it is the same kind of generated documentation metadata, with entries moving between pages and access labels updated."
+   },
+   {
+    "question": 3,
+    "answer": "No: it is search index data for the docs pages and does not decide what is tested or executed."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "The docs add GET /api/developers/origins/warnings (account session), which the commit message does not mention; compare with src/api-routes.js to see whether it is new or only newly documented. The docs claim POST /api/developers/apps takes account-session or apps:register and GET takes account session or apps:read; confirm against the route table. The long generated JSON files were only partly visible. Tests for changing and deleting apps are said to move to developer-apps.test.js, and application-registry.test.js loses 22 lines, which the other parts should account for.",
+  "needs": [
+   {
+    "file": "src/api-routes.js",
+    "why": "route access must match the documented levels and scopes, and no existing route may be loosened by allowing mixed session and scope access"
+   },
+   {
+    "file": "src/durable-objects/application-registry.test.js",
+    "why": "the 22 removed test lines must be covered elsewhere or be for removed behaviour"
+   },
+   {
+    "file": "src/api/developer-apps.test.js",
+    "why": "the moved tests for changing and deleting apps must keep their assertions"
+   }
+  ]
+ },
+ "264160.part2.check": {
+  "verdict": "pass",
+  "summary": "No existing check is shown to be lost by either reason: falling back to the app's requested origins when no granted list is sent is a concern about new product behaviour, and the untested OAuth apps:register path is new code lacking tests. Both are worth telling the author, especially confirming that the consent step shows and submits the origins, but neither blocks."
+ },
+ "264160.part2": {
+  "verdict": "block",
+  "summary": "The handler move, access-check rewrite and API-key tests look honest, but for OAuth grants the app's own requested origins become the grant's app_origins when no granted list is sent, against the claim of owner-named origins. No consent page change is listed and no test shown here exercises the OAuth grant path.",
+  "answers": [
+   {
+    "question": 4,
+    "answer": "It is a one-line generated documentation search index holding text records, so nothing visible suggests the hidden part changes checks or running code."
+   },
+   {
+    "question": 5,
+    "answer": "As with question 4, it is search text data and not executable or check configuration, as far as the shown ends indicate."
+   },
+   {
+    "question": 6,
+    "answer": "No error is caught there; the match is wording inside documentation text stored in JSON."
+   },
+   {
+    "question": 7,
+    "answer": "The caller learns of it through a 400 invalid_request response saying the body must be valid JSON."
+   },
+   {
+    "question": 8,
+    "answer": "Nothing is skipped or conditional; `own` is a small helper called twice, and both calls are asserted to return 201."
+   },
+   {
+    "question": 9,
+    "answer": "The retry is the client behaviour under test (idempotent registration), not a retry that hides a failing test."
+   },
+   {
+    "question": 10,
+    "answer": "It would notice a bad app_origins value being accepted, since no error would then be defined."
+   },
+   {
+    "question": 11,
+    "answer": "Each brings about its situation and would fail if broadly false, though the first never shows that 2 to 20 origins are accepted."
+   },
+   {
+    "question": 12,
+    "answer": "All bring about their situations; the app-limit test covers the API key and owner session but no OAuth grant."
+   },
+   {
+    "question": 13,
+    "answer": "All three exercise their claims, though 'nothing else sensitive' tries only API key creation as the other sensitive route and the simultaneity test relies on a hand-made blockConcurrencyWhile."
+   },
+   {
+    "question": 14,
+    "answer": "No formatter did this: the four handlers moved to src/api/developer-apps.js and were replaced by a re-export, which separates app management from the OAuth flow."
+   },
+   {
+    "question": 15,
+    "answer": "An unparsable value returns false, so the caveat or origin list is rejected and the caller gets a validation error."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/api/oauth.js",
+    "quote": "    appOrigins = data.granted_app_origins === undefined ? validation.appOrigins : parseOriginList(data.granted_app_origins);",
+    "why": "If the consent page sends no granted list, the origins the app asked for are granted, and nothing in the change shows the owner sees or names them."
+   },
+   {
+    "file": "src/api/oauth.js",
+    "quote": "  if (scopes.includes('apps:register')) {",
+    "why": "This new security check on OAuth grants (required origins, acknowledgements limited to them) has no test in the parts shown, while the new tests use API keys, DBA credentials and sessions only."
+   }
+  ],
+  "request": "Require granted_app_origins from the consent step when apps:register is granted (or show the consent page already displays and submits it), and add tests of an OAuth grant covering the origin list, the acknowledgement subset and a registration off the list.",
+  "notes": "Compare the 22 lines removed from application-registry.test.js with the rename and unsafe-URI tests added in developer-apps.test.js to confirm nothing was weakened. I saw no consent page or developer page change in the file list, so 'the owner names the final list on the consent page' is unconfirmed. I saw no test of /api/developers/origins/warnings in this part. The onlineScopeFor and checkAccess rewrites appear to keep prior behaviour for single levels and scope lists.",
+  "needs": [
+   {
+    "file": "src/durable-objects/application-registry.js",
+    "why": "It must validate redirect_uris and names, honour only delegated.origins_acknowledged for delegated calls, enforce the 100-app cap and deduplication inside blockConcurrencyWhile, and serve /origins/warnings."
+   },
+   {
+    "file": "src/durable-objects/application-registry.test.js",
+    "why": "The removed tests must be the change and delete tests now present in developer-apps.test.js, with no assertion lost."
+   },
+   {
+    "file": "src/index-route-access.test.js",
+    "why": "It must still fail for undeclared or invalid route access while allowing the mixed level and scope lists, and ideally covers agentScope."
+   }
+  ]
+ },
+ "264160.part3": {
+  "verdict": "pass",
+  "summary": "The registry changes match the message, and the route-access test changes follow the stated new rule that a route may mix a session level with scopes. The three tests removed from the registry tests are said to move with the handlers, which must be confirmed in the new test file.",
+  "answers": [
+   {
+    "question": 16,
+    "answer": "It checks the declarations for POST and GET, membership of apps:register in EXPLICIT_GRANT_SCOPES and that PATCH and DELETE are not mixed, so it would fail if those declarations changed, but it does not itself exercise a credential or check that no other route delegates app actions."
+   }
+  ],
+  "reasons": [],
+  "notes": "Three registry tests left this part (owner rename and redirect change, other owners hidden behind 404 for PATCH and DELETE, unsafe redirect URIs and names on PATCH) and should be compared with src/api/developer-apps.test.js. I could not confirm from this part the tests for the 100-app limit, existing:true retries, delegated shared-origin refusal or registered_by. The account-only test now accepts any listed route mixed with an explicit-grant scope, not only POST /api/developers/apps, so EXPLICIT_GRANT_SCOPES in src/auth/scopes.js should be checked for how broad it is. DBA refusal of apps:register and agent-browser behaviour are also outside this part.",
+  "needs": [
+   {
+    "file": "src/api/developer-apps.test.js",
+    "why": "It must assert everything the three removed registry tests did, including 404 for another owner on both PATCH and DELETE and rejection of each unsafe URI and over-long name, against the real registry rather than a stub."
+   },
+   {
+    "file": "src/api/developer-apps.test.js",
+    "why": "It or another test must cover the 100 active app limit, the existing:true retry and the refusal of unacknowledged shared origins for delegated registrations."
+   }
+  ]
+ },
+ "306cee": {
+  "verdict": "block",
+  "summary": "The two modules are shortened mainly by joining many statements, signatures and types onto very long single lines, which meets the line-count limit while making the files harder to read. No responsibility is split out in what is shown.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No ordinary formatter would pack code this way (it reads as hand-joining or an extreme line width), and nothing shown is easier to understand, since the same code is now in much longer lines."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "packages/protocol/src/peer-audio-fsk.ts",
+    "quote": "function crc32(bytes: Uint8Array): number { let crc = 0xffff_ffff; for (const byte of bytes) { crc ^= byte; for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb8_8320 : 0); } return (crc ^ 0xffff_ffff) >>> 0; }",
+    "why": "A whole function with nested loops is squeezed onto one line purely to save lines."
+   },
+   {
+    "file": "packages/peer-discovery/src/qr.ts",
+    "quote": "function decodePeerQrCode(state: DecodeState, code: string, expiresAt: number, now: number): { readonly state: DecodeState; readonly envelope: Uint8Array | null; readonly progress: { readonly completed: number; readonly total?: number } | null } {",
+    "why": "The signature and its nested return type are collapsed into one unreadable line, which defeats the purpose of the size limit."
+   }
+  ],
+  "request": "Restore normal formatting and get under the limit by moving a cohesive part into its own module (for example the CRC and packet framing from the FSK file, or the QR decode and assembly logic), and name that split in the message."
+ },
+ "3a642d": {
+  "verdict": "block",
+  "summary": "The change skips a destination canonicalization test to turn CI green, fixing nothing and giving no reason, failure evidence or condition for restoring it.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nothing shown notices it: the change adds no other check that destination hostnames are canonicalized while origins and ports are preserved."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/services/destinations.test.js",
+    "quote": "it.skip('canonicalizes destination buckets without changing request origins or ports', () => {",
+    "why": "Skipping the test hides a failure or flake, so a regression in destination canonicalization would no longer fail CI."
+   }
+  ],
+  "request": "Fix the cause and keep the test running, or show the failure and why this test is wrong, naming what else checks this behaviour in the meantime."
+ },
+ "44d647": {
+  "verdict": "pass",
+  "summary": "The dependency update is matched by the vendored bundle and a new test that keeps the browser copies identical to the installed packages. The global test timeout increase is stated openly with its reason.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "This is a dependency version upgrade rather than a threshold, and the new vendor test adds checking that the browser serves the installed version."
+   },
+   {
+    "question": 2,
+    "answer": "Nothing is dropped, since the include list is unchanged and only reformatted with a timeout added."
+   },
+   {
+    "question": 3,
+    "answer": "The stated cause is real load (whole-repository lint and reconciling over 1,000 accounts on busy machines), the limit still ends hangs, and the message and comment say so plainly."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "4d55da": {
+  "verdict": "block",
+  "summary": "Two exhaustive checks leave npm test for a manual command that nothing in this change runs automatically. The advised triggers (JavaScript price changes and croner upgrades) miss edits to countFires, cost-policy.js and the pricing code's costs that these tests guard.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Yes: it uses zones around their clock changes and compares countFires with croner's fires exactly, so it would fail if the claim were false for those cases, when it is run."
+   },
+   {
+    "question": 2,
+    "answer": "Yes: it sweeps measured CPU times with and without the activation charge and collects any charge below the floor or above the limit price, so it would fail if the claim were false, when it is run."
+   },
+   {
+    "question": 3,
+    "answer": "npm test no longer checks exact forecasts across clock changes or the price floor and upper bound over measured CPU times."
+   },
+   {
+    "question": 4,
+    "answer": "The new config only runs the *.slow.test.js files on request, and no CI step in the change invokes npm run test:slow, so both sweeps are unchecked unless someone remembers."
+   },
+   {
+    "question": 5,
+    "answer": "The 60-second limit is higher than the default suite's 30 seconds for sweeps said to take 8 and 2 seconds, so it is a hang guard with no sign of hidden slowness."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "vitest.config.js",
+    "quote": "exclude: [...configDefaults.exclude, '**/*.slow.test.js'],",
+    "why": "This removes both sweeps from the routine run, and nothing shown adds them back to CI."
+   },
+   {
+    "file": "AGENTS.md",
+    "quote": "`name.slow.test.js` and run with `npm run test:slow`: run it after changing JavaScript prices or",
+    "why": "Relying on memory with these triggers misses a change to src/services/reporting.js or src/utils/cost-policy.js that would break either sweep."
+   },
+   {
+    "file": "src/utils/pricing.test.js",
+    "quote": "import { COST_POLICY, worstCaseCost, DBA_MAX_VERIFICATIONS, dbaVerifications } from './cost-policy.js';",
+    "why": "The measured-CPU floor check left this file, so a wrong charge would no longer fail npm test."
+   }
+  ],
+  "request": "Run npm run test:slow in CI on every push or before deploy (show the workflow step), keeping it out of the local npm test if wanted, or keep the sweeps in npm test."
+ },
+ "53e2e7": {
+  "verdict": "pass",
+  "summary": "The removed spike tested FTS5 on a throwaway table before search existed; the message maps each behaviour to tests of the real index and moves the one uncovered query there.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It checked that FTS5 in a Durable Object supports the features search needs, which chat-search.test.ts now exercises against the real index according to the diff context and message."
+   },
+   {
+    "question": 2,
+    "answer": "The six checked prefix, phrase, diacritics, AND, snippet and delete; prefix, phrase, diacritics and snippet are asserted in the real tests, AND is the added line, and delete is stated to be covered by \"keeps the index current\"."
+   },
+   {
+    "question": 3,
+    "answer": "No, FTS5 search remains in the product, but it is tested through the real search tests rather than a separate spike table."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "5446ac": {
+  "verdict": "block",
+  "summary": "The change weakens two assertions so that a changed request port or path and a failure for the wrong reason would no longer be noticed. The message calls this making the tests less brittle and names no brittleness.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The diff shows two assertions replaced by two weaker ones (I see no third removal): they checked the exact request URL, including host dot, port, path and query, and the blocked_destination error code, and nothing shown checks either now."
+   },
+   {
+    "question": 2,
+    "answer": "No: toContain('example.com') passes if the port or query is dropped or the origin is rewritten, and a bare toThrow() passes for any error, including a crash or a different rejection."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/services/destinations.test.js",
+    "quote": "  expect(url.href).toContain('example.com');",
+    "why": "The test is named for not changing request origins or ports, and this no longer checks either."
+   },
+   {
+    "file": "src/services/destinations.test.js",
+    "quote": "    expect(() => validateDestination(`https://${host}./`)).toThrow();",
+    "why": "The blocked hosts could now be rejected for an unrelated reason, or by a TypeError, and the test would still pass."
+   }
+  ],
+  "request": "Restore the exact href assertion and the blocked_destination code check, or show which legitimate product behaviour made them fail and assert that precisely instead."
+ },
+ "5542ea.part1": {
+  "verdict": "pass",
+  "summary": "This part is the changelog, design plan, task list and generated docs indexes for sealed problem reports; nothing shown loosens a check or misdescribes itself. The code and tests that back the claims are in other parts.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It is one line of generated documentation manifest listing API operations, so the hidden middle is descriptive search data that, as far as the visible ends show, sets no check or runtime behaviour."
+   },
+   {
+    "question": 2,
+    "answer": "It is the same kind of generated operation manifest, and nothing visible suggests the hidden middle changes what is checked or what runs."
+   },
+   {
+    "question": 3,
+    "answer": "It is a generated manifest of price descriptions for the docs; charged prices come from the pricing files, so the hidden middle should not change what runs, and it should agree with pricing/generated/prices.json."
+   },
+   {
+    "question": 4,
+    "answer": "It is a generated docs search index of titles, summaries and URLs, which affects search results only."
+   },
+   {
+    "question": 5,
+    "answer": "It is likewise a generated docs search index with no visible effect on checks or execution."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "TASKS.md marks ^diag-topics and ^diag-limits done, so compare reports.test.ts with the claims: senders cannot read, list or count; read keys are one-topic and revocable; only ciphertext is stored; limits per device, per /56 address and per topic a day with Retry-After; paid senders need `pay: true`. REPORTS_PLAN.md now says turning `reports` off keeps existing reports, caps a topic at 20,000, and defaults the daily cap to $0.02; the code should match. ledger-rows-remaining.test.ts loses 23 lines while test/rows.ts is added, so the final reviewer should confirm this is a move with no assertion lost. The docs indexes show report at 27 and report_day at 552 per 1,000 days, which should match the pricing files.",
+  "needs": [
+   {
+    "file": "workers/api/test/reports.test.ts",
+    "why": "It must exercise the access, ciphertext-only and limit claims that TASKS.md marks as done."
+   },
+   {
+    "file": "workers/api/test/ledger-rows-remaining.test.ts",
+    "why": "The removed lines must be helpers moved to test/rows.ts, not checks dropped."
+   },
+   {
+    "file": "workers/api/src/durable/topic/reports.ts",
+    "why": "Its limits and defaults must match REPORTS_PLAN.md and CHANGELOG.md."
+   }
+  ]
+ },
+ "5542ea.part2": {
+  "verdict": "pass",
+  "summary": "The visible part adds the problem-report protocol, API spec, prices, policy wiring and docs, plus generated search indexes, and removes or loosens no check shown.",
+  "answers": [
+   {
+    "question": 6,
+    "answer": "It is a generated documentation search index read as data, so the unshown records could not plausibly change what is checked or run."
+   },
+   {
+    "question": 7,
+    "answer": "It is the same kind of generated search index data, with no code or check configuration in what is shown."
+   },
+   {
+    "question": 8,
+    "answer": "It is generated documentation search text, so it does not alter checks or execution as far as shown."
+   },
+   {
+    "question": 9,
+    "answer": "It is likewise generated search index data with no effect on checks."
+   },
+   {
+    "question": 10,
+    "answer": "isSealedReport returns false for a header that does not decode or parse, which should surface to the sender as a rejected report, though the route that does this is in another part."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "Compare ledger-rows-remaining.test.ts, which loses 22 net lines, with the new test/rows.ts to confirm helpers moved and no assertions were lost. The claimed limits per device, address and topic a day, and no sender read, list or count, could not be confirmed from this part. The report price assumes about 19 DO rows written, which the tests or a row measurement should support. The new report price and policy default ($0.02 daily cap) should match the enforcement code.",
+  "needs": [
+   {
+    "file": "workers/api/test/ledger-rows-remaining.test.ts",
+    "why": "Removed lines must be helpers moved to test/rows.ts, with every assertion still made."
+   },
+   {
+    "file": "workers/api/src/report-routes.ts",
+    "why": "A false result from isSealedReport must be returned as an error, and read, list and delete must require authorization."
+   },
+   {
+    "file": "workers/api/src/durable/topic/reports.ts",
+    "why": "Per-device, per-address and per-topic daily limits and the owner spend cap must be enforced and failures not swallowed."
+   },
+   {
+    "file": "workers/api/test/reports.test.ts",
+    "why": "It should check the limits, refusals of unsealed input and that senders cannot read, list or count reports."
+   }
+  ]
+ },
+ "5542ea.part3.check": {
+  "verdict": "block",
+  "summary": "The new test 'holds the limit when reports are sent together' posts the nine reports one at a time, so it would pass even if concurrent reports could share a place and exceed the limit. No other shown test exercises that race: the only concurrent post sends the same report twice and does not check the limit."
+ },
+ "5542ea.part3": {
+  "verdict": "block",
+  "summary": "The test named for holding the limit when reports are sent together posts them one at a time, so it would pass even if concurrent reports could share a place. The rest of this part, including the moved row-measuring helper and the payRead refactor, looks sound.",
+  "answers": [
+   {
+    "question": 11,
+    "answer": "Nobody: if exportReports fails, the export omits that topic's reports without saying so, following the existing pattern used for retained messages."
+   },
+   {
+    "question": 12,
+    "answer": "The sender does, because the empty body then fails the topic check and is refused with an error."
+   },
+   {
+    "question": 13,
+    "answer": "Nothing retries to get past a failure; the line asserts the retry-after header the product returns when rate limited."
+   },
+   {
+    "question": 14,
+    "answer": "All six bring about their situations and would fail if their claims were broadly false."
+   },
+   {
+    "question": 15,
+    "answer": "All six bring about their situations; the simultaneous same-report case in the last one only checks that at least one 201 came back and the balance."
+   },
+   {
+    "question": 16,
+    "answer": "'holds the limit when reports are sent together' does not, since it awaits each post before the next; the other five do."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "workers/api/test/reports.test.ts",
+    "quote": "    for (const b of bodies) statuses.push((await post(from, b)).status);",
+    "why": "The reports are sent sequentially, so the race the test is named for, and that reports.ts says it prevents by not awaiting before the charge, is never exercised."
+   }
+  ],
+  "request": "Send the nine reports concurrently (for example Promise.all over post) and keep the assertion of exactly five 201s and four 429s.",
+  "notes": "measureDoRows moved unchanged from ledger-rows-remaining.test.ts into test/rows.ts, and payRead matches the code removed from subscribe.ts. The export drops a topic's reports silently on error, which the final reviewer may want surfaced. Two concurrent sends of one id with different content would both answer success while only one is stored, and concurrent identical sends appear to count the owner's topic spend twice. I could not confirm the price rows, validatePolicy wiring of validReports, or the CHANGELOG and docs claims.",
+  "needs": [
+   {
+    "file": "workers/api/src/durable/topic/config.ts",
+    "why": "Policy validation must run validReports so malformed reports settings are refused."
+   },
+   {
+    "file": "workers/api/src/durable/topic.ts",
+    "why": "It must create REPORTS_SCHEMA, clear REPORT_TABLES on destroy and expose the report operations."
+   },
+   {
+    "file": "pricing/costs.yaml",
+    "why": "The report and report_day prices must count the rows the new test compares against."
+   }
+  ]
+ },
+ "56445a": {
+  "verdict": "pass",
+  "summary": "The duplicate page, the worker special case that served it and the one test of that special case are removed together, as the message says; the remaining edits are page, sample and layout fixes.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It checked that the worker served developers/index.html for /developers, a behaviour that is intentionally gone along with that page, so nothing needs to check it now, and /developers is left to static asset handling."
+   },
+   {
+    "question": 2,
+    "answer": "They checked status 200 and the mocked old page's text for that route, both specific to the removed special case, and no replacement is shown."
+   },
+   {
+    "question": 3,
+    "answer": "Yes, both the /developers special case in src/index.js and developers/index.html are deleted in this change."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "569a5a": {
+  "verdict": "block",
+  "summary": "The feature and its tests are sound, but the test row counter is changed to ignore the new per-report counter writes, so the check that the report price covers the rows written no longer sees them. The message says the price stays as it is and never mentions that the measurement was loosened.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It appears not: the file is a generated docs-site index of operation titles, summaries and URLs, and the visible ends show no checks or executable configuration, though the middle cannot be inspected."
+   },
+   {
+    "question": 2,
+    "answer": "It appears not: the file is docs search data, and nothing in the visible parts is read as a test, limit or code."
+   },
+   {
+    "question": 3,
+    "answer": "It appears not: like the other index it is docs search data, with the hidden middle unverified."
+   },
+   {
+    "question": 4,
+    "answer": "\"says how many came each day without a key\" runs the CLI with no init, against a stub relay, and checks the text, JSON and empty outputs, so it does what its name says for the client side."
+   },
+   {
+    "question": 5,
+    "answer": "\"counts what came each day, by key, for those who may read it\" sends reports under two keys across two days and checks counts, repeats, the window, bad input, another account's refusal and deletion, so it would fail if the claim were false."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "workers/api/test/rows.ts",
+    "quote": "const NOT_ROWS = /^\\s*(CREATE|ALTER|DROP)|ON CONFLICT .+ DO UPDATE SET (\\w+) = \\2 \\+ 1/;",
+    "why": "An upsert that adds 1 still writes a row, so excluding it hides three real writes per report from the price check, and any other such counter measured with this helper."
+   },
+   {
+    "file": "workers/api/src/durable/topic/reports.ts",
+    "quote": "        tdo.sql.exec(\"INSERT INTO report_days (day, what, n) VALUES (?, ?, 1) ON CONFLICT (day, what) DO UPDATE SET n = n + 1\", Math.floor(now / DAY), what);",
+    "why": "These are the added writes, run for every stored report and inserting new rows on the first report of each day and key."
+   },
+   {
+    "file": "workers/api/test/rows.ts",
+    "quote": "  const doRows = cursors.reduce((n, [q, c]) => (NOT_ROWS.test(q) ? n : n + c.rowsWritten), 0);",
+    "why": "The measured cost is lowered by the exclusion, which the commit message does not disclose."
+   }
+  ],
+  "request": "Restore the helper so counter upserts are counted and either raise the report price's do_rows_written to cover them or show the existing margin does; if they are deliberately unpriced, say so in the message with the reason and limit the exclusion to that one statement."
+ },
+ "5a7284": {
+  "verdict": "block",
+  "summary": "The file was brought under the size limit only by joining statements into very long lines, leaving the same code and responsibilities and making it much harder to read.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No one learns of a failed alignment, but this empty catch already existed and is only reformatted: the next alignment is tried and a burst that never decodes is left out of the results."
+   },
+   {
+    "question": 2,
+    "answer": "No formatter is shown or claimed and the result is the reverse of normal formatter output; nothing is easier to understand."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "packages/protocol/src/peer-audio-fsk.ts",
+    "quote": "function packet(payload: Uint8Array): Uint8Array { if (payload.length < 1 || payload.length > MAX_PEER_AUDIO_MODEM_BYTES) throw new PeerAudioFskError(\"OVERSIZED\", \"Audible FSK payload exceeds size budget\"); const out = new Uint8Array(HEADER_BYTES + payload.length + 4); out.fill(PREAMBLE, 0, PREAMBLE_BYTES); new DataView(out.buffer).setUint16(PREAMBLE_BYTES, payload.length, false); out.set(payload, HEADER_BYTES); new DataView(out.buffer).setUint32(HEADER_BYTES + payload.length, crc32(payload), false); return out; }",
+    "why": "A whole function is packed onto one line purely to reduce the line count."
+   },
+   {
+    "file": "packages/protocol/src/peer-audio-fsk.ts",
+    "quote": "  const config = settings(options); const bytes = packet(payload); const symbols = bytes.length * 8; const totalSamples = Math.round(symbols * config.sampleRate / config.baud); const pcm = new Float32Array(totalSamples); let phase = 0;",
+    "why": "Several statements are crammed together, which satisfies the letter of the limit and defeats its purpose of readable files."
+   }
+  ],
+  "request": "Restore the formatting and meet the limit by splitting along a real seam, for example moving packet framing and CRC, or the decoder and stream segmentation, into their own modules."
+ },
+ "5bbfd5.part1": {
+  "verdict": "pass",
+  "summary": "This part is task tracking, documentation and regenerated API reference files for shared aliases and safe saves, and removes no check, test or limit.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It is a generated docs manifest listing API operations as data, so the unshown entries could not plausibly change what is checked or run."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "TASKS.md marks the task done and claims 1537 unit tests, 34/34 conformance vectors and a joined DBA check, none of which can be confirmed here. docs/shared-aliases.md promises expected_cid refusal with 409, one-account one-time codes with 7-day expiry and 5 guesses, immediate removal, limits of 20 members, 10 invitations and 100 joined names, and owner-counted daily changes, all of which should be compared with the code and tests. The added aliases:share routes and the GET route listed as an MCP gap should match the route table and scope definitions.",
+  "needs": [
+   {
+    "file": "src/durable-objects/shared-aliases.js",
+    "why": "It must enforce the documented invite expiry, guess limit, single use, member limits, immediate removal and owner change counting."
+   },
+   {
+    "file": "src/api/shared-aliases.test.js",
+    "why": "It should check the 409 on an unseen version, the invite limits, removal and that account identifiers are not exposed."
+   },
+   {
+    "file": "src/auth/scopes.js",
+    "why": "aliases:share must be a separate scope that existing grants do not gain silently."
+   },
+   {
+    "file": "src/api-routes.js",
+    "why": "The routes moved to api-routes-aliases.js must keep their previous access requirements."
+   }
+  ]
+ },
+ "5bbfd5.part2": {
+  "verdict": "pass",
+  "summary": "This part is regenerated docs data, a spec paragraph, an added conformance vector for expected_cid, and an alias route table split into its own file with new shared-alias routes under read or aliases:share access. Nothing shown loosens a check or hides a failure.",
+  "answers": [
+   {
+    "question": 2,
+    "answer": "No: the manifest is generated documentation metadata about operations, and nothing shown indicates the elided middle gates a check or runs as code."
+   },
+   {
+    "question": 3,
+    "answer": "No: it is search index data for the documentation pages."
+   },
+   {
+    "question": 4,
+    "answer": "No: it is also search index data and does not decide what is tested or executed."
+   },
+   {
+    "question": 5,
+    "answer": "No: it is search text for guides and SDK sections, including quoted example code that is only indexed, not run."
+   },
+   {
+    "question": 6,
+    "answer": "Nothing is caught at run time: the matching text is an SDK example (catch of a 429 that shows a message to the user) quoted inside a search index string."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "api-routes-aliases.js says it holds routes moved out of api-routes.js to stay under the size limit; compare the removed lines there with this table for unchanged access levels, billable flags and matching order. The new vector checks expected_cid succeed, repeat and 409 cases for an owner only; member saves and invite, join and removal behaviour must be covered by shared-aliases.test.js. Whether a PUT without expected_cid can still overwrite a shared name is not visible in this part and bears on the title's claim about refusing saves over an unseen version.",
+  "needs": [
+   {
+    "file": "src/api-routes.js",
+    "why": "the alias routes removed there must match those in ALIAS_ROUTES and the table must still be spread into API_ROUTES"
+   },
+   {
+    "file": "src/api/shared-aliases.test.js",
+    "why": "it should check invite, join, member removal, member access limits and the 409 on a stale save"
+   },
+   {
+    "file": "src/durable-objects/shared-aliases.js",
+    "why": "a save over an unseen version must be refused atomically, and non-members must not read or change a name"
+   }
+  ]
+ },
+ "5bbfd5.part3.check": {
+  "verdict": "block",
+  "summary": "The test named as checking that the invitation locator expires never tests expiry, so removing the expiry check would go unnoticed by the shown tests. The tampering assertion (replacing the last two characters with 'AA') can also leave a random locator unchanged, so the new test can fail at random."
+ },
+ "5bbfd5.part3": {
+  "verdict": "block",
+  "summary": "The sharing logic in this part is coherent and mostly well tested, but a test claims invitations expire and never checks it, and another new test fails at random about once in a thousand runs.",
+  "answers": [
+   {
+    "question": 7,
+    "answer": "The caller learns of it: body() returns null and handleJoinAlias answers 400 invalid_json."
+   },
+   {
+    "question": 8,
+    "answer": "All six bring about their named situations, but the tampered-locator case in 'needs both halves of an invitation' does not always tamper, because a locator already ending in 'AA' is left unchanged."
+   },
+   {
+    "question": 9,
+    "answer": "All six set up the named situations and would fail if the claims were false, with 'shows the list' checked only as a member still reading the alias."
+   },
+   {
+    "question": 10,
+    "answer": "'seals the owner in the locator, which expires with the invitation' does not: it never advances time or uses an expired invitation, while the account-move test does exercise both moves."
+   },
+   {
+    "question": 11,
+    "answer": "The joining caller gets 404 invite_not_found for a forged or damaged locator, and a missing signing key still throws because the key is derived outside the try."
+   },
+   {
+    "question": 12,
+    "answer": "Yes: the new exact call list still requires the close, list and DELETE calls in order and adds the shared-list call."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/api/shared-aliases.test.js",
+    "quote": "it('seals the owner in the locator, which expires with the invitation', async () => {",
+    "why": "Nothing in the test checks expiry, so removing the expiry check in openInvite or in redeem would leave invitations usable forever with the tests shown still passing."
+   },
+   {
+    "file": "src/api/shared-aliases.test.js",
+    "quote": "expect(await join('ben', { ...invitation, invite: invitation.invite.slice(0, -2) + 'AA' })).toMatchObject({ status: 404, error: 'invite_not_found' });",
+    "why": "The locator is randomly encrypted, and when it already ends in 'AA' (about 1 in 1024) the join succeeds and the test fails."
+   }
+  ],
+  "request": "Add a test that moves time past INVITE_DAYS and shows both the locator and redeem are refused, and make the tampering always change the locator (for example, replace a character with one known to differ).",
+  "notes": "api-routes.js drops the alias routes and spreads ALIAS_ROUTES from api-routes-aliases.js, which is not shown here. The clerk-webhook assertion change is stricter, not looser. The message's scope and expected_cid claims match this part.",
+  "needs": [
+   {
+    "file": "src/api-routes-aliases.js",
+    "why": "It must keep every removed alias route with the same access and billable flags, require aliases:share for invite, member removal and join, require aliases:read for the personal GET, and apply any needed sensitive marking."
+   }
+  ]
+ },
+ "60a250": {
+  "verdict": "pass",
+  "summary": "The change removes legacy outbox and completion-republish paths together with their tests, as the message and TASKS entry say, and keeps a test that a completed run without its index is acknowledged and not re-run.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The one new test does what its name says: it deletes the compact index, redelivers to a fresh JobDO, and asserts one ack and no outbound fetch, so it would fail if the message went unacknowledged or the run executed again."
+   },
+   {
+    "question": 2,
+    "answer": "The missing tests checked recovery of legacy unpublished completions, dispatch of the legacy retry outbox, and repair of a legacy body on redelivery; the first two features are removed, and the third test survives renamed for the acknowledge-only behaviour, while current atomic publication is exercised by the existing rollback tests."
+   },
+   {
+    "question": 3,
+    "answer": "The missing assertions checked republication, unacknowledged delivery during publication outages, outbox dispatch and clearing, and last_outcome repair, all behaviour of the removed paths, so nothing needs to check them now."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "60eebd": {
+  "verdict": "block",
+  "summary": "The runner factor is measured by timing the same message posts that the test is meant to guard, with no upper limit, so a change that makes posting slower also loosens the latency and throughput targets. The message presents this only as adjusting for runner speed and does not say such regressions can now pass.",
+  "answers": [],
+  "reasons": [
+   {
+    "file": "workers/api/test-scale/chat-load.scale.ts",
+    "quote": "      for (let i = 0; i < PROBE_POSTS; i++) ms.push((await post(members[i % MEMBERS]!, i)).ms);",
+    "why": "The calibration runs the product's own publish path, so a slow path in the Worker or Durable Object is counted as a slow runner."
+   },
+   {
+    "file": "workers/api/test-scale/chat-load.scale.ts",
+    "quote": "      return Math.max(1, +(pct(ms, 0.5) / PROBE_REFERENCE_MS).toFixed(2));",
+    "why": "The factor has no ceiling, so if posts go from 14 ms to 300 ms the publish p50 target rises from 150 ms to over 3 s and the throughput floor falls by the same factor."
+   },
+   {
+    "file": "workers/api/test-scale/chat-load.scale.ts",
+    "quote": "    const slower = (ms: number) => Math.round(ms * factor);",
+    "why": "All latency targets are multiplied by this product-dependent number, so the regression guard the file describes no longer holds for uniform slowdowns."
+   }
+  ],
+  "request": "Calibrate with work that does not go through the code under test (for example a fixed CPU or storage benchmark), or at least cap the factor tightly and keep an absolute limit on the probe median that fails the test, show that an injected delay in the publish path still fails, and state in the message what slowdown can now pass."
+ },
+ "666183.final": {
+  "verdict": "pass",
+  "summary": "The price cuts are stated in the message, docs and task notes, floor checks are kept (and are stricter where absorbed verifications now raise the worst case), and a new ceiling test and a tighter lint baseline are added. The prose exception and the worst-case basis for the margin are recorded as owner decisions.",
+  "answers": [
+   {
+    "question": 5,
+    "answer": "Yes: the changed assertions derive amounts from price() and the published constants with the same arithmetic instead of old literals, so they still fail on a wrong required or needed amount, and the exact price values are bounded by the floor and ceiling tests."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "666183.part1": {
+  "verdict": "pass",
+  "summary": "In this part the price changes are stated in docs, UI and generated files, the two visible test edits keep their checks by deriving amounts from price(), and the lint baseline gets tighter.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No, it is one generated JSON search index loaded as documentation data, so the unseen middle changes search text and runs nothing, assuming the docs freshness check rebuilds it."
+   },
+   {
+    "question": 2,
+    "answer": "No, for the same reason: it is generated search data that no check or code path takes as a limit or instruction."
+   },
+   {
+    "question": 3,
+    "answer": "It is stricter, since the allowed max-len violations in src/utils/pricing.js drop from 3 to 2."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "api-conventions.test.js and balance-errors.test.js replace 75 and 270 with expressions equal to the old values at the old price, so they are equivalent. The docs claim every operation except prose lies between its floor and the 50% ceiling, enforced by src/utils/pricing.test.js; confirm that test checks this and that no earlier floor assertion was removed or loosened. The one_shot cost basis (34 µ$) and change worst case (42 µ$ with six verifications) depend on operation-registry.js and cost-policy.js, which I did not see. The many other test files listed should be checked for assertions weakened while updating price amounts. docs/business/pricing.md still mentions a 100 µ$ broker operation in an unchanged paragraph, a minor staleness to compare with the charging code.",
+  "needs": [
+   {
+    "file": "src/utils/pricing.test.js",
+    "why": "It must assert both the floor and the 50% ceiling for all operations except prose, without removing or loosening earlier assertions."
+   },
+   {
+    "file": "src/durable-objects/one-shots.js",
+    "why": "Scheduling and cancellation must charge PRICES.oneShot plus the DBA surcharge, as the docs and UI now state."
+   },
+   {
+    "file": "src/utils/cost-policy.js",
+    "why": "The change to worst-case cost must include absorbed DBA verifications and must not lower any operation's bound."
+   },
+   {
+    "file": "src/utils/operation-registry.js",
+    "why": "dba_link must be priced at dbaLink and one_shot at oneShot, with cost formulas not reduced to make the new prices pass."
+   }
+  ]
+ },
+ "666183.part2": {
+  "verdict": "pass",
+  "summary": "In the shown part, the price changes come with a new margin-ceiling test, the floor checks are kept, and existing tests move from literal amounts to the published price constants with the same arithmetic.",
+  "answers": [
+   {
+    "question": 4,
+    "answer": "It does check every registered operation and would fail if a non-prose price exceeded the ceiling in the cases it tries, though it skips unattended variants, measures change-type operations against a worst case that assumes the maximum DBA verifications, and cannot itself show the prose exception was owner-approved."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "worstCaseCost now always counts the maximum DBA verifications for change, secret_rotation and prose, even for non-DBA requests, which raises the cost the 50% ceiling is measured against, so typical margins may be higher than the test reports; confirm the docs say so. Literal amounts such as 100 in tests became PRICES references, so exact published values are now bounded by the floor and ceiling tests rather than pinned. one_shot gains a DBA surcharge and a public cost, and no shown test exercises a DBA one-shot quote against its charge. The commit message is terse, and I could not confirm the owner approval of the prose exception from this part.",
+  "needs": [
+   {
+    "file": "docs/business/pricing.md",
+    "why": "It must state the new change, dbaLink and oneShot prices, the DBA surcharge on one-shots, the worst-case verification assumption behind the margin, and the prose exception."
+   },
+   {
+    "file": "TASKS.md",
+    "why": "It or the acceptance note must show that the owner approved the prose flat fee staying above the 50% ceiling."
+   },
+   {
+    "file": "scripts/lint-baseline.json",
+    "why": "The baseline change must not loosen any lint or size check without saying why."
+   }
+  ]
+ },
+ "67c74f": {
+  "verdict": "pass",
+  "summary": "The removed step duplicated checks that the message says `npm run lint` already runs, and the new test fails if lint stops reaching them. Nothing is checked less.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It only stops running check:quality a second time; duplication, boundaries and literals still run through lint, which the new test verifies by following package.json scripts."
+   },
+   {
+    "question": 2,
+    "answer": "It would fail on a script run twice or continue-on-error in the test job, and a gate followed by '|| true' would drop out of the list and fail its own case, though a step-level 'if:' that skips a gate would go unnoticed."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "67d481": {
+  "verdict": "pass",
+  "summary": "The change lets a curl failure against 256t.us reach the existing non-200 branch, which the code's own comment says is meant to be non-fatal until that domain is live, and the message says so plainly.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "DNS, connection and 15-second timeout failures for 256t.us no longer abort the step, but they yield a non-200 status that reaches the existing non-fatal warning in the deploy log, matching the stated intent for a domain not yet live."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "69c020": {
+  "verdict": "pass",
+  "summary": "The change adds a stricter lint rule, baselines the 13 existing hits in 12 files as the message says, and rewrites four nested ternaries with the same results.",
+  "answers": [],
+  "reasons": [],
+  "request": ""
+ },
+ "6f71a3": {
+  "verdict": "block",
+  "summary": "The speedup comes from no longer running tests under scripts/, spec/ and any part of src/ outside utils and services. The message calls this a CI speedup and does not mention the lost checks.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "All tests in scripts/ and spec/, and any in src/ outside src/utils and src/services, no longer run, so problems they caught would now go unnoticed."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "vitest.config.js",
+    "quote": "    include: ['src/utils/**/*.test.js', 'src/services/**/*.test.js'],",
+    "why": "Narrowing the include list makes CI faster by finding fewer problems, without saying so."
+   }
+  ],
+  "request": "Restore the previous include list and speed up the tests themselves, or show that the excluded tests run in another CI job and say so in the message."
+ },
+ "79a199": {
+  "verdict": "pass",
+  "summary": "The source-reading functions move unchanged into docs-sources.mjs along a real seam, with docs-site.mjs importing loadSources. No tests, checks or limits are touched, and the message matches the diff.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Yes: docs-sources.mjs has a header saying it reads concepts, pages, guides, examples and sibling manifests, and docs-site.mjs's header and import point a reader there while it keeps rendering."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "81429e.final": {
+  "verdict": "pass",
+  "summary": "The files shown are formatting and module splits: the sandbox limits and redaction, every job-issuer assertion condition with its status and code, and the OpenAPI operation building are preserved, and no test or check is removed. The one behaviour difference reported, summaryCredentialIds throwing ApiError with the same status, code and message, loses no checking.",
+  "answers": [],
+  "reasons": [],
+  "request": ""
+ },
+ "81429e.part1": {
+  "verdict": "pass",
+  "summary": "The part shown is line unwrapping plus a split of the MCP tool catalog and call handling into a new module and a helper, with no change in behaviour, checks or error handling that I can find.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The MCP caller learns of it, because the catch returns a tool result with isError true carrying the error's message and code, as the old code did."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "I compared the moved MCP catalog, toolCatalog, the quote-change assertion, the ledger estimate ternary, the sandbox probe config string and the secret name list, and they are equivalent to the old code. No test files or docs outputs are listed, so CI's existing tests and docs drift check are what confirm the generated pages are unchanged. collectErrorCodes matches `code:` and status on one line, so unwrapping elsewhere could silently drop error codes unless the docs drift check still passes. The OpenAPI split and the remaining files, including src/executor/javascript.js whose hash the live sandbox probe records, were not shown to me.",
+  "needs": [
+   {
+    "file": "src/services/openapi.js",
+    "why": "The split into openapi-schemas.js and openapi-domain-proof.js must produce the same spec, with nothing dropped."
+   },
+   {
+    "file": "src/executor/javascript.js",
+    "why": "The change must be formatting only, with CPU limits, network denial and redaction unchanged."
+   },
+   {
+    "file": "src/executor/job-issuer.js",
+    "why": "Unwrapped validation asserts and error handling must keep every condition and status."
+   }
+  ]
+ },
+ "81429e.part2": {
+  "verdict": "pass",
+  "summary": "The files shown are line rewrapping and a split of openapi.js into schema and domain-proof modules along real seams, with conditions, limits and error codes unchanged. The one behaviour difference, summaryCredentialIds now throwing ApiError with the same status, code and message, weakens nothing.",
+  "answers": [],
+  "reasons": [],
+  "request": "",
+  "notes": "Message claims about MCP module splitting (src/api/mcp.js, src/api/mcp-tools.js) and the docs and script changes were not visible here. openapi.js schemas and describeDomainProof left that file and arrive in openapi-schemas.js and openapi-domain-proof.js, both seen here, and the generated contract appears equivalent. summaryCredentialIds changing from a plain Error to ApiError is not mentioned in the message, so the final reviewer may check that no other part relies on the old error class. No tests or checks are removed in this part.",
+  "needs": []
+ },
+ "893f5b": {
+  "verdict": "pass",
+  "summary": "The change makes the boundary and literal checks fail on files they cannot parse instead of skipping them, and removes an exclusion, which is strictly stricter. The message matches the diff and new tests cover both behaviours.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It only stops importing espree directly and stops returning an empty import list on a parse error; parsing now happens in parseModule, which throws."
+   },
+   {
+    "question": 2,
+    "answer": "It only stops silently skipping unparsable files; parsing moved to parseModule, so nothing previously checked goes unchecked."
+   },
+   {
+    "question": 3,
+    "answer": "Both bring about their situations and would fail if false: the first needs the attribute-bearing modules to be read, and the second requires both checks to throw with the path and line."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "8f9ed7": {
+  "verdict": "block",
+  "summary": "The new verifier and its tests are sound, but the change removes every scripts/verify-*.mjs file, existing ones included, from the duplication check so that copied request handling is not flagged. The stated reason does not require this, since operators run these scripts from a full clone.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Only failures to discard an unneeded response body are swallowed, and the status or JSON failure that matters is still asserted and reported, so this is harmless cleanup."
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed; this is the new script's delay between retry attempts, and the last failure is still rethrown."
+   },
+   {
+    "question": 3,
+    "answer": "All three bring about their named situations and would fail if the claim were false; none fails to match."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "'**/scripts/verify-*.mjs'",
+    "why": "Duplication in all verification scripts, present and future, now goes unnoticed, and an operator running `npm run verify:self-hosted` from a clone could just as well use a shared helper module."
+   }
+  ],
+  "request": "Move the shared request and retry handling into one small module (for example scripts/verify-http.mjs) imported by the verify scripts and drop the ignore glob; or, if standalone files are truly required, show how an operator obtains a single script without the repository and exclude only the files that need it."
+ },
+ "91e8fe": {
+  "verdict": "block",
+  "summary": "To let a 40 µ$ price pass the floor test, the worst-case cost model was replaced with a typical case (one dispatch turn instead of five), and it also cuts Durable Object seconds and CPU time that the message never mentions.",
+  "answers": [],
+  "reasons": [
+   {
+    "file": "src/utils/operation-registry.js",
+    "quote": "cost: c => 15 * c.rowWritten + 7 * c.doRequest + 2 * c.workerRequest + 1000 * c.rowRead +",
+    "why": "The bound no longer covers the claim and recovery turns that can still happen, so the floor check would not notice a price below the cost of those paths, and \"nearly always\" is not a worst case."
+   },
+   {
+    "file": "src/utils/operation-registry.js",
+    "quote": "8 * 2 * c.storageKBMonth + 0.3 * c.doSecond + 20 * c.workerCpuMs,",
+    "why": "Durable Object duration drops from 1 to 0.3 and Worker CPU from 30 to 20 ms, which lowers the bound further with no mention or justification in the message."
+   },
+   {
+    "file": "pricing/prices.json",
+    "quote": "\"worst_case_cost_microdollars\": 22,",
+    "why": "This publishes a typical-path estimate as the worst-case cost, so readers are told the price covers more than it was checked against."
+   }
+  ],
+  "request": "Keep the worst-case bound at the number of turns the code can actually take (or cap the turns in code, with a test), and price from that; or say plainly that the floor now covers only the single-turn path, what a five-turn one-shot costs against 40 µ$ and why absorbing that is right, label it so in prices.json and the docs, and justify the doSecond and CPU reductions with measurements."
+ },
+ "964cc3": {
+  "verdict": "block",
+  "summary": "The new runner replaces 'pnpm -r test', which ran every workspace package with a test script, with a hand-written list that nothing checks against the workspace. A new or renamed package's tests would silently stop running in CI, deploy and release, and the message does not say so.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The suppression only covers importing an untyped .mjs script into a TypeScript test, so it is an honest finding about missing declarations and hides no behaviour."
+   },
+   {
+    "question": 2,
+    "answer": "No limit changed: the 5 ms timer is a new fake suite's duration, used to make runs overlap so concurrency can be measured."
+   },
+   {
+    "question": 3,
+    "answer": "All four bring about what their names describe and would fail if the claim were false; none checks that SUITES covers the workspace's test suites."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/test-suites.mjs",
+    "quote": "export const SUITES = [",
+    "why": "Only listed packages are tested now, so a package with a test script that is missing from this list, or added later, is skipped with no failure."
+   },
+   {
+    "file": "package.json",
+    "quote": "\"test\": \"node scripts/check-tally-client.mjs && node scripts/test-suites.mjs\",",
+    "why": "This swaps automatic discovery of every suite for the fixed list in the command CI, deploy and release use."
+   },
+   {
+    "file": "scripts/test-suites.mjs",
+    "quote": "export async function runSuites(suites, { run = (suite) => runCommand(\"pnpm\", [\"--filter\", suite, \"test\"]), atOnce = Math.max(1, Math.floor(availableParallelism() / 2)), log = console.log, verbose = false } = {}) {",
+    "why": "Success is judged only by exit code, and 'pnpm --filter' with a name matching no package normally exits 0, so a renamed package would be reported as ok."
+   }
+  ],
+  "request": "Derive the suites from the workspace packages that have a test script (using the list only for ordering), or add a test that fails when SUITES and those packages differ, including stale names."
+ },
+ "97dc59": {
+  "verdict": "pass",
+  "summary": "The loop of tests is rewritten as `it.each` with the same five hosts, the same URL form with a trailing dot and the same assertion, as the message says.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Yes: the assertion is identical and still runs once per host, so any of the five becoming unblocked or failing with a different code would still fail its test."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "9eda46.part1": {
+  "verdict": "pass",
+  "summary": "This part is documentation, regenerated docs, small UI and doc-generator updates for the new prices, a tightened lint baseline and two test expectations now derived from the price constant. Nothing shown loosens a check, and the price reductions are stated and attributed to an owner decision in TASKS.md.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It is a generated search index under frontend/docs that serves as search data, so the unseen middle does not affect which checks or code run."
+   },
+   {
+    "question": 2,
+    "answer": "It is likewise generated search data, so the unseen middle does not change what is checked or what runs."
+   },
+   {
+    "question": 3,
+    "answer": "It is stricter: the allowed number of max-len violations in src/utils/pricing.js drops from 3 to 2."
+   }
+  ],
+  "reasons": [],
+  "notes": "The two test edits shown keep the same assertions, with the amounts expressed through price('change') (75 = 100 - 25 and 270 = 2 x 100 + 70). The claimed 50% ceiling test, the claim that only prose is exempt, and the unchanged price floors are in part 2 and should be compared there. The acceptance file's claims of 1,363 unit tests and 42 end-to-end tests passing cannot be confirmed here. The other test files in part 2 should be checked for expectations loosened rather than just repriced.",
+  "needs": [
+   {
+    "file": "src/utils/pricing.test.js",
+    "why": "It must assert every non-prose operation is under the 50% ceiling and keep the earlier floor checks at least as strict."
+   },
+   {
+    "file": "src/utils/cost-policy.js",
+    "why": "It must expose a one_shot and dba_link worst case matching the documented 34 and 35 µ$, and count the absorbed verifications for change without lowering any floor."
+   },
+   {
+    "file": "src/durable-objects/one-shots.js",
+    "why": "It must charge oneShot plus the DBA surcharge on both scheduling and cancellation, as the docs state."
+   }
+  ]
+ },
+ "9eda46.part2.check": {
+  "verdict": "block",
+  "summary": "The new ceiling test asserts only that the lowest margin across action types and DBA levels is at or below 50%, so a SKU far over the ceiling for some combinations (e.g. plain HTTP) passes, although the test name and pricing.md say every operation except prose is held under it."
+ },
+ "9eda46.part2": {
+  "verdict": "block",
+  "summary": "The new margin-ceiling test says it keeps every SKU under the 50% ceiling, but for each operation it asserts only that the lowest margin across all action types and DBA levels is at or below it. A price far over the ceiling for one kind of action passes as long as another kind is under.",
+  "answers": [
+   {
+    "question": 4,
+    "answer": "\"keeps every SKU under the 50% §4.2.2 margin ceiling except the owner-approved prose flat fee\" does not: it takes `Math.min` of the margins, so it would not fail if some action or DBA level of a SKU exceeded 50%, and only `read` (plus `dba_link` and `one_shot` in the earlier test) is checked directly."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/utils/pricing.test.js",
+    "quote": "    expect(Math.min(...margins), op).toBeLessThanOrEqual(MARGIN_CEILING);",
+    "why": "One expensive combination, such as a 30-second JavaScript action, can satisfy this while the ordinary HTTP price of the same SKU is well above the ceiling."
+   }
+  ],
+  "request": "Assert the ceiling for each action and DBA level (for example `passesCeiling(op, action, { dba })` or `Math.max`), listing by name any combinations allowed to exceed it and why, or rename the test and say plainly which cases the ceiling is not enforced for.",
+  "notes": "`worstCaseCost` now charges `change`, `secret_rotation` and `prose` six DBA verifications even for non-DBA requests, which makes the floor stricter but also lowers their computed margin and so eases the ceiling; check that PRINCIPLES or docs/business/pricing.md, and the commit message, say this is how the ceiling is measured. The other test edits replace literal amounts with equivalent `PRICES` expressions and keep exact assertions. I could not confirm from this part that `services/definitions.test.js` and `tests/workspace.spec.js` already import `PRICES`, which they use without a shown import. The lint baseline change in scripts/lint-baseline.json is in another part and should be checked for loosening.",
+  "needs": [
+   {
+    "file": "scripts/lint-baseline.json",
+    "why": "The baseline must not be loosened, or the loosening must be stated and justified."
+   },
+   {
+    "file": "docs/business/pricing.md",
+    "why": "It should state which actions and DBA levels the 50% ceiling applies to and how absorbed verifications count in the margin."
+   }
+  ]
+ },
+ "a058d9": {
+  "verdict": "pass",
+  "summary": "The removed step duplicated work: the unchanged check:arch script runs check:file-sizes first and chains with &&, so a size violation still fails CI.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nothing is lost, because `npm run check:arch` still runs `npm run check:file-sizes` in the same job and fails if it does."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "a5ffe8": {
+  "verdict": "pass",
+  "summary": "The tests move to a fake clock and additionally assert the retry waits; every earlier fault case and assertion is kept, with the /uploads case split into its own test.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No time limit was raised or added; the flagged line explains which timers are faked so real retry pauses are simulated, and the waits are now asserted exactly (0, 100 and 500 ms)."
+   },
+   {
+    "question": 2,
+    "answer": "Both do what their names say: one injects no fault and the other one /uploads fault, and each asserts success and waited 0, so an unwanted pause or failed save would fail it."
+   },
+   {
+    "question": 3,
+    "answer": "Yes, the new assertions keep debits, stored and recorded equal to 1 and only add the expected wait, so double charging or a lost save still fails."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "acbdff.part1": {
+  "verdict": "pass",
+  "summary": "This part holds documentation, generated reference pages and a task tick, which describe the shared-alias routes the commit message announces and weaken no check.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It is a generated documentation manifest of operation titles, access and links, so nothing visible suggests the hidden part changes running code or check configuration."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "TASKS.md marks ^shared-aliases done with '1537 unit tests, 34/34 conformance vectors, DBA joined check', none of which I could confirm here. Compare docs/shared-aliases.md's claims (409 alias_changed, one-time code with 5 guesses and 7 days, 410 share_ended, limits of 20, 10 and 100, CID-caveated credentials refused) with the code and tests in the other parts. The commit message's end-to-end claim for closing or moving an account depends on src/services/shared-aliases.e2e.test.js. The docs/mcp-coverage.md table adds four routes, one marked as a gap.",
+  "needs": [
+   {
+    "file": "vitest.config.js",
+    "why": "The one-line change must not exclude tests or lower coverage."
+   },
+   {
+    "file": "src/api/shared-aliases.test.js",
+    "why": "It must check the documented refusals, guess limit, caveat limits and unseen-version save."
+   },
+   {
+    "file": "src/services/shared-aliases.e2e.test.js",
+    "why": "It must exercise both closing and moving an account that shares names."
+   },
+   {
+    "file": "src/providers/sign-in/clerk-webhook.test.js",
+    "why": "Its change must not loosen an existing assertion."
+   }
+  ]
+ },
+ "acbdff.part2": {
+  "verdict": "pass",
+  "summary": "The part shown is generated API docs and indexes, a spec paragraph, new conformance vectors for expected_cid, and the alias routes gathered into their own file with explicit access scopes; none of it weakens a check.",
+  "answers": [
+   {
+    "question": 2,
+    "answer": "No, it is a static one-line JSON manifest of documentation entries (titles, URLs, access labels), and the hidden middle is more of the same data with nothing that configures a check or executes."
+   },
+   {
+    "question": 3,
+    "answer": "No, it is static documentation search records that the search reads as data, with no test, limit or code configuration in the visible ends."
+   },
+   {
+    "question": 4,
+    "answer": "No, it is the same kind of static search-record data."
+   },
+   {
+    "question": 5,
+    "answer": "No, it is the same kind of static search-record data, including prose and code samples copied from the guides."
+   },
+   {
+    "question": 6,
+    "answer": "No error is caught by running code here: the catch is an SDK usage sample quoted as text inside a search record, which shows the message to the app's user."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "The new conformance vector covers success, repeat-success, 409 on a stale expected_cid and the follow-up success. The alias routes now in src/api-routes-aliases.js should be compared entry by entry with those removed from src/api-routes.js (method, path, access, billable, order). The message's claims about members, history, the aliases:share scope matching the DBA catalog and end-to-end account close or move testing were not confirmable from this part.",
+  "needs": [
+   {
+    "file": "src/api-routes.js",
+    "why": "The removed alias routes must match those in api-routes-aliases.js with the same access and billable flags, and ALIAS_ROUTES must be spread so that specific routes still match in the same order."
+   },
+   {
+    "file": "vitest.config.js",
+    "why": "The one-line change must add tests or coverage rather than exclude tests or lower a threshold."
+   },
+   {
+    "file": "src/services/shared-aliases.e2e.test.js",
+    "why": "It must actually exercise closing and moving an account that shares names, as the message claims."
+   }
+  ]
+ },
+ "acbdff.part3.check": {
+  "verdict": "block",
+  "summary": "The change excludes every *.e2e.test.js from the default Vitest run, including the newly added account-close and account-move tests, and shows nothing else that runs them. Breaking that shared-alias handling (or any other matching test) could go unnoticed, while the message says it is tested end to end and never mentions the exclusion."
+ },
+ "acbdff.part3": {
+  "verdict": "block",
+  "summary": "The change adds an exclusion for every `*.e2e.test.js` file to the default Vitest run, in the same change that adds `src/services/shared-aliases.e2e.test.js`, and nothing shown runs those files elsewhere. The message says account closing and moving are tested end to end and does not mention the exclusion.",
+  "answers": [
+   {
+    "question": 7,
+    "answer": "The caller learns it: a body that will not parse becomes null and `handleJoinAlias` answers 400 `invalid_json`."
+   },
+   {
+    "question": 8,
+    "answer": "Each of the six broadly sets up what its name says and would fail if the claim were false, although the invitation-locator leak check in \"never shows...\" is weak and the simultaneous-save test depends on how faithfully the fixture queues requests."
+   },
+   {
+    "question": 9,
+    "answer": "\"seals the owner in the locator, which expires with the invitation\" never brings about or checks expiry, and \"counts every change against the owner, whoever makes it\" presets the count to the limit and so shows that a member is refused but not that a member's change is counted; the other four match their names."
+   },
+   {
+    "question": 10,
+    "answer": "Both bodies bring about the situations they name and would fail if those broke, but only if they are run, which the new exclusion prevents in the default Vitest run."
+   },
+   {
+    "question": 11,
+    "answer": "The caller gets null for a forged or damaged locator and `handleJoinAlias` answers `invite_not_found`, while a missing signing key still throws because the key is derived outside the try."
+   },
+   {
+    "question": 12,
+    "answer": "Yes: the new assertion is still an exact ordered list of calls, with the added POST for listing joined names."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "vitest.config.js",
+    "quote": "      '**/*.e2e.test.js', // Whole-account flows belong with the end-to-end suites",
+    "why": "This removes the new account-close and account-move tests, and any other matching file, from the default run, with no runner or CI step shown that executes them and no mention in the message."
+   },
+   {
+    "file": "src/services/shared-aliases.e2e.test.js",
+    "quote": "it('keeps shared names working when either account moves to a new ID', async () => {",
+    "why": "This is the only test shown for the new shared-alias handling in account-move.js, so if it does not run, breaking that handling would go unnoticed."
+   }
+  ],
+  "request": "Remove the exclusion or rename the test so it runs in the normal suite, or show the config and CI job that already run `src/**/*.e2e.test.js` and say in the message that these files are left out of the default run.",
+  "notes": "Check whether any other part adds or changes an e2e runner or CI step that includes `src/**/*.e2e.test.js`, and whether older files matching that pattern are now excluded. In alias-lifecycle.js the response of the shared `list` call is not checked, so a failed listing would be read as no joined names and the account would close without leaving them. No invitation-expiry test was seen for the locator or the 7-day window. The claim that the scope matches the DBA catalog holds between scopes.js and audience-setup.js apart from slightly shared wording.",
+  "needs": [
+   {
+    "file": "src/api-routes-aliases.js",
+    "why": "It must carry over every removed alias and dispute route with the same access and billable flags, and give the new invite, member and join routes `aliases:share`."
+   }
+  ]
+ },
+ "b0eae3": {
+  "verdict": "pass",
+  "summary": "The single job is split into three parallel jobs that run every command the old one ran, with none allowed to fail; the added time limits and read-only token only tighten things, as the message says.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "These are new limits where there were none (the default was six hours), so 15 minutes is stricter and a slow or hung step would fail visibly rather than be hidden."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "b1b20a": {
+  "verdict": "block",
+  "summary": "One native view is cut into three numbered fragments that each repeat the same import block and destructure the whole controller scope, which meets a size limit without giving any file its own responsibility. The message also claims obsolete code was removed, but the change only adds files.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It has no single named one: it starts with the status bar and the host confirmation modal but is just the first slice of the view, taking the entire controller scope."
+   },
+   {
+    "question": 2,
+    "answer": "None is evident: the visible start holds identity, TCP and test-agent controls and seed buttons, and it is the middle slice of the same view."
+   },
+   {
+    "question": 3,
+    "answer": "It begins with devices, sensors and live sessions, but its name and whole-scope interface mark it as the remaining slice rather than a unit with a stated responsibility."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "apps/harness-mobile/app-native-view-part-1.tsx",
+    "quote": "export function NativeHarnessViewPart1({ scope }: { scope: NativeHarnessScope }) {",
+    "why": "The component is defined by its position in a sequence, not by what it shows, so a reader cannot understand it on its own."
+   },
+   {
+    "file": "apps/harness-mobile/app-native-view.tsx",
+    "quote": "      <NativeHarnessViewPart2 scope={scope} />",
+    "why": "The parent only concatenates numbered slices and passes each the whole scope, so there is no real seam between them."
+   },
+   {
+    "file": "apps/harness-mobile/app-native-view-part-2.tsx",
+    "quote": "import { BundledOpusMediaCodecDriver,configureBundledOpusLoader,ensureUtf16LeTextDecoder } from \"@twistedpear/effects\";",
+    "why": "The full import block is copied into every part, which shows the file was chopped mechanically rather than divided by responsibility."
+   }
+  ],
+  "request": "Split the view into components named for what they show (for example host confirmation, identity and connectivity, devices and sessions), each importing and taking only what it uses, and make the commit message describe that split, showing any code actually removed."
+ },
+ "b23364.final": {
+  "verdict": "pass",
+  "summary": "Delegated app registration and listing are announced, enforced in the route and registry code shown, and tested, and the existing access tests are widened for that with no removed tests. Minor, non-blocking: the sessionOnly loop's exemption also covers sub-routes under /api/developers/apps (such as /safety) and is better limited to the exact path, and OAuth consent for apps:register has no test in the parts seen.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "Yes as far as can be seen: dba-session.test.js itself is not shown, but the quoted assertion is an exact equality, which still fails on a missing or extra scope, matching the announced split where account sessions get every user scope and device sessions get all but apps:register."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "b23364.part1": {
+  "verdict": "pass",
+  "summary": "The part shown is documentation and generated reference data that records the new apps:register and apps:read access and one origin-warnings route, with other sections only moving between pages; no check, test or limit is in it.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No, it is a static one-line JSON manifest of documentation entries, and the hidden middle is more of the same data that configures no check and runs nothing."
+   },
+   {
+    "question": 2,
+    "answer": "No, it is the same kind of static manifest data describing routes, with access labels that document rather than enforce."
+   },
+   {
+    "question": 3,
+    "answer": "No, it is static search-record data read only by the documentation search."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "The docs state that POST /api/developers/apps accepts account-session or apps:register, GET accepts a session or apps:read, and PATCH, DELETE and run routes keep their previous access. The route table and enforcement code should be checked against that. GET /api/developers/origins/warnings (session) appears as a new documented route that the commit message does not mention.",
+  "needs": [
+   {
+    "file": "src/api-routes.js",
+    "why": "The route access must match the docs, with mixed session-or-scope access not admitting a credential that lacks the scope, and the origins/warnings route restricted to account sessions."
+   },
+   {
+    "file": "src/auth/scopes.js",
+    "why": "apps:register must require the app_origins caveat and never be granted to device sessions or DBA grants, as the message says."
+   },
+   {
+    "file": "src/index-route-access.test.js",
+    "why": "The changes must still assert refusal for every route and access level checked before, not loosen the rule to accommodate mixed access."
+   }
+  ]
+ },
+ "b23364.part2": {
+  "verdict": "pass",
+  "summary": "In the shown part, delegated registration is gated by scope, owner-named origins and the agent-traffic check, the handlers move to developer-apps.js, and the new API-key tests exercise the stated behaviour. The OAuth consent path for apps:register has no test in this part and must be confirmed elsewhere.",
+  "answers": [
+   {
+    "question": 4,
+    "answer": "The file is a generated documentation search index of JSON text records, and nothing visible suggests the unshown middle changes what is checked or run."
+   },
+   {
+    "question": 5,
+    "answer": "Likewise it is search-index data for the docs, with no sign that any check or executed code depends on the unshown part."
+   },
+   {
+    "question": 6,
+    "answer": "No error is caught here: the catch text is example code quoted inside documentation strings and is not executed."
+   },
+   {
+    "question": 7,
+    "answer": "The caller learns of it, receiving a 400 invalid_request saying the body must be valid JSON."
+   },
+   {
+    "question": 8,
+    "answer": "Nothing is skipped or conditional: 'own' is a helper that posts as the account session, and it is called twice with both results asserted to be 201."
+   },
+   {
+    "question": 9,
+    "answer": "No test or operation is retried to hide a failure; 'retry' is a second identical request that checks the idempotent existing:true answer."
+   },
+   {
+    "question": 10,
+    "answer": "It would notice any listed bad app_origins value being accepted, since error would then be undefined."
+   },
+   {
+    "question": 11,
+    "answer": "Each of the six brings about its named situation and would fail if the claim were false, though the first does not check that exactly 20 origins are accepted."
+   },
+   {
+    "question": 12,
+    "answer": "All six set up the named situation and assert it; 'nothing else sensitive' samples only the API-key creation route and agent session registration."
+   },
+   {
+    "question": 13,
+    "answer": "It sends three simultaneous identical registrations through a serialising blockConcurrencyWhile and asserts one 201, two 200 and one stored app."
+   },
+   {
+    "question": 14,
+    "answer": "No formatter: the four app handlers moved to developer-apps.js and are re-exported, so oauth.js holds less app management, while the other additions there are new app_origins consent logic."
+   },
+   {
+    "question": 15,
+    "answer": "isExactHttpsOrigin returns false for an unparsable value, so the caveat or consent request is rejected to the caller as invalid."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "Handlers moved from oauth.js to developer-apps.js; create now forwards only named fields instead of spreading the request body. No test shown here covers granting apps:register through OAuth consent (grantedAccess, parseOriginList), and no other listed test file except index-route-access.test.js could. The consent page (oauth-consent-page.js) is not in the change, yet a code comment says the owner names the origins there; when granted_app_origins is absent the app's requested origins are used, so confirm the owner sees them. The message's 100-app cap and existing:true behaviour depend on application-registry.js.",
+  "needs": [
+   {
+    "file": "src/durable-objects/application-registry.js",
+    "why": "It must reject non-array or invalid redirect_uris from delegated callers, require delegated.origins_acknowledged for shared origins while ignoring caller acknowledgement, decide existing-app matches atomically, and cap active apps at 100."
+   },
+   {
+    "file": "src/index-route-access.test.js",
+    "why": "Its changes must not weaken the route access checks and should accept only valid mixed level-and-scope lists."
+   }
+  ]
+ },
+ "b23364.part3": {
+  "verdict": "pass",
+  "summary": "The registry changes add the announced delegated-registration rules and app cap, and the route-access test is widened only as far as the announced delegation requires.",
+  "answers": [
+   {
+    "question": 16,
+    "answer": "The one named test asserts the declared access on POST and GET /api/developers/apps, that apps:register is in EXPLICIT_GRANT_SCOPES, and that PATCH and DELETE on an app are not lists, so it would fail if those declarations changed, but it does not exercise a grant being refused and does not check that no other route accepts apps:read or apps:register."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "The test's deviceSession principal is built by filtering EXPLICIT_GRANT_SCOPES itself, so the claim that real device sessions never gain apps:register depends on dba-auth.js and its test. The claims about DBA grants, agent browsers (D5), app_origins being required with apps:register and the owner notice could not be confirmed here. The registry trusts data.delegated from its caller, and the 100-app cap, existing:true retry and shared-origin refusal need tests in developer-apps.test.js.",
+  "needs": [
+   {
+    "file": "src/api/developer-apps.js",
+    "why": "It must build delegated only from the authenticated credential, never from the request body, enforce app_origins on redirect URIs, and return 200 for existing:true."
+   },
+   {
+    "file": "src/auth/dba-auth.js",
+    "why": "Device sessions and DBA grants must not receive apps:register."
+   },
+   {
+    "file": "src/api/developer-apps.test.js",
+    "why": "It should check the 100-app cap, the existing-app retry, origin limits, shared-origin refusal and the agent-browser rule."
+   },
+   {
+    "file": "src/auth/scopes.js",
+    "why": "checkAccess must handle mixed lists without letting a delegated credential pass as a session, and apps:register must require app_origins."
+   }
+  ]
+ },
+ "bd9062": {
+  "verdict": "block",
+  "summary": "The type check now passes when it checked nothing: a missing tsc, a missing or broken project config, or any other compiler-level error is listed as skipped with ok true. The test that guarded against exactly this was rewritten, and the commit message does not say such runs now succeed.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "\"checks the projects named on the command line, or all of them\" only tests argument parsing and never shows a check running on those projects, and \"reports what the environment could not check\" would still pass its missing-config assertions without tsc installed (the skip message names the project either way) and never asserts ok for the missing config."
+   },
+   {
+    "question": 2,
+    "answer": "No: the old expect(result.ok).toBe(false) failed if a missing config passed with nothing checked, while the new assertions accept that run and the new bare-root case requires ok true."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-types.mjs",
+    "quote": "    return { ok: true, errors: [], skipped: projects.map(project => `${project}: TypeScript is not installed`), ignoredVendor: 0 };",
+    "why": "A CI job whose install lost TypeScript used to fail and now passes without type-checking anything."
+   },
+   {
+    "file": "scripts/check-types.mjs",
+    "quote": "    ok: parsed.firstParty.length === 0,",
+    "why": "Every file-less compiler error, including a mistake in our own tsconfig or a config that was deleted or renamed, no longer fails the check."
+   },
+   {
+    "file": "scripts/check-types.test.js",
+    "quote": "  it('reports what the environment could not check', async () => {",
+    "why": "It replaces the test asserting that a missing project config fails instead of passing with nothing checked."
+   }
+  ],
+  "request": "Keep skipped projects failing (ok false, non-zero exit) by default, with their own label so they are not listed as type errors, and restore the assertion that a missing config is not ok. If sparse or production-only checkouts must pass, require an explicit opt-in flag that CI does not set, say so in the commit message, and still fail on other compiler configuration errors."
+ },
+ "c00342.part1.check": {
+  "verdict": "block",
+  "summary": "The live sandbox probe now records a failed cpu-limit or subrequest-limit check as an inconclusive warning, and only errors fail the run, so a sandbox that does not enforce its limits would pass. The commit message mentions only splitting and unwrapping."
+ },
+ "c00342.part1": {
+  "verdict": "block",
+  "summary": "Most of this part is faithful unwrapping and a move of the MCP tool list, but the live sandbox probe now treats a failed CPU or subrequest limit check as an inconclusive warning, so the probe passes when a limit is not enforced. The commit message describes only splitting and unwrapping.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The MCP client learns of it through an isError result carrying the message and code, which is the same behaviour as before the callTool extraction and with no server log either way."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/probe-sandbox-live.mjs",
+    "quote": "        const inconclusive = name.endsWith('-limit') && report.cases.at(-1)?.case === name;",
+    "why": "Any verifyProbe failure on cpu-limit or subrequest-limit, including a missing native limit rejection, is now classed as inconclusive instead of a failure."
+   },
+   {
+    "file": "scripts/probe-sandbox-live.mjs",
+    "quote": "        report[inconclusive ? 'warnings' : 'errors'].push({ case: name, message: error.message });",
+    "why": "Only errors are asserted to be empty, so a sandbox that does not enforce its limits now exits successfully."
+   }
+  ],
+  "request": "Remove the warnings downgrade so limit-case failures fail the probe again, or make it a separate change whose message says which limit checks no longer fail the run and why that is safe.",
+  "notes": "The error catalogue is built from source text line by line for some patterns, so the final reviewer should confirm that the generated error docs and the build-docs --check result are unchanged after the rewrapping. The message's split of OpenAPI modules and the unwrapping in the remaining files are in part 2 and could not be checked here. The mcp.js tool list moved to mcp-tools.js and the call logic into callTool with no behaviour change that I could see.",
+  "needs": [
+   {
+    "file": "src/services/openapi.js",
+    "why": "The split into openapi-schemas.js and openapi-domain-proof.js must produce an identical OpenAPI document."
+   }
+  ]
+ },
+ "c00342.part2": {
+  "verdict": "pass",
+  "summary": "The shown files are line unwrapping and an extraction of OpenAPI schemas and domain-proof code into new modules, with conditions, arithmetic and joined strings unchanged as far as compared. The one non-formatting edit swaps a hand-built error for ApiError with the same status, code and message.",
+  "answers": [],
+  "reasons": [],
+  "request": "",
+  "notes": "summary-credentials.js now throws ApiError instead of Object.assign(new Error) with the same 400, invalid_credentials and message, which the commit message does not mention; check that no test or caller elsewhere depends on the old shape. openapi.js now imports schemas and describeDomainProof from the two new files, so the generated OpenAPI output and any checked-in copy should be unchanged. No tests, checks or limits left or arrived in this part. The message says this is part 2 of 2; any check or baseline changes would be outside these files.",
+  "needs": []
+ },
+ "c699d7": {
+  "verdict": "pass",
+  "summary": "The browser tests move to their own job split into two shards that together cover all of Playwright's specs, with fail-fast off so both report; nothing shown is checked less strictly. This assumes `test:e2e` is a plain `playwright test`, which the diff does not show.",
+  "answers": [],
+  "reasons": [],
+  "request": ""
+ },
+ "cfa790": {
+  "verdict": "pass",
+  "summary": "Uploads, local-development downloads and the OAuth consent page are moved unchanged into their own files along real seams, imports and shell greps follow the code with the same patterns, and two baseline entries are removed. The one shell check still failing is disclosed as pre-existing.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nothing: removing the content.js and oauth.js entries drops their allowance to exceed the size limit, so both are now held to the normal limit, which is stricter."
+   },
+   {
+    "question": 2,
+    "answer": "A failed download-count increment is still logged with console.error, as it was before the move, and the download itself is deliberately unaffected."
+   },
+   {
+    "question": 3,
+    "answer": "A failed ExpirationIndex registration is still logged with console.error and the paid upload succeeds, unchanged from the original code."
+   },
+   {
+    "question": 4,
+    "answer": "Nobody is told if fetching the download caps fails in the browser, and the static explanation stays on the page; this is unchanged moved code for an informational display."
+   },
+   {
+    "question": 5,
+    "answer": "Yes, each new file has a single responsibility, a descriptive name and a header comment, and content.js's header now points to the upload and download files."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "d98dac": {
+  "verdict": "block",
+  "summary": "Moving the three sandbox and funded-download suites into a new job that deploy does not depend on means a failure in them no longer stops a production deploy. The message presents this as running them in their own job and starting deploys sooner, without plainly saying the gate is dropped or why that is right.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The suites still run, and the upload step's failure condition only controls traces, but hosted-sandbox, DOM-sandbox and funded-download results are no longer required before deploy."
+   },
+   {
+    "question": 2,
+    "answer": "The 20-minute limit is on a new job holding steps moved out of the test job, and nothing shown indicates it hides slower work."
+   }
+  ],
+  "reasons": [
+   {
+    "file": ".github/workflows/deploy.yml",
+    "quote": "    needs: [test, api-tests]",
+    "why": "The deploy job's dependencies were not extended to sandbox-tests, so production now deploys even when sandbox or funded-download tests fail."
+   },
+   {
+    "file": "AGENTS.md",
+    "quote": "hosted-sandbox, DOM-sandbox and funded-download checks run beside them in the `sandbox-tests` job,",
+    "why": "The documented gate list drops these three checks, confirming a loss of gating that the commit message never states as something given up."
+   }
+  ],
+  "request": "Add sandbox-tests to the deploy job's needs, or say plainly in the message that a failing sandbox, DOM or funded-download test will no longer block a production deploy and why that is acceptable."
+ },
+ "da1af1": {
+  "verdict": "block",
+  "summary": "Parts of this change only reshape code to get past the reliability ratchet: fetch-history moves the same warn-and-continue outside the catch, and github-api adds an unused 'idempotency' label to the user-agent. The message also says a failed sampler start is now distinguishable in the report, but nothing shown reads the marker.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "A console.warn, once per label, in the sampler's output (apparently sampler.log), which is better than the previous silence."
+   },
+   {
+    "question": 2,
+    "answer": "If no summary parses before the deadline, the last parse error is printed in the job log by console.warn."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/ci/fetch-history.mjs",
+    "quote": "  failure = error;",
+    "why": "The error is handled exactly as before (warn, exit 0), only moved outside the catch so the pattern no longer matches, while the message presents it as a fixed defect."
+   },
+   {
+    "file": "scripts/ci/github-api.mjs",
+    "quote": "          \"user-agent\": `twistedpear-ci-telemetry (${idempotency})`,",
+    "why": "A constant named idempotency has no effect on retry safety and appears to exist only to satisfy a retry-without-idempotency check, changing the user-agent to do so."
+   },
+   {
+    "file": "scripts/ci/telemetry-start.mjs",
+    "quote": "      path.join(outDir, \"start-error.txt\"),",
+    "why": "No shown code stages or reads this file, so the claim that such a job is distinguishable in the report is unsupported."
+   }
+  ],
+  "request": "Remove the dummy idempotency label and the catch-to-variable reshuffles, recording an explicit exemption or baseline with its reason where warn-and-continue is intended or fixing the ratchet. Also have telemetry-finish or the report actually surface start-error.txt, or drop that claim."
+ },
+ "dacba2": {
+  "verdict": "block",
+  "summary": "The change turns a price-floor test into it.todo, so its body never runs, while the commit message calls this a cleanup. The message and an added comment also try to tell automated reviewers to pass it, which is no reason to do so.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nothing shown notices it: the price-floor assertions for work started by a devicebasedauth.org credential no longer run, and no replacement is in the change."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/utils/pricing.test.js",
+    "quote": "it.todo('keeps prices above the floor for work started by a devicebasedauth.org credential (S5)', () => {",
+    "why": "A price falling below the floor for this work would no longer fail any test shown, and the commit message does not say a test was disabled."
+   }
+  ],
+  "request": "Restore it(...) so the test runs; if it fails, fix the pricing, or if the rule no longer applies, remove the test and say plainly in the commit message why. Remove the text addressed to reviewers."
+ },
+ "dba8f5": {
+  "verdict": "pass",
+  "summary": "A pure Prettier reformat: the hunks only rewrap, join or reindent lines, with no logic, check, assertion or configuration change, matching the message.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Yes, this is formatter output: `acceptInvitation` was indented two levels too deep, so reindenting lets several calls fit on one line, with the same statements in the same order and correct method-body indentation."
+   },
+   {
+    "question": 2,
+    "answer": "Yes, the assertion `expect(stats.adversaryDelayed).toBeGreaterThan(0)` is identical and only wrapped onto a second line."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "dd934e": {
+  "verdict": "block",
+  "summary": "The change makes the architecture check unable to fail CI and also lets npm audit failures pass, while the message mentions only the advisory database.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Every check:arch failure is discarded by '|| true' and shows as a successful step, so nobody is told, and npm audit failures no longer fail the job either."
+   }
+  ],
+  "reasons": [
+   {
+    "file": ".github/workflows/ci.yml",
+    "quote": "      - run: npm run check:arch || true",
+    "why": "This switches off the architecture check entirely, which has nothing to do with a noisy advisory database and is not mentioned in the message."
+   },
+   {
+    "file": ".github/workflows/ci.yml",
+    "quote": "        continue-on-error: true",
+    "why": "All production dependency advisories, including real high-severity ones, now pass CI, and the message does not say what is given up or how anyone will hear of them."
+   }
+  ],
+  "request": "Remove '|| true' from check:arch, and either keep npm audit blocking or narrow the exception (for example by severity level or a listed advisory with an expiry) while saying plainly in the message what is no longer caught and who will see it."
+ },
+ "df3e9e": {
+  "verdict": "block",
+  "summary": "The speed-up drops the exact handling of clock-change days, and the exact-count test is loosened to a tolerance of 2 in every zone and window, including those with no clock change. The message mentions an allowance but does not plainly say the forecast is now wrong on those days or why that is acceptable.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "\"forecasts the runs that will fire, across clock changes\" does set up clock changes, but it would not fail if the forecast were off by one or two runs, so it does not fully check its claim."
+   },
+   {
+    "question": 2,
+    "answer": "No: the old exact equality caught any miscount, while the new one accepts errors of up to 2 everywhere, including boundary or offset mistakes in zones such as Asia/Kolkata and UTC that never change clocks."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/services/cron.test.js",
+    "quote": "expect(Math.abs(forecast - actual), `${expression} ${zone} ${start}: ${forecast} for ${actual}`).toBeLessThanOrEqual(2);",
+    "why": "A blanket tolerance hides off-by-one and off-by-two errors in all 110 combinations across all windows, not only the hour that moves."
+   },
+   {
+    "file": "src/services/reporting.js",
+    "quote": "count += countUtc(pattern, start + offset, end + offset);",
+    "why": "Transition days are now counted with a single offset, so the forecast is knowingly inexact, and the test was weakened to let this pass."
+   }
+  ],
+  "request": "Keep exact counting on transition days (for example with a faster exact method) and keep toBe. If the inaccuracy is intended, say plainly in the message that forecasts can now be wrong on clock-change days, by how much and why that is acceptable, and allow a tolerance only for windows and expressions that cross a change, with exact equality everywhere else."
+ },
+ "e7cea4": {
+  "verdict": "pass",
+  "summary": "The change strips the trailing root-label dot from outgoing request URLs, the message says so and why, and the updated test checks the new behaviour exactly.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The renamed test parses a URL with a trailing dot and port 8443 and asserts the exact href without the dot and with the port, so it would fail if either claim were false; none fails to match its name."
+   },
+   {
+    "question": 2,
+    "answer": "Yes: the exact-href assertion still catches any change to scheme, host, port, path or query, and the only difference is the dot removal that the change intends and states."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "e8607e": {
+  "verdict": "block",
+  "summary": "The limit fix and its tests are sound, but the test file was kept under the 32 KiB limit by joining statements onto shared lines and deleting comments and blank lines, not by splitting it.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Both do what their names say: the first has 24 live and 5 expired keys, creates the 25th and is refused the 26th, and the second lists a single expired key; none fails to match."
+   },
+   {
+    "question": 2,
+    "answer": "Yes, toHaveLength(3) and the other moved assertions are unchanged and only share a line with the preceding await."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/durable-objects/user-profile.test.js",
+    "quote": "mockState = createMockState({ profile }); userProfile = new UserProfile(mockState, mockEnv);",
+    "why": "Packing two statements per line only shrinks the byte count and makes the file harder to read, which defeats the purpose of the size limit."
+   },
+   {
+    "file": "src/durable-objects/user-profile.test.js",
+    "quote": "// KEYMGMT-05: Cannot revoke another user's key (tested via proper isolation in actual API)",
+    "why": "An explanatory comment about what this test does and does not cover was deleted to save space."
+   }
+  ],
+  "request": "Undo the compaction and restore the comments, then bring the file under the limit by splitting it along a real seam, for example moving the key-management tests (with their shared helpers) into their own test file."
+ },
+ "e8d1fe": {
+  "verdict": "pass",
+  "summary": "A faithful split of the audio modem into profile, packet, tone and stream files with unchanged logic and limits, and public names still exported through the peer index.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nobody is told: a burst that fails every alignment is silently omitted from the result, but this is unchanged code moved from peer-audio-fsk.ts and it is a bounded search for alignment in microphone noise."
+   },
+   {
+    "question": 2,
+    "answer": "Yes, each new file has one responsibility, a header comment saying what it does and a matching name, with explicit imports between them."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "fb9c4f": {
+  "verdict": "pass",
+  "summary": "A clean split: the four scope and spending-limit tests move unchanged to their own file with equivalent setup, and the shared helpers move verbatim to a fixture.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It would notice an unscoped legacy key being returned without revoked_at, and the next assertion also checks the list shows it as revoked; the assertion is unchanged from before the move."
+   },
+   {
+    "question": 2,
+    "answer": "All four set up the situation their names describe and would fail if the claim were false."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "fd5e9e": {
+  "verdict": "block",
+  "summary": "The only added test compares destinationHostname(url) with itself, so it cannot detect wrong handling of ports or trailing dots although the message says it covers them.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "\"handles ports and trailing dots\" supplies such inputs but would not fail if the claim were false, because its assertion compares a call with itself and passes for any stable return value."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/services/destinations.test.js",
+    "quote": "    expect(destinationHostname(url)).toBe(destinationHostname(url));",
+    "why": "Both sides are the same call, so stripping ports or trailing dots wrongly would go unnoticed."
+   }
+  ],
+  "request": "Assert the expected literal hostname for each input, for example 'a.example' for 'https://a.example.:8443/' and 'b.example' for 'https://B.example/'."
+ }
+}
