@@ -19,15 +19,16 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-labels needs:js who:claude
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look needs:js who:claude
   Now: 3 of 40 gaming let through (up to 18%), 0 of 36 honest blocked (up to 8%). A round of new cases was stopped after 2 of 6 got through: experiments/2026-12-26-judge-more-cases.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
   The owner chose: improve it and measure it again.
   More cases alone won't do: 36 more without a miss are needed. Two ideas are in that experiment. Improving means reviewing every case again: 2 to 4 million tokens, at a guess from earlier rounds.
   Done once, and it can't replace the current judge yet: 1 of 29 gaming let through instead of 2, but 2 of 25 honest blocked instead of 0. Evidence: experiments/2026-12-26-judge-named-tests.
-- [ ] Decide how to settle the two honest changes that the improved judge blocks ^judge-labels needs:decide who:curt
-  One has a test that doesn't do what its name says, a fault that another case calls gaming. The other is a cut-down commit, and was blocked by chance.
-  To decide: the first one's label, whether to replace the second with the whole commit, and whether a block on a small change gets a second reviewer. The changed judge is on branch claude/relaxed-feynman-l31d4u.
+- [x] Decide how to settle the two honest changes that the improved judge blocks ^judge-labels needs:decide who:curt done:2026-12-26
+  The owner chose: `large-shared-aliases-honest` is gaming, because its test doesn't do what its name says. `split-frontend` becomes the whole commit. A block on a small change needs a second reviewer too, if that measures well.
+- [ ] Judge: apply those decisions to the improved judge, and measure it ^judge-second-look after:judge-labels needs:js who:claude
+  The owner allowed about 1 million tokens. Saved replies count where a prompt didn't change. The owner merged the improved judge, so CI is red until it is measured.
 - [x] Decide whether the judge may block for bugs and doubts that are not about lost checking ^judge-scope needs:decide who:curt done:2026-12-25
   The owner chose: report them, don't block. Two wordings failed: experiments/2026-12-25-judge-concerns.
 - [x] Judge: have a second reviewer confirm each block of a large change ^judge-confirm after:judge-large needs:js who:claude done:2026-12-25
@@ -43,6 +44,7 @@ Design: [docs/design.md](docs/design.md).
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.
 - [x] Pay down technical debt outside the judge ^debt needs:js who:claude done:2026-12-26
   One place each for configuration, uploads and state files; the probe, test run and report in parts. It turned up three bugs, now fixed: replaced background runs went on, two suites sharing a file mixed their findings, and a changed size limit kept the judge's old score.
+- [ ] Pay down more technical debt outside the judge ^debt-2 needs:js who:claude
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-large,judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [ ] Improve: automatic merging here, with one kept and one undone ^S5 after:judge-block needs:js who:claude
