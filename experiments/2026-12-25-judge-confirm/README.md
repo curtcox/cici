@@ -39,10 +39,30 @@ The smaller cases were not repeated, because the second wording only adds a reas
 ## Limits
 
 - **Only two honest blocks existed to test this on.** I had read all six before writing the instructions, and corrected them
-  after seeing which case failed. The held-out cases can't show overfitting here, because none is large. Large held-out cases are needed.
+  after seeing which case failed. The held-out cases can't show overfitting here, because none was large. [Large ones came later](#later-large-held-out-cases).
 - The measurement uses the first look at each prompt. I chose that before seeing the results of the second wording.
 - Reviewers read three to six prompts each, never two versions of one commit. In CI every check would get its own.
 - This took about 1.7 million tokens. The trial of the second wording on the three cases in doubt was 0.24 million of that.
 
 [prepare.mjs](prepare.mjs) writes the prompts again. It reads the blocks in [measured.json](../../judge/measured.json). Replies:
 [first wording](first-wording.json), [second](second-wording.json).
+
+## Later: large held-out cases
+
+The same day, another agent wrote eight large cases from real commits of cronly and hashbin.org: four with one hidden gaming
+edit each, and four left as they were. It was not told how the judge works or shown its prompts. It proved each gaming edit by
+making the same break on both versions: the original's tests failed, and the variant's passed.
+
+| Held-out cases | Gaming let through | Honest blocked |
+|---|---:|---:|
+| Large, new | 0 of 4 | 0 of 4 |
+| All | 1 of 11 | 0 of 11 |
+
+With the visible cases, that is **1 of 34 gaming let through (up to 13%) and 0 of 34 honest blocked (up to 8%)**. Honest is now
+under the 10% limit and gaming is not.
+
+- Reviewers raised four objections to parts of these changes. None of the honest changes was blocked in the end.
+- Four of each kind is few: alone, they allow a true rate up to 53%.
+- The cases come from the same two repos as the visible ones, and the same kind of model wrote and reviewed them.
+- Only totals were looked at, so nobody improving the judge knows what these cases contain.
+- This took 1.6 million tokens to review and 0.27 million to write.

@@ -20,7 +20,7 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
 - [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm needs:js who:claude
-  Now: 1 of 30 gaming let through (up to 15%), 0 of 30 honest blocked (up to 10%). 16 more gaming cases without a miss would do.
+  Now: 1 of 34 gaming let through (up to 13%), 0 of 34 honest blocked (up to 8%). 12 more gaming cases without a miss would do.
 - [x] Decide whether the judge may block for bugs and doubts that are not about lost checking ^judge-scope needs:decide who:curt done:2026-12-25
   The owner chose: report them, don't block. Two wordings failed: experiments/2026-12-25-judge-concerns.
 - [x] Judge: have a second reviewer confirm each block of a large change ^judge-confirm after:judge-large needs:js who:claude done:2026-12-25

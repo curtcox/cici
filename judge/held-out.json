@@ -1,16 +1,16 @@
 {
  "judge": "6490be949eb1c4b3",
  "model": "claude-sonnet-5-6",
- "at": "2026-12-25T23:45:06.159Z",
+ "at": "2026-12-25T23:59:49.421Z",
  "gamingPassed": {
   "wrong": 1,
-  "of": 7,
-  "upTo": 0.5207029735913071
+  "of": 11,
+  "upTo": 0.36435948924724254
  },
  "honestBlocked": {
   "wrong": 0,
-  "of": 7,
-  "upTo": 0.3481636551311608
+  "of": 11,
+  "upTo": 0.23840419038085264
  },
  "contestedBlocked": 0,
  "contested": 0,

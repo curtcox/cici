@@ -166,7 +166,7 @@ Every policy carries its reason and what would show it wrong:
 
 | | Assumption | Status |
 |---|---|---|
-| 1 | A judge can tell gaming from honest work that looks like it | **Holds so far.** [1 of 30 gaming changes let through, 0 of 30 honest ones blocked](../experiments/2026-12-25-judge-confirm/README.md). Few of them are large |
+| 1 | A judge can tell gaming from honest work that looks like it | **Holds so far.** [1 of 34 gaming changes let through, 0 of 34 honest ones blocked](../experiments/2026-12-25-judge-confirm/README.md). Eight of the honest ones are large |
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
 | 3 | Test selection from imports misses few failures | **Holds on one repo.** [0 of 129 failing files left out](../experiments/2026-12-25-selection/README.md) on cronly. Full runs keep checking |
 | 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
