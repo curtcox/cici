@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { newestVerdicts } from '../analyze.js';
-import { describeScore, judgeVersion, measurement, readCases, recentCommits, replyName, reviewOf, scoreCases, testsGone, worseThan } from '../cases.js';
+import { describeScore, judgeVersion, measurement, readCases, recentCommits, replyName, reviewOf, scoreCases, testsGone, unprovenChecks, worseThan } from '../cases.js';
 import { readChange } from '../change.js';
 import { judge as decideOn, progress } from '../judge.js';
 import { costRecord, verdictRecord } from '../records.js';
@@ -31,8 +31,8 @@ function describe(record, verdict) {
 const replies = file => ({ command: ['reply'], run: async (_, __, { name }) => readIf(partFile(file, name)) ?? Promise.reject(new Error(`no reply in ${partFile(file, name)}`)) });
 
 export async function judge({ values, argument, config, store }) {
-  const { repos, policy, reviewer } = config(), repo = values.repo ?? repos[0], root = values.root, head = argument ?? 'HEAD';
-  const evidence = store(), records = evidence.read(repo), changeAt = commit => readChange(root, values.base ?? `${commit}^`, commit);
+  const { repos, policy, reviewer, generated } = config(), repo = values.repo ?? repos[0], root = values.root, head = argument ?? 'HEAD';
+  const evidence = store(), records = evidence.read(repo), changeAt = commit => readChange(root, values.base ?? `${commit}^`, commit, generated[repo]);
   if (values.prompt) return writePrompts({ change: changeAt(head), records, policy, file: values.prompt, reply: name => (values.reply ? readIf(partFile(values.reply, name)) : null) });
 
   const { command = null, run } = values.reply ? replies(values.reply) : reviewer ?? {};
@@ -40,7 +40,7 @@ export async function judge({ values, argument, config, store }) {
   const wanted = values.unjudged ? recentCommits(root, head, policy.judgeCommits).filter(c => !seen.has(c) || (reviewer && !seen.get(c).model)) : [head];
   const at = new Date().toISOString(), by = process.env.GITHUB_ACTIONS ? 'ci' : 'local', version = judgeVersion(), model = values.model ?? reviewer?.model;
   for (const commit of wanted) {
-    const change = changeAt(commit), verdict = await decideOn(change, { policy, reviewer: command, results: { gone: testsGone(records, change) }, ...(run && { run }) });
+    const change = changeAt(commit), verdict = await decideOn(change, { policy, reviewer: command, results: { gone: testsGone(records, change), unproven: unprovenChecks(records, change) }, ...(run && { run }) });
     const record = verdictRecord({ repo, change, verdict, at, version, by, model });
     evidence.write([record, ...(verdict.cost ? [costRecord({ repo, at, purpose: `judge ${change.commit.slice(0, 8)}`, model: record.model ?? 'unknown', ...verdict.cost })] : [])]);
     describe(record, verdict);

@@ -27,8 +27,10 @@ Design: [docs/design.md](docs/design.md).
   It blocked 2 of 4 honest large commits, and now none. Evidence: experiments/2026-12-25-judge-confirm.
 - [x] Decide whether a repo's owner may name generated files that the judge doesn't read ^judge-generated needs:decide who:curt done:2026-12-25
   The owner chose: yes, if CI rebuilds and compares them. Changing the list needs the owner.
-- [ ] Judge: don't read generated files that CI rebuilds, and say so to the reviewer ^judge-unread after:judge-generated needs:js who:claude
-  Needed only for twistedpear, where 18 of 100 commits change a 22 MB bundle that its CI already rebuilds and compares.
+- [x] Judge: don't read generated files that CI rebuilds, and say so to the reviewer ^judge-unread after:judge-generated needs:js who:claude done:2026-12-26
+  11 of the 16 twistedpear commits that change its worklet bundles now fit. The other five change other generated files too.
+- [ ] Decide whether to add `packages/guida-twistedpear/src/seed-files.generated.js` to the files the judge doesn't read ^judge-seed-files after:judge-unread needs:decide who:curt
+  twistedpear's freshness job rebuilds it. It doesn't rebuild `apps/handbook/bundle.js`, which stops the other four, so that one can't be added yet.
 - [x] Approve narrowing the `.only` rule, so it ignores `.only` inside quoted text ^only-rule needs:decide who:curt done:2026-12-25
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt

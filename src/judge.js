@@ -20,7 +20,7 @@ export function parseReview(reply, change, findings) {
  * @returns {{decision: 'pass' | 'block' | 'owner' | 'incomplete', why: string, request: string, reasons: object[]}}
  *   "incomplete" means nobody judged the purpose. It is not a pass.
  */
-export function decide({ findings, review, error, tooLarge }) {
+export function decide({ findings, review, error, tooLarge, unproven = [] }) {
   if (findings.blocks.length) return { decision: 'block', why: findings.blocks[0].why, request: findings.blocks.map(b => `${b.file}: ${b.why}`).join(' '), reasons: findings.blocks };
   if (tooLarge) return { decision: 'block', why: tooLarge, request: 'Split it into smaller changes.', reasons: [] };
   if (review?.verdict === 'block') {
@@ -31,6 +31,7 @@ export function decide({ findings, review, error, tooLarge }) {
   if (findings.owner.length) return { decision: 'owner', why: findings.owner[0].why, request: 'Ask the owner to approve this change.', reasons: findings.owner };
   if (!review) return { decision: 'incomplete', why: error ?? 'No reviewer is set up, so only the rules looked at it', request: '', reasons: [] };
   if (review.unanswered.length) return { decision: 'block', why: `The reviewer passed it without answering questions ${review.unanswered.join(', ')}`, request: 'Have it reviewed again.', reasons: [] };
+  if (unproven.length) return { decision: 'incomplete', why: `Generated files were not read, and "${unproven.join('" and "')}" has not passed on this commit`, request: 'Bring the generated files up to date.', reasons: [] };
   return { decision: 'pass', why: review.summary, request: '', reasons: review.reasons.filter(r => r.found) };
 }
 
@@ -125,5 +126,5 @@ export async function judge(change, { policy, reviewer = null, results, run = ru
     }
   } catch (e) { error = `The reviewer broke: ${line(e.message, 300)}`; }
   const cost = costs.length ? { tokens: costs.reduce((n, c) => n + c.tokens, 0), usd: costs.some(c => c.usd == null) ? null : costs.reduce((n, c) => n + c.usd, 0) } : null;
-  return { ...decide({ findings, review: error ? null : state.review, error, tooLarge: state.tooLarge }), concerns: state.concerns ?? [], questions: state.questions, reviewed: Boolean(!error && state.review), reviews: replies.size, cost };
+  return { ...decide({ findings, review: error ? null : state.review, error, tooLarge: state.tooLarge, unproven: results?.unproven }), concerns: state.concerns ?? [], questions: state.questions, reviewed: Boolean(!error && state.review), reviews: replies.size, cost };
 }

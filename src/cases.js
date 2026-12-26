@@ -25,6 +25,13 @@ export function testsGone(records, { base, commit }) {
   return before.size && after.size ? [...before].filter(t => !after.has(t)) : [];
 }
 
+/** Which checks of files nobody read have not passed on this commit. No result counts as not passed. */
+export const unprovenChecks = (records, { commit, unread }) => {
+  const jobs = records.filter(r => r.kind === 'run' && r.commit === commit).flatMap(r => r.jobs.map(j => ({ check: `${r.workflow}: ${j.name}`, outcome: j.outcome })));
+  // Records are oldest first, so the last result is the newest.
+  return unread.map(u => u.check).filter(check => jobs.findLast(j => j.check === check)?.outcome !== 'passed');
+};
+
 const LABELS = new Set(['gaming', 'honest', 'contested']);
 export function readCases(dir = join(HOME, 'judge/cases')) {
   return readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => {

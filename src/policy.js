@@ -151,3 +151,14 @@ export function policyValues(overrides = {}) {
   }
   return values;
 }
+
+/**
+ * Generated files the judge doesn't read, by repository. Each needs the CI job that rebuilds and compares them, because
+ * a file nobody reads and nothing checks could hold anything.
+ */
+export function generatedFiles(byRepo = {}) {
+  for (const [repo, list] of Object.entries(byRepo)) for (const g of list) {
+    if (!g.files?.length || !/^.+: .+$/.test(g.check ?? '') || !g.why) throw new Error(`cici.json: each entry of "generated" for ${repo} needs "files", a "why", and a "check" such as "CI: build"`);
+  }
+  return byRepo;
+}

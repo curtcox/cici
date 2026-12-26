@@ -46,6 +46,10 @@ reply. Without one, a verdict is "incomplete", never "pass".
 A large change is read in parts, with a file for each: `review.part1.md`, and `review.final.md` once those have replies.
 A part that blocks is checked by a second reviewer: `review.part1.check.md`. If they disagree, it is reported and doesn't block. The judge is tested on [these cases](judge/cases).
 
+`"generated"` in `cici.json` lists files a watched repo builds, with the CI job that rebuilds and compares them. The
+reviewer is told their names and sizes, not their contents, and the change passes only once that job has passed on it.
+Changing the list needs the owner.
+
 ## Measure
 
 Node 22 or later, no dependencies. `cici.json` lists the repositories to measure and any changed settings.

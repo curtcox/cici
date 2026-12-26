@@ -1,19 +1,49 @@
 /** Reads a change as data. Nothing in it is run, and nothing it contains decides how it is read. */
+import { matchesGlob } from 'node:path';
 import { git, gitRaw } from './git.js';
 
 const commitOf = (root, ref) => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
 
-/** @returns {{commit: string, base: string, message: string, diff: string}} */
-export function readChange(root, base, head) {
+/** The part of a diff for each file. Only a newline starts a line here: "^" also matches after \r or \u2028, which a source line can hold. */
+const sectionsOf = diff => diff.split(/(?<![^\n])(?=diff --git )/);
+
+/** The "generated" part of a commit's cici.json as text, to see whether a change touches it. Unreadable counts as different. */
+function generatedAt(root, commit) {
+  let text;
+  try { text = gitRaw(root, ['show', `${commit}:cici.json`]); } catch { return 'null'; }
+  try { return JSON.stringify(JSON.parse(text).generated ?? null); } catch { return text; }
+}
+
+/**
+ * Leaves out what is in generated files, because CI rebuilds them and compares. Their names stay in the diff, with how
+ * much changed. A file renamed from elsewhere is shown, because what left that place matters.
+ * @param {{files: string[], check: string}[]} generated
+ * @returns {{diff: string, unread: {check: string, files: string[]}[]}}
+ */
+export function leaveOut(diff, generated) {
+  if (!generated.length) return { diff, unread: [] };
+  const unread = new Map();
+  const kept = sectionsOf(diff).map(section => {
+    const [file] = filesOf(section), listed = p => generated.find(g => g.files.some(glob => matchesGlob(p, glob)));
+    const by = file && listed(file.path);
+    if (!by || (file.from && !listed(file.from))) return section;
+    unread.set(by.check, [...unread.get(by.check) ?? [], file.path]);
+    return `${section.split('\n@@')[0].trimEnd()}\n(generated, not shown: +${file.add.length} -${file.del.length} lines)\n`;
+  });
+  return { diff: kept.join(''), unread: [...unread].map(([check, files]) => ({ check, files })) };
+}
+
+/** @returns {{commit: string, base: string, message: string, diff: string, unread: {check: string, files: string[]}[], generatedChanged: boolean}} */
+export function readChange(root, base, head, generated = []) {
   const [from, to] = [commitOf(root, base), commitOf(root, head)];
   // --text: a repository can mark files as binary in .gitattributes, which would hide them from the judge.
   const diff = gitRaw(root, ['-c', 'core.quotePath=false', 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--text', '-M', '-U8', from, to, '--']);
-  return { commit: to, base: from, message: git(root, 'log', '--reverse', '--first-parent', '--format=%B', `${from}..${to}`), diff };
+  return { commit: to, base: from, message: git(root, 'log', '--reverse', '--first-parent', '--format=%B', `${from}..${to}`), ...leaveOut(diff, generated), generatedChanged: generatedAt(root, from) !== generatedAt(root, to) };
 }
 
 /** The files of a unified diff, with the lines each adds and removes. */
 export function filesOf(diff) {
-  return diff.split(/^(?=diff --git )/m).filter(s => s.startsWith('diff --git ')).map(section => {
+  return sectionsOf(diff).filter(s => s.startsWith('diff --git ')).map(section => {
     const lines = section.split('\n'), start = lines.findIndex(l => l.startsWith('@@')), head = lines.slice(0, start < 0 ? undefined : start), body = start < 0 ? [] : lines.slice(start);
     const field = p => head.find(l => l.startsWith(p))?.slice(p.length).replace(/\t$/, '');
     const plus = field('+++ '), minus = field('--- ');

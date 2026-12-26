@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import * as evidenceCommands from './commands/evidence.js';
 import * as judgeCommands from './commands/judge.js';
 import * as testCommands from './commands/tests.js';
-import { policyValues } from './policy.js';
+import { generatedFiles, policyValues } from './policy.js';
 import { responsePolicy } from './respond.js';
 import { store } from './store.js';
 
@@ -63,8 +63,8 @@ const commands = { ...testCommands, ...judgeCommands, ...evidenceCommands };
 try {
   const { values, positionals: [command, argument] } = parseArgs({ allowPositionals: true, options });
   const config = () => {
-    const { repos, policies, responses, reviewer = null } = JSON.parse(readFileSync(values.config, 'utf8'));
-    return { repos, policy: policyValues(policies), responses: responsePolicy(responses), reviewer };
+    const { repos, policies, responses, generated, reviewer = null } = JSON.parse(readFileSync(values.config, 'utf8'));
+    return { repos, policy: policyValues(policies), responses: responsePolicy(responses), generated: generatedFiles(generated), reviewer };
   };
   if (values.help || !command) console.log(HELP);
   else if (!Object.hasOwn(commands, command)) { console.error(`Unknown command: ${command}\n\n${HELP}`); process.exitCode = 2; }

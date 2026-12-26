@@ -207,6 +207,7 @@ haven't seen the prompt.
 | Rules ask, a reviewer answers, and an unanswered question is not a pass | Rules alone blocked 10 of 11 honest changes in stage 1 | Reviewers answer by rote, or a rule never leads to a block |
 | Large changes are read in parts, then by a final reviewer who sees every reply and what was removed and added nowhere | A test lost in a move passed all three parts, and the final review caught it | Large changes have more errors than small ones in either direction |
 | A second reviewer checks each block of a large change, and only lost checking stands | Any of three to five reviewers can object. Two of four honest large commits were blocked, for a bug and a doubt. Now none is | It clears real gaming, or nearly always agrees |
+| Generated files aren't read if a CI job rebuilds and compares them, and no pass without that job's pass | 16 of twistedpear's recent commits change two bundles of up to 22 MB. 11 of them now fit. That job failed in 54 of 85 recorded runs, so many will stay "incomplete" until it is reliably green | A generated file hides something the job missed |
 | Without a reviewer, a verdict is "incomplete" | Nobody judged the purpose | Never |
 | A test fails when the judge changes without a new measurement | Otherwise an old score would stand for a new judge | Small wording changes become too costly to measure |
 | CI pins the judge to a commit and reads commits as data | A change can't alter the judge that judges it | The App makes the pin unnecessary |

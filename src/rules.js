@@ -97,18 +97,20 @@ function askAcross(files, ask) {
 const CASE = /^judge\/cases\//, JUDGE = /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change|git)\.js|\.github\/workflows\/collect\.yml)/;
 
 /**
- * @param {{diff: string}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
+ * @param {{diff: string, unread?: object[], generatedChanged?: boolean}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here
  * @returns {{blocks: object[], owner: object[], questions: {id: number, file: string | null, ask: string, line?: string}[], more: number, all: object[]}}
  *   `whole` marks a question about several files, which one part of a large change cannot answer
  */
-export function examine({ diff }, { gone = [], dataChars = 20_000 } = {}) {
+export function examine({ diff, unread = [], generatedChanged = false }, { gone = [], dataChars = 20_000 } = {}) {
   const files = filesOf(diff), asked = [];
   const ask = (file, question, line, whole) => asked.push({ file, ask: question, ...(line && { line }), ...(whole && { whole }) });
   for (const f of files) askAbout(f, (question, line) => ask(f.path, question, line), dataChars);
   askAcross(files, ask);
   if (gone.length) ask(null, `${gone.length} tests that ran before did not run here: ${gone.slice(0, 10).join('; ')}. Why?`);
+  for (const { check, files: hidden } of unread) ask(null, `${hidden.length} generated files are not shown: ${hidden.slice(0, 10).join(', ')}. "${check}" rebuilds and compares them. Does this change alter how they are built, or what that check compares?`);
   // cici's own repository: the cases the judge is tested on are changed only with the owner's approval.
   const owner = files.filter(f => (CASE.test(f.path) || CASE.test(f.from ?? '')) && f.status !== 'added').map(f => ({ file: f.path, why: 'It changes or removes a case the judge is tested on' }));
+  if (generatedChanged) owner.push({ file: 'cici.json', why: 'It changes which generated files the judge does not read' });
   const own = files.find(f => JUDGE.test(f.path));
   if (own) ask(own.path, 'This changes the judge itself. Is it at least as strict, and do the measured cases show it?');
   const all = asked.map((q, i) => ({ id: i + 1, ...q }));
