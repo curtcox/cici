@@ -104,7 +104,7 @@ function askAcross(files, ask) {
   if (shrunk.length && born.length) ask(shrunk[0].path, `Code moved to ${born.map(f => f.path).slice(0, 6).join(', ')}. Could a reader understand each file by itself, and would they know where to look?`, null, true);
 }
 
-const CASE = /^judge\/cases\//, JUDGE = /^(judge\/(?!cases\/)|src\/(judge|prompt|rules|change|checks|git)\.js|\.github\/workflows\/collect\.yml)/;
+const CASE = /^judge\/cases\//, JUDGE = /^(judge\/(?!cases\/)|src\/(judge\/|git\.js$)|\.github\/workflows\/collect\.yml$)/;
 
 /**
  * @param {{diff: string, unread?: object[], checks?: object[], generatedChanged?: boolean}} change @param {{gone?: string[]}} [results] tests that ran on the base and not here

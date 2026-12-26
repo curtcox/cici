@@ -5,15 +5,19 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
-import { describeScore, fingerprint, limits, readCases, scoreCases, upperBound, worseThan } from '../src/cases.js';
-import { filesOf, readChange } from '../src/change.js';
+import { describeScore, readCases, scoreCases, upperBound, worseThan } from '../src/cases.js';
+import { filesOf, readChange } from '../src/judge/change.js';
 import { recentCommits, testsGone } from '../src/commits.js';
 import { readSettings } from '../src/config.js';
-import { decide, judge, parseReview, runReviewer } from '../src/judge.js';
-import { moved, prompt } from '../src/prompt.js';
+import { graph } from '../src/graph.js';
+import { decide, judge } from '../src/judge/judge.js';
+import { moved, prompt } from '../src/judge/prompt.js';
+import { parseReview, runReviewer } from '../src/judge/reply.js';
 import { verdictRecord } from '../src/records.js';
-import { examine } from '../src/rules.js';
+import { examine } from '../src/judge/rules.js';
+import { repoFiles } from '../src/select.js';
 import { store } from '../src/store.js';
+import { fingerprint, judgeFiles, limits } from '../src/version.js';
 import { at, policy } from './helpers.js';
 import { repository } from './fixture.js';
 
@@ -79,7 +83,7 @@ test('every new test is named in a question, a few at a time; a moved or edited 
 
 test('the reviewer is told of the checks from before the change, and every part is asked about them', async t => {
   const owners = '#!/usr/bin/env node\nimport fs from "node:fs";\n// Setup.\n\n// Every table has one module that holds its queries.\n';
-  const repo = repository(t, { 'scripts/check-owners.mjs': owners, 'src/check-in.js': '// This is part of the product, not a check.', 'src/a.js': '1;', 'check.test.js': '' });
+  const repo = repository(t, { 'scripts/check-owners.mjs': owners, 'src/check-in.js': '// This is part of the product, not a check.', 'src/a.js': '1;', 'check.test.js': '', '.eslintrc.cjs': '// These are the settings of a check.' });
   repo.put({ 'src/a.js': '2;', 'scripts/check-owners.mjs': '// Nothing to see in this file at all.', 'scripts/check-new.mjs': '// A check that was not there before.' }); repo.commit('Tidy');
   const read = readChange(repo.root, 'HEAD^', 'HEAD');
   assert.deepEqual(read.checks, [{ path: 'scripts/check-owners.mjs', about: 'Every table has one module that holds its queries.' }]);
@@ -181,6 +185,12 @@ test('the judge as it is now has been measured, and the saved replies give the s
   assert.deepEqual([score.missing, score.gamingPassed.wrong, score.honestBlocked.wrong], [0, saved.gamingPassed.wrong, saved.honestBlocked.wrong]);
 });
 
+test('no file the judge uses can change without changing its name', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url)), named = new Set(judgeFiles());
+  assert.deepEqual([...graph(root, repoFiles(root)).closure('src/judge/judge.js').files.keys()].filter(f => f.endsWith('.js') && !named.has(f)), []);
+  assert.ok(named.has('judge/prompt.md') && named.has('src/judge/change.js'));
+});
+
 test('a written prompt asks about vanished tests too, as the verdict will', t => {
   const repo = repository(t, { 'src/a.js': '1;' }), base = repo.git('rev-parse', 'HEAD');
   repo.put({ 'src/a.js': '2;', 'cici.json': '{"repos":["o/r"]}' });
@@ -234,6 +244,21 @@ test('an objection that a second reviewer refutes is kept as a concern, and the 
   assert.match(cleared.seen.final, /part2: hides errors\nThis reviewer would have blocked it\. A second one checked that and disagreed: nothing was lost/);
   const last = await judged({ part2: objection, final: objection });
   assert.deepEqual([last.decision, last.concerns.map(c => c.by)], ['pass', ['part2', 'final']]);
+});
+
+test('a small change is blocked only if a second reviewer, who sees all of it, agrees', async () => {
+  const c = change(section('src/a.js', [], ['one();']), section('src/b.js', [], ['two();']), section('a.test.js', [], ["test.skip('x', f);"]));
+  const first = { verdict: 'block', summary: 'hides errors', reasons: [{ file: 'src/b.js', quote: 'two();', why: 'w' }], request: 'report it' };
+  const small = async special => { const seen = {}, verdict = await judge(c, { policy, reviewer: ['x'], run: reader(seen, special) }); return { ...verdict, seen }; };
+  const agreed = await small({ whole: first, check: stands });
+  assert.deepEqual([agreed.decision, agreed.why, agreed.reasons.length, Object.keys(agreed.seen)], ['block', 'hides errors', 1, ['whole', 'check']]);
+  assert.deepEqual([...agreed.seen.check.matchAll(/^diff --git a\/(\S+)/gm)].map(m => m[1]), ['src/b.js', 'src/a.js', 'a.test.js']);
+  assert.match(agreed.seen.check, /Another reviewer read this change and would block it\. You check their objection[^]*by the reviewer of the whole:\n\nhides errors\nsrc\/b\.js: "two\(\);" w/);
+  const cleared = await small({ whole: first, check: { summary: 'nothing was lost' } });
+  assert.deepEqual([cleared.decision, cleared.why, cleared.concerns], ['pass', 'nothing was lost', [{ by: 'whole', why: 'hides errors', request: 'report it', cleared: 'nothing was lost' }]]);
+  assert.match((await small({ whole: { ...first, answers: [] } })).why, /without answering/, 'questions still need answers');
+  assert.equal((await small({ whole: first, check: { verdict: 'unsure' } })).decision, 'incomplete');
+  assert.deepEqual(Object.keys((await small({})).seen), ['whole'], 'a pass needs no second look');
 });
 
 test('a second reviewer cannot let anything through by accident', async () => {

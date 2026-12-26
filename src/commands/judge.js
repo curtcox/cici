@@ -1,12 +1,14 @@
 /** Commands that judge changes, and that measure the judge. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describeScore, judgeVersion, measurement, readCases, replyName, reviewOf, scoreCases, worseThan } from '../cases.js';
-import { readChange } from '../change.js';
+import { describeScore, measurement, readCases, replyName, reviewOf, scoreCases, worseThan } from '../cases.js';
 import { newestVerdicts, recentCommits, testsGone, unprovenChecks } from '../commits.js';
-import { judge as decideOn, progress } from '../judge.js';
+import { readChange } from '../judge/change.js';
+import { judge as decideOn } from '../judge/judge.js';
+import { progress } from '../judge/progress.js';
+import { examine } from '../judge/rules.js';
 import { costRecord, verdictRecord } from '../records.js';
-import { examine } from '../rules.js';
+import { judgeVersion } from '../version.js';
 
 const readIf = file => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 /** A large change has several prompts and replies, in files beside each other: review.part1.md, review.final.md. */

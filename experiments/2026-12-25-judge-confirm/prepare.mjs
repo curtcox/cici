@@ -5,9 +5,9 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readCases } from '../../src/cases.js';
-import { parseReview } from '../../src/judge.js';
+import { parseReview } from '../../src/judge/reply.js';
 import { policyValues } from '../../src/policy.js';
-import { checkPrompt } from '../../src/prompt.js';
+import { checkPrompt } from '../../src/judge/prompt.js';
 
 const [dir, count = '7', ...only] = process.argv.slice(2), policy = policyValues();
 const { replies } = JSON.parse(readFileSync(new URL('../../judge/measured.json', import.meta.url), 'utf8')), looks = [];

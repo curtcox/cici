@@ -1,7 +1,7 @@
 /** Reads a change as data. Nothing in it is run, and nothing it contains decides how it is read. */
 import { matchesGlob } from 'node:path';
 import { checksAt } from './checks.js';
-import { git, gitRaw } from './git.js';
+import { git, gitRaw } from '../git.js';
 
 const commitOf = (root, ref) => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
 

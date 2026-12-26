@@ -1,11 +1,11 @@
 /** Which files are tests and checks, and what checks a repository has. */
-import { git, gitRaw, lines } from './git.js';
+import { git, gitRaw, lines } from '../git.js';
 
 export const isTest = p => /(\.(test|spec)\.|(^|\/)(tests?|__tests__|e2e|spec)\/)/.test(p);
 export const isCheck = p => /^\.github\/|(^|\/)(package|cici|tsconfig[^/]*|\.eslintrc[^/]*)\.json$|\.config\.[cm]?[jt]s$|(^|\/)[^/]*(check|lint|baseline|ratchet|budget|threshold|limit|gate|verify)[^/]*\.(m?js|c?js|ts|json|sh|py|ya?ml)$|\.husky\/|(^|\/)\.?hooks\//i.test(p);
 
 /** Programs that check the code, not their settings and not product code with a name like theirs. */
-const isProgram = p => /\.([cm]?[jt]s|sh|py)$/.test(p) && !/\.config\.|(^|\/)(src|frontend|packages|docs|samples|examples|vendor|node_modules)\//.test(p) && !isTest(p) && (isCheck(p) || /(^|\/)(checks|[\w-]*lint-rules)\//.test(p));
+const isProgram = p => /\.([cm]?[jt]s|sh|py)$/.test(p) && !/\.config\.|(^|\/)\.[\w-]+\.[^/]+$|(^|\/)(src|frontend|packages|docs|samples|examples|vendor|node_modules)\//.test(p) && !isTest(p) && (isCheck(p) || /(^|\/)(checks|[\w-]*lint-rules)\//.test(p));
 
 /** What a program says about itself: its first comment that is a sentence. */
 function about(source) {

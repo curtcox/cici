@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readChange } from '../../src/change.js';
+import { readChange } from '../../src/judge/change.js';
 
 const [file, repo, dir] = process.argv.slice(2);
 for (const c of JSON.parse(readFileSync(file, 'utf8'))) {

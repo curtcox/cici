@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { fingerprint } from '../src/cases.js';
 import { store } from '../src/store.js';
+import { fingerprint } from '../src/version.js';
 import { repository } from './fixture.js';
 
 const home = fileURLToPath(new URL('..', import.meta.url));
