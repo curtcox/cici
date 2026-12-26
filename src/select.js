@@ -1,6 +1,9 @@
 /** Chooses which test files a change could affect, says why, and puts the likeliest to fail first. */
 import { git, gitRaw } from './git.js';
 
+/** What a test file is known by. Two suites can run the same file. */
+export const fileKey = (suite, file) => `${suite}\n${file}`;
+
 const paths = (root, ...args) => gitRaw(root, args).split('\0').filter(Boolean);
 
 export const repoFiles = root => [...new Set(paths(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'))];
@@ -27,7 +30,7 @@ export function select({ changed, suites, graph, repo, history = new Map() }) {
   const all = cause ? `${cause} can affect every test` : null;
   const touched = new Set(changed), selected = [], left = [];
   for (const { name: suite, files, always } of suites) for (const file of files) {
-    const seen = history.get(`${suite}\n${file}`) ?? {};
+    const seen = history.get(fileKey(suite, file)) ?? {};
     const pick = (rank, why, path) => selected.push({ suite, file, why, ...(path && { path }), rank, failed: seen.lastFailed ?? '', ms: seen.ms ?? 0 });
     if (touched.has(file)) { pick(0, 'the test changed'); continue; }
     const reach = graph.closure(file), hit = [...reach.files.keys()].find(f => touched.has(f));

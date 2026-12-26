@@ -30,7 +30,7 @@ test('time spent red counts only the part inside the window', () => {
 
 test('a job that passes and fails on one commit is unstable; a retry does not hide it', () => {
   const a = look([run(20, { x: 'failure' }, { id: 1 }), run(20, { x: 'success' }, { id: 1, attempt: 2 }), run(21, { x: 'success' })]);
-  assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], mixed: 1, repeated: 1 });
+  assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], repeated: 1 });
 });
 
 test('trends need enough runs, and say which way is better', () => {

@@ -1,4 +1,6 @@
 /** Turns what a repository's own CI uploaded into evidence. It is untrusted: only expected shapes get through. */
+import { parseJUnit } from './junit.js';
+
 const OUTCOMES = new Set(['passed', 'reused', 'failed', 'error', 'flaky', 'skipped']);
 const FINDINGS = new Set(['flaky', 'order-dependent', 'collides', 'slow']);
 const string = (x, max = 500) => (typeof x === 'string' ? x.slice(0, max) : null);
@@ -33,5 +35,25 @@ export function fromProbe(run, job, data) {
       ...base(run, 'finding', job, `/${i}`), finding: f.finding, file: string(f.file), test: string(f.test), detail: string(f.detail), ms: count(f.ms), state: list(f.state, 5).map(x => string(x, 200)).filter(Boolean)
     })),
     { ...base(run, 'probe', job, ''), probed: count(data.probed), independent: count(data.independent), files: list(data.files, 1e5).map(f => string(f)).filter(Boolean), left: count(data.left) }
+  ];
+}
+
+/** @param {string} check the report's name @param {string} xml JUnit, from any test runner @param {object | null} env */
+function fromJUnit(run, job, check, xml, env) {
+  return parseJUnit(xml).slice(0, 50_000).map((test, i) => ({
+    ...base(run, 'result', job, `/${check}/${i}`), check, test: test.name, outcome: test.outcome, ms: test.ms, attempt: run.attempt,
+    env: env && { os: string(env.os, 40), node: string(env.node, 40) }
+  }));
+}
+
+/** Everything one uploaded artifact says. @param {{name: string, text: string}[]} files */
+export function fromArtifact(run, job, files) {
+  const json = name => { const f = files.find(x => x.name === name); return f && JSON.parse(f.text); };
+  const tested = json('run.json'), probed = json('probe.json');
+  let env = null;
+  try { env = json('env.json') ?? null; } catch { /* recorded as unknown */ }
+  return [
+    ...(tested ? fromTestRun(run, job, tested) : []), ...(probed ? fromProbe(run, job, probed) : []),
+    ...files.filter(f => f.name.endsWith('.xml')).flatMap(f => fromJUnit(run, job, f.name.replace(/\.xml$/, ''), f.text, env))
   ];
 }

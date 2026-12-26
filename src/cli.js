@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import * as evidenceCommands from './commands/evidence.js';
 import * as judgeCommands from './commands/judge.js';
 import * as testCommands from './commands/tests.js';
-import { generatedFiles, policyValues } from './policy.js';
-import { responsePolicy } from './respond.js';
+import { readSettings } from './config.js';
 import { store } from './store.js';
 
 const HELP = `cici: continuous improvement for continuous integration
@@ -62,11 +60,7 @@ const commands = { ...testCommands, ...judgeCommands, ...evidenceCommands };
 
 try {
   const { values, positionals: [command, argument] } = parseArgs({ allowPositionals: true, options });
-  const config = () => {
-    const { repos, policies, responses, generated, reviewer = null } = JSON.parse(readFileSync(values.config, 'utf8'));
-    return { repos, policy: policyValues(policies), responses: responsePolicy(responses), generated: generatedFiles(generated), reviewer };
-  };
   if (values.help || !command) console.log(HELP);
   else if (!Object.hasOwn(commands, command)) { console.error(`Unknown command: ${command}\n\n${HELP}`); process.exitCode = 2; }
-  else await commands[command]({ values, argument, config, store: () => store(values.store) });
+  else await commands[command]({ values, argument, config: () => readSettings(values.config), store: () => store(values.store) });
 } catch (error) { console.error(`cici: ${error.message}`); process.exitCode = 1; }

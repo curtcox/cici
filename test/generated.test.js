@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { unprovenChecks } from '../src/cases.js';
+import { unprovenChecks } from '../src/commits.js';
+import { generatedFiles } from '../src/config.js';
 import { filesOf, leaveOut, readChange } from '../src/change.js';
 import { judge } from '../src/judge.js';
-import { generatedFiles } from '../src/policy.js';
 import { examine } from '../src/rules.js';
 import { policy, run } from './helpers.js';
 import { repository } from './fixture.js';

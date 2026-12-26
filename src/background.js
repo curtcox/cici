@@ -1,22 +1,18 @@
 /** Runs tests on a snapshot while work goes on. A newer run replaces an older one, which notices and stops. */
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { setPriority } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readJson, replaceFile } from './files.js';
 import { git, withWorktree } from './git.js';
 import { localState, snapshotTree, stateDir } from './local.js';
 import { runTests, summary } from './run.js';
 import { readConfig } from './suites.js';
 
 const statusFile = root => join(stateDir(root), 'background.json');
-const readStatus = root => (existsSync(statusFile(root)) ? JSON.parse(readFileSync(statusFile(root), 'utf8')) : null);
-function writeStatus(root, status) {
-  const file = statusFile(root), temporary = `${file}.${process.pid}`;
-  writeFileSync(temporary, JSON.stringify(status));
-  renameSync(temporary, file);
-}
+const readStatus = root => readJson(statusFile(root));
+const writeStatus = (root, status) => replaceFile(statusFile(root), JSON.stringify(status));
 
 /** Starts a run of the files as they are now and returns at once. */
 export function startBackground(root, { base, scope }) {

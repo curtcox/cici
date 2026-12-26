@@ -1,9 +1,10 @@
 /** What this checkout already knows: earlier results and the exact inputs they were for. Kept inside .git, never committed. */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readRecords, recordLines, replaceFile } from './files.js';
 import { git, gitRaw } from './git.js';
-import { shared } from './select.js';
+import { fileKey, shared } from './select.js';
 
 const KEEP = 50_000;
 export const bad = r => r.outcome === 'failed' || r.outcome === 'error' || r.outcome === 'flaky';
@@ -28,26 +29,18 @@ export function stateDir(root) {
 /** @param {string} dir where results are kept */
 export function localState(dir) {
   const file = join(dir, 'results.ndjson');
-  const read = () => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap(line => {
-    // Half-written lines are lost work, not lost evidence: the test just runs again.
+  const read = () => readRecords(file).flatMap(line => {
+    // Damaged lines are lost work, not lost evidence: the test just runs again.
     try { return [JSON.parse(line)]; } catch { return []; }
-  }) : []);
-  return {
-    dir, read,
-    add(results) {
-      const all = [...read(), ...results].slice(-KEEP);
-      const temporary = `${file}.${process.pid}`;
-      writeFileSync(temporary, all.map(r => `${JSON.stringify(r)}\n`).join(''));
-      renameSync(temporary, file);
-    }
-  };
+  });
+  return { dir, read, add: results => replaceFile(file, recordLines([...read(), ...results].slice(-KEEP))) };
 }
 
 /** Summaries by suite and file, for ordering and for reuse. */
 export function history(results) {
   const byFile = new Map(), byDigest = new Map();
-  for (const run of Map.groupBy(results, r => `${r.suite}\n${r.file}\n${r.at}`).values()) {
-    const { suite, file, at, digest } = run[0], key = `${suite}\n${file}`, failing = run.some(bad);
+  for (const run of Map.groupBy(results, r => `${fileKey(r.suite, r.file)}\n${r.at}`).values()) {
+    const { suite, file, at, digest } = run[0], key = fileKey(suite, file), failing = run.some(bad);
     const seen = byFile.get(key) ?? {};
     byFile.set(key, { failing, lastFailed: failing ? at : seen.lastFailed, ms: run.reduce((s, r) => s + (r.ms ?? 0), 0) });
     if (!digest) continue;

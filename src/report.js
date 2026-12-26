@@ -1,8 +1,8 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
 import { median } from './analyze.js';
 import { proposals, responsePolicy } from './respond.js';
+import { DAY } from './time.js';
 
-const DAY = 86_400_000;
 /** Names come from other repositories, so nothing in them may act as markup. */
 export const text = s => String(s).replace(/[\r\n]+/g, ' ').slice(0, 160).replace(/[\\`*_{}[\]<>|#~]/g, c => `&#${c.charCodeAt(0)};`);
 export function duration(ms) {

@@ -26,6 +26,13 @@ test('a wrong command or option is an error in one line, and help lists every co
   for (const name of ['test', 'status', 'probe', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
 });
 
+test('a misspelled or missing configuration is an error, whichever command reads it', t => {
+  const { cici, put } = setup(t, source);
+  assert.match(cici('policy', '--config', 'nowhere.json').err, /^cici: No nowhere\.json here\n$/);
+  put({ 'cici.json': '{"repos":["o/r"],"polices":{}}' });
+  for (const command of ['policy', 'test']) assert.match(cici(command).err, /unknown section "polices"/, command);
+});
+
 test('test explains its choice without running, then runs, saves and fails with the tests', t => {
   const { cici, put, read, root } = setup(t, source);
   put({ 'src/a.js': 'export const a = 2;' });

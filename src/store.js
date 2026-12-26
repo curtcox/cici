@@ -1,6 +1,7 @@
 /** Evidence on disk: evidence/<owner>/<repo>/<yyyy-mm>.ndjson, one JSON record per line, in time order. */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { readRecords, recordLines, replaceFile } from './files.js';
 
 const REPO = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.+$)[A-Za-z0-9._-]+$/;
 export function checkRepo(repo) {
@@ -10,9 +11,9 @@ export function checkRepo(repo) {
 
 export function store(root) {
   const base = repo => join(root, 'evidence', checkRepo(repo));
-  const parse = file => existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line, i) => {
+  const parse = file => readRecords(file).map((line, i) => {
     try { return JSON.parse(line); } catch { throw new Error(`${file}:${i + 1} is not valid JSON`); }
-  }) : [];
+  });
   return {
     root,
     /** Every record of a repository, oldest first. */
@@ -32,7 +33,7 @@ export function store(root) {
         for (const r of incoming) { if (!byKey.has(r.key)) added++; byKey.set(r.key, r); }
         const sorted = [...byKey.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.key < b.key ? -1 : 1));
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, sorted.map(r => `${JSON.stringify(r)}\n`).join(''));
+        replaceFile(file, recordLines(sorted));
       }
       return added;
     }

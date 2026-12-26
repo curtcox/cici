@@ -3,12 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseJUnit } from './junit.js';
-import { resultRecord, runRecord } from './records.js';
-import { fromProbe, fromTestRun } from './uploads.js';
+import { runRecord } from './records.js';
 import { checkRepo } from './store.js';
+import { DAY } from './time.js';
+import { fromArtifact } from './uploads.js';
 
-const DAY = 86_400_000;
 const MAX_ARTIFACT = 20 * 1024 * 1024;
 export const ARTIFACT = 'cici-results';
 
@@ -28,21 +27,9 @@ export function unzip(bytes) {
 }
 
 async function testResults(api, run) {
-  const list = await api.all(`/repos/${run.repo}/actions/runs/${run.run}/artifacts`, 'artifacts');
-  const mine = list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired);
-  const records = [];
-  for (const artifact of mine) {
-    const files = unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${artifact.id}/zip`, MAX_ARTIFACT));
-    const json = name => { const f = files.find(x => x.name === name); return f && JSON.parse(f.text); };
-    const [tested, probed] = [json('run.json'), json('probe.json')];
-    if (tested) records.push(...fromTestRun(run, artifact.name, tested));
-    if (probed) records.push(...fromProbe(run, artifact.name, probed));
-    let env = null;
-    try { env = JSON.parse(files.find(f => f.name === 'env.json')?.text ?? 'null'); } catch { /* recorded as unknown */ }
-    for (const file of files.filter(f => f.name.endsWith('.xml'))) {
-      const check = file.name.replace(/\.xml$/, '');
-      parseJUnit(file.text).forEach((test, index) => records.push(resultRecord({ run, job: artifact.name, check, index, test, env: env && { os: String(env.os), node: String(env.node) } })));
-    }
+  const list = await api.all(`/repos/${run.repo}/actions/runs/${run.run}/artifacts`, 'artifacts'), records = [];
+  for (const artifact of list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired)) {
+    records.push(...fromArtifact(run, artifact.name, unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${artifact.id}/zip`, MAX_ARTIFACT))));
   }
   return records;
 }

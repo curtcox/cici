@@ -2,6 +2,7 @@
  * What to do about each kind of finding. Like every policy these are guesses: cici.json can change them, and the
  * report says when a response is not working.
  */
+import { DAY } from './time.js';
 
 export const RESPONSES = {
   'red': { action: 'now', do: 'Fix it before other work', why: 'Everything built on a broken main is harder to trust', wrongIf: 'Fixes at once are often undone or hurried' },
@@ -27,7 +28,7 @@ export function responsePolicy(overrides = {}) {
 
 /** Everything wrong now, each with a name that stays the same from day to day. */
 export function currentFindings(a, { policy, now }) {
-  const found = new Map(), recent = new Date(now - policy.missDays * 86_400_000).toISOString();
+  const found = new Map(), recent = new Date(now - policy.missDays * DAY).toISOString();
   const add = (finding, subject, detail) => found.has(`${finding}/${subject}`) || found.set(`${finding}/${subject}`, { id: `${finding}/${subject}`, finding, subject, detail });
   for (const w of a.red) for (const j of w.jobs) add(j.always ? 'always-red' : 'red', `${w.workflow}: ${j.name}`, `failing since ${j.since.slice(0, 10)}${j.step ? `, at "${j.step}"` : ''}`);
   for (const f of a.testFindings) add(f.finding, f.test, `${f.detail}${f.state?.length ? `; perhaps through ${f.state.join(', ')}` : ''}`);
@@ -53,7 +54,7 @@ export function respond({ repo, records, findings, responses, now }) {
 
 /** Responses that have had long enough to work and did not. */
 export function proposals(records, { policy, now }) {
-  const late = policy.responseDays * 86_400_000;
+  const late = policy.responseDays * DAY;
   return [...Map.groupBy(records.filter(r => r.kind === 'response'), r => r.finding)].flatMap(([finding, list]) => {
     const stuck = list.filter(r => !r.closedAt && now - Date.parse(r.at) > late);
     if (!stuck.length || stuck.length * 2 < list.length) return [];

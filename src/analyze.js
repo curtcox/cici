@@ -1,5 +1,7 @@
 /** Turns one repository's evidence into the answers the report gives. */
-const DAY = 86_400_000;
+import { newestVerdicts } from './commits.js';
+import { DAY } from './time.js';
+
 const time = iso => Date.parse(iso);
 export function median(values) {
   const v = values.filter(x => x != null).sort((a, b) => a - b);
@@ -84,7 +86,7 @@ function unstableJobs(runs) {
   const jobs = groups(mixed.flat(), j => `${j.workflow}\n${j.name}`).map(g => ({
     workflow: g[0].workflow, name: g[0].name, commits: new Set(g.map(j => j.commit)).size, failed: g.filter(failed).length, runs: g.length
   })).sort((a, b) => b.failed - a.failed);
-  return { jobs, mixed: mixed.length, repeated: repeated.length };
+  return { jobs, repeated: repeated.length };
 }
 
 function repeats(byWorkflow, policy) {
@@ -111,17 +113,7 @@ function testFindings(past) {
 function selections(past, from) {
   const list = past.filter(r => r.kind === 'selection' && r.finished), recent = list.filter(r => time(r.at) >= from);
   const checked = recent.filter(r => r.scope === 'full' && r.left > 0);
-  return { runs: recent.length, checked: checked.length, missed: checked.filter(r => r.missed.length).length, left: median(recent.map(r => r.left / ((r.left + r.selected) || 1))), firstFailureMs: median(recent.map(r => r.firstFailureMs)) };
-}
-
-/** One verdict for each commit: a reviewed one over an unreviewed one, then the newest. */
-export function newestVerdicts(records) {
-  const byCommit = new Map();
-  for (const v of records.filter(r => r.kind === 'verdict')) {
-    const old = byCommit.get(v.commit);
-    if (!old || v.model || !old.model) byCommit.set(v.commit, v);
-  }
-  return [...byCommit.values()];
+  return { runs: recent.length, checked: checked.length, missed: checked.filter(r => r.missed.length).length, left: median(recent.map(r => r.left / ((r.left + r.selected) || 1))) };
 }
 
 const UPLOADED = new Set(['result', 'selection', 'finding', 'probe']);
@@ -138,7 +130,7 @@ export function analyze(records, { policy, now = Date.now() }) {
   const onMain = recent.filter(r => r.onDefault);
   const collections = past.filter(r => r.kind === 'collection');
   return {
-    runs: runs.length, recentRuns: recent.length, first: runs[0]?.at ?? null, last: runs.at(-1)?.at ?? null,
+    recentRuns: recent.length, first: runs[0]?.at ?? null,
     workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
     redShare: main.length && runs.length ? Math.max(...main.map(w => redMs(w, from, now))) / (now - from) : null,
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),

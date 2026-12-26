@@ -1,15 +1,12 @@
 /** Reads the "tests" part of cici.json and finds each suite's files. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { matchesGlob, join } from 'node:path';
 import { ADAPTERS } from './adapters.js';
-import { policyValues } from './policy.js';
+import { readSettings } from './config.js';
 import { repoFiles } from './select.js';
 
 export function readConfig(root) {
-  const file = join(root, 'cici.json');
-  if (!existsSync(file)) throw new Error('No cici.json here');
-  const config = JSON.parse(readFileSync(file, 'utf8'));
-  const repo = repoFiles(root), tests = config.tests ?? [];
+  const { tests, policy, base, quarantine } = readSettings(join(root, 'cici.json')), repo = repoFiles(root);
   const names = new Set();
   const suites = tests.map(t => {
     if (!t.name || names.has(t.name)) throw new Error('cici.json: every test suite needs its own "name"');
@@ -24,5 +21,5 @@ export function readConfig(root) {
     if (!files.length) throw new Error(`cici.json: suite "${t.name}" matches no files`);
     return { ...t, files };
   });
-  return { root, repo, suites, policy: policyValues(config.policies), base: config.base ?? 'origin/main', quarantine: config.quarantine ?? [] };
+  return { root, repo, suites, policy, base, quarantine };
 }

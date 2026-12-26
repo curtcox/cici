@@ -58,15 +58,6 @@ export function runRecord({ repo, run, jobs, defaultBranch, keepStepMs }) {
   };
 }
 
-/** One test's result, tied to the run that produced it. */
-export function resultRecord({ run, job, check, index, test, env }) {
-  return {
-    schema: 1, kind: 'result', repo: run.repo, at: run.at, key: `result/${run.repo}/${run.run}/${run.attempt}/${job ?? ''}/${check}/${index}`,
-    commit: run.commit, onDefault: run.onDefault, check, test: test.name, outcome: test.outcome, ms: test.ms, attempt: run.attempt,
-    env: env ?? null, source: { run: run.run }
-  };
-}
-
 /** One use of an AI model. A price nobody measured is null, never zero. */
 export function costRecord({ repo, at, purpose, model, tokens, usd = null }) {
   if (!purpose || !model || !Number.isInteger(tokens) || tokens < 0 || (usd != null && !(usd >= 0))) throw new Error('A cost needs a purpose, a model, whole tokens, and a price or none');

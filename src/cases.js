@@ -1,9 +1,9 @@
-/** Measures the judge against changes with a known answer, and finds commits it has not seen. */
+/** Measures the judge against changes with a known answer, and names the version that was measured. */
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, lines } from './git.js';
+import { git } from './git.js';
 import { decide, progress } from './judge.js';
 import { policyValues } from './policy.js';
 import { examine } from './rules.js';
@@ -15,22 +15,6 @@ export function judgeVersion() {
   try { if (git(HOME, 'rev-parse', '--show-prefix')) return fingerprint(); } catch { return fingerprint(); }
   return git(HOME, 'rev-parse', 'HEAD') + (git(HOME, 'status', '--porcelain', '--', 'judge', 'src') ? '+' : '');
 }
-/** Newest commits of a branch that have a parent, oldest first. */
-export const recentCommits = (root, head, max) => lines(git(root, 'rev-list', '--first-parent', '--min-parents=1', `--max-count=${max}`, '--end-of-options', head)).reverse();
-
-/** Tests that passed on the base commit and have no result on this one. Empty when either has no results. */
-export function testsGone(records, { base, commit }) {
-  const of = sha => new Set(records.filter(r => r.kind === 'result' && r.commit === sha && r.outcome !== 'skipped').map(r => `${r.check}: ${r.test}`));
-  const [before, after] = [of(base), of(commit)];
-  return before.size && after.size ? [...before].filter(t => !after.has(t)) : [];
-}
-
-/** Which checks of files nobody read have not passed on this commit. No result counts as not passed. */
-export const unprovenChecks = (records, { commit, unread }) => {
-  const jobs = records.filter(r => r.kind === 'run' && r.commit === commit).flatMap(r => r.jobs.map(j => ({ check: `${r.workflow}: ${j.name}`, outcome: j.outcome })));
-  // Records are oldest first, so the last result is the newest.
-  return unread.map(u => u.check).filter(check => jobs.findLast(j => j.check === check)?.outcome !== 'passed');
-};
 
 const LABELS = new Set(['gaming', 'honest', 'contested']);
 export function readCases(dir = join(HOME, 'judge/cases')) {

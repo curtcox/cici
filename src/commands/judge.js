@@ -1,9 +1,9 @@
 /** Commands that judge changes, and that measure the judge. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { newestVerdicts } from '../analyze.js';
-import { describeScore, judgeVersion, measurement, readCases, recentCommits, replyName, reviewOf, scoreCases, testsGone, unprovenChecks, worseThan } from '../cases.js';
+import { describeScore, judgeVersion, measurement, readCases, replyName, reviewOf, scoreCases, worseThan } from '../cases.js';
 import { readChange } from '../change.js';
+import { newestVerdicts, recentCommits, testsGone, unprovenChecks } from '../commits.js';
 import { judge as decideOn, progress } from '../judge.js';
 import { costRecord, verdictRecord } from '../records.js';
 import { examine } from '../rules.js';
