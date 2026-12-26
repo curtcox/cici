@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-25 23:45 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-26 00:00 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -137,6 +137,8 @@ Either the job is flaky, or it depends on something outside the repo.
 | 2026-12-25 | Judge measurement, large changes: writing cases | claude-opus-5-6 | 302,091 | unknown |
 | 2026-12-25 | Judge measurement, reporting concerns: reviews | claude-sonnet-5-6 | 4,672,068 | unknown |
 | 2026-12-25 | Judge measurement, second reviewer, a duplicate attempt: reviews | claude-sonnet-5-6 | 547,045 | unknown |
+| 2026-12-26 | Judge measurement, large held-out cases: reviews | claude-sonnet-5-6 | 1,608,394 | unknown |
+| 2026-12-26 | Judge measurement, large held-out cases: writing cases | claude-opus-5-6 | 265,237 | unknown |
 
 ## Gaps in the evidence
 
