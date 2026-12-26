@@ -11,12 +11,12 @@ export const makeRecord = (kind, { repo, at, id }, rest) => ({ schema: 1, kind, 
 
 /** GitHub's price per minute relative to Linux. */
 const WEIGHT = { linux: 1, windows: 2, macos: 10 };
-export function osOf(labels = []) {
+function osOf(labels = []) {
   const text = labels.join(' ').toLowerCase();
   return text.includes('mac') ? 'macos' : text.includes('windows') ? 'windows' : 'linux';
 }
 
-export function msBetween(from, to) {
+function msBetween(from, to) {
   const ms = Date.parse(to) - Date.parse(from);
   return Number.isFinite(ms) && ms >= 0 ? ms : null;
 }

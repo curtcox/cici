@@ -10,7 +10,7 @@ import { DAY } from './time.js';
 import { fromArtifact } from './uploads.js';
 
 const MAX_ARTIFACT = 20 * 1024 * 1024;
-export const ARTIFACT = 'cici-results';
+const ARTIFACT = 'cici-results';
 
 /**
  * Files in a zip, read to memory. Nothing is unpacked to disk, so a hostile path has no effect.

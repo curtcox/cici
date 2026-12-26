@@ -76,3 +76,12 @@ test('bisect finds the commit that broke a test written later', async t => {
   await assert.rejects(bisect({ config: repo.config(), test: 'a.test.js > a', good: culprit }), /does not pass on/);
   assert.ok(existsSync(join(repo.root, 'src/a.js')) && worktrees(repo) === 1);
 });
+
+test('bisect works on a suite that is only a command', async t => {
+  const repo = repository(t, { 'size.txt': '1' }), good = repo.commit('good');
+  repo.put({ 'size.txt': '9' });
+  const culprit = repo.commit('the culprit');
+  repo.commit('later');
+  const found = await bisect({ config: repo.config({ tests: [{ name: 'size', adapter: 'command', run: 'grep -q 1 size.txt' }] }), test: 'size', good });
+  assert.deepEqual([found.commit, found.exact], [culprit, true]);
+});

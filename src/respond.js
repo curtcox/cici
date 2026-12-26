@@ -6,7 +6,7 @@ import { decisive, failed, passed } from './outcomes.js';
 import { makeRecord } from './records.js';
 import { DAY } from './time.js';
 
-export const RESPONSES = {
+const RESPONSES = {
   'red': { action: 'now', do: 'Fix it before other work', why: 'Everything built on a broken main is harder to trust', wrongIf: 'Fixes at once are often undone or hurried' },
   'always-red': { action: 'now', do: 'Fix it, or remove it and say why', why: 'A check that always fails hides every new failure behind it', wrongIf: 'These recover without anyone acting' },
   'missed': { action: 'now', do: 'Find a cheaper check that would have caught it, and add it or say why not', why: 'What got through once gets through again', wrongIf: 'The checks added this way never fail' },

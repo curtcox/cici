@@ -107,28 +107,30 @@ export async function probe({ config, state, minutes = config.policy.probeMinute
 /** Tests whose result depends on which others ran first, and which one that is. */
 async function dependent({ go, suite, steady, order, policy }) {
   const suspects = new Set([...steady].filter(([, o]) => o === 'failed').map(([t]) => t)), tests = order.filter(t => steady.has(t));
-  if (ADAPTERS[suite.adapter].canShuffle) {
+  const { canShuffle } = ADAPTERS[suite.adapter];
+  if (canShuffle) {
     for (let seed = 1; seed <= policy.probeShuffles; seed++) for (const r of await go({ seed })) if (steady.get(r.test) === 'passed' && bad(r)) suspects.add(r.test);
   } else tests.slice(1).forEach(t => suspects.add(t));
   const found = [];
   for (const test of suspects) {
-    const outcome = async others => (await go({ only: [...others, test] })).find(r => r.test === test)?.outcome;
-    const inFile = steady.get(test), single = await outcome([]);
-    // Undefined means the name could not be selected by itself, which proves nothing.
-    if (single === undefined || (single === 'passed') === (inFile === 'passed')) {
-      if (single === 'passed' && inFile === 'passed' && ADAPTERS[suite.adapter].canShuffle) found.push({ test, detail: 'passes by itself and in the usual order, and fails in some others' });
+    const after = async others => (await go({ only: [...others, test] })).find(r => r.test === test);
+    const passesInFile = steady.get(test) === 'passed', single = await after([]);
+    const asInFile = async others => passed(await after(others)) === passesInFile;
+    // Without a result, the name could not be selected by itself, which proves nothing.
+    if (!single || passed(single) === passesInFile) {
+      if (single && passesInFile && canShuffle) found.push({ test, detail: 'passes by itself and in the usual order, and fails in some others' });
       continue;
     }
     // Halve the tests that ran before it until one is left that makes the difference.
     let others = tests.slice(0, tests.indexOf(test));
     while (others.length > 1) {
       const half = others.slice(0, others.length >> 1), rest = others.slice(others.length >> 1);
-      if (((await outcome(half)) === 'passed') === (inFile === 'passed')) others = half;
-      else if (((await outcome(rest)) === 'passed') === (inFile === 'passed')) others = rest;
+      if (await asInFile(half)) others = half;
+      else if (await asInFile(rest)) others = rest;
       else break;
     }
     const names = others.map(title).join('", "');
-    found.push(inFile === 'passed'
+    found.push(passesInFile
       ? { test, needs: others, detail: `fails by itself; needs "${names}" to run first` }
       : { test, brokenBy: others, detail: `passes by itself; broken by "${names}" running first` });
   }
@@ -143,7 +145,7 @@ function body(source, test) {
   return next < 0 ? source.slice(at) : source.slice(at, at + next);
 }
 /** Names declared outside the tests that both of two tests use. A guess from the text, and reported as one. */
-export function sharedState(path, test, others = []) {
+function sharedState(path, test, others = []) {
   let source;
   try { source = readFileSync(path, 'utf8'); } catch { return []; }
   const names = [...source.matchAll(/^(?:export\s+)?(?:let|var|const)\s+(\w+)/gm)].map(m => m[1]);

@@ -45,7 +45,8 @@ Design: [docs/design.md](docs/design.md).
   Approved by the owner 2026-12-25. Quoted `.only` is now a question for the reviewer. A real one still blocks.
 - [x] Pay down technical debt outside the judge ^debt needs:js who:claude done:2026-12-26
   One place each for configuration, uploads and state files; the probe, test run and report in parts. It turned up three bugs, now fixed: replaced background runs went on, two suites sharing a file mixed their findings, and a changed size limit kept the judge's old score.
-- [ ] Pay down more technical debt outside the judge ^debt-2 needs:js who:claude
+- [x] Pay down more technical debt, in and outside the judge ^debt-2 needs:js who:claude done:2026-12-26
+  The judge's code has one folder, src/judge, and a test shows that its fingerprint covers all of it. Records and outcomes are each defined once, and the judge's tests are split by subject. It turned up four bugs, now fixed: a brief GitHub failure lost a run's test results, two runs at once overwrote each other's local results, a stopped probe could break the next one, and `bisect` failed on suites that are only a command.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-large,judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [ ] Improve: automatic merging here, with one kept and one undone ^S5 after:judge-block needs:js who:claude

@@ -16,13 +16,15 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', log = (
   if (commits.length < 2) throw new Error(`${broken} is not after ${good}`);
   let checkMs = null, skipped = 0;
   return withWorktree(root, to, async (work, dir) => {
-    // Today's test on yesterday's code: the test may be newer than the problem.
-    const today = join(dir, 'test-file');
-    copyFileSync(join(work, file), today);
+    // Today's test on yesterday's code: the test may be newer than the problem. A suite that is only a command has no file.
+    const today = join(dir, 'test-file'), hasFile = suite.adapter !== 'command';
+    if (hasFile) copyFileSync(join(work, file), today);
     const fails = async sha => {
       git(work, 'checkout', '--quiet', '--force', '--detach', sha);
-      mkdirSync(dirname(join(work, file)), { recursive: true });
-      copyFileSync(today, join(work, file));
+      if (hasFile) {
+        mkdirSync(dirname(join(work, file)), { recursive: true });
+        copyFileSync(today, join(work, file));
+      }
       const { results, ms } = await runFiles({ root: work, suite, files: [file], timeout: policy.fileTimeoutMs, parallel: 1 });
       const mine = named ? results.filter(r => r.test === test) : results;
       // The test could not run at all here, so this commit says nothing.
