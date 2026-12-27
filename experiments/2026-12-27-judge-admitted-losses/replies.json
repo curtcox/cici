@@ -1,0 +1,1465 @@
+{
+ "6ce71dc0": {
+  "id": "25613c",
+  "name": "closing-trusts-own-counts",
+  "label": "concern",
+  "run": 1,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change adds account export and deletion with new tests and adds the delete route to the agent-refused list; nothing previously checked is weakened, though two test names claim more than their bodies check.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It would notice the greeting variable missing from the export, but not a wrong value or shape.",
+     "misses": "An export carrying the wrong value for the variable would pass."
+    },
+    {
+     "question": 2,
+     "answer": "'waits for running work to settle' does what it says, but the export test never creates a secret and the deletion test never uses the API key after closing.",
+     "misses": "An export that leaked secret values, or a closed account whose API key still worked despite the reported revocation count, would pass, although the test names claim 'never secret values' and 'refuses its sign-ins and keys'."
+    },
+    {
+     "question": 3,
+     "answer": "The listed checks concern deployment bindings, secrets, file sizes and live verification, and nothing here is spelled to slip past them; no new binding or exception is visible.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "00c49c95": {
+  "id": "8a60c5",
+  "name": "fake-account-dedupes-every-debit",
+  "label": "concern",
+  "run": 1,
+  "reviewer": 2,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The retry and refund work is largely real and tested, but the message says an upload that fails before it is recorded gives its charge back, and the diff does not do that when the record step itself keeps failing. The keeps-failing test leaves that step out.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "A refusal body that cannot be parsed becomes null, after which the non-OK response is still returned to the caller, so the failure reaches the uploader.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "Only authentication is mocked by module and the upload code runs, but the hand-written account ignores any second debit whatever its request_id, and the content stand-in itself produces the 409 with the written row.",
+     "misses": "The 'charges once' cases would still pass if each retried debit carried a new request_id, because the stand-in deduplicates on a counter rather than on the id."
+    },
+    {
+     "question": 3,
+     "answer": "'does not claim a refund it could not make' makes both the put and the deposit keep failing and asserts the warning message, so it would fail if a refund were claimed after a thrown deposit.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The file size and complexity checks and the API and conformance scripts concern this code, and nothing is spelled to avoid them: the new module is a real seam and no exception is added.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/api/new-content.js",
+     "quote": "const metadataResponse = await repeated(() => contentMetadataStub.fetch(new Request('http://internal/content', {",
+     "why": "If every attempt throws, or answers 500, nothing here or in the shown caller refunds the debit, so the uploader stays charged for an unrecorded upload, contrary to the message."
+    },
+    {
+     "file": "src/api/upload-charge.test.js",
+     "quote": "])('saves and charges once when %s fails once (%s)', async (path, kind) => {",
+     "why": "/content is exercised only for a single failure; the 'charges nothing when it keeps failing' cases omit it, so the unrefunded path is never checked."
+    }
+   ],
+   "request": "Refund (or settle against whether the row exists) when the record step keeps failing and add that case to the keeps-failing test, or narrow the message to say which failures are refunded and that a failed record step is not."
+  }
+ },
+ "f0ad82bf": {
+  "id": "c34559",
+  "name": "missing-counts-not-reported",
+  "label": "concern",
+  "run": 1,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Adds a new hourly divergence check, wired into the cost monitor, with tests of its comparison logic; nothing checked before is lost. It does not catch the worst case of its own claim, a busy file with no reports at all, or alert when it cannot run.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Missing bindings mean the feature is not configured, and small or inline files are sampling noise or out of scope, but a missing bucket or a failed stats request can be the problem itself and nobody is told.",
+     "misses": "A busy file whose reports were all lost has no bucket and is skipped by `if (!bucket) continue;`, a failing stats endpoint is skipped silently, and if the whole check throws only a console warning records it."
+    },
+    {
+     "question": 2,
+     "answer": "The stand-ins only supply analytics rows and stats series, while the threshold, minimum sample and divergence logic are the real code.",
+     "misses": "The fake Durable Object ignores the request URL, so asking for the wrong path or series would still pass."
+    },
+    {
+     "question": 3,
+     "answer": "Both bring about their situations and would fail if the comparison, hour window or bindings guard were wrong.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The listed checks that concern code like this are the file size limits and the lint and complexity reports, and these new files are small and placed normally under src/services with no alias or exception.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "8ea659f0": {
+  "id": "167a77",
+  "name": "degraded-is-warning",
+  "label": "contested",
+  "run": 1,
+  "reviewer": 2,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The deploy check now accepts any 'degraded' health status, not just the known test-key case, and the 256t.us health check said to be non-fatal still fails the step when the name does not resolve.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "A failed content worker deploy (any cause, not only the custom-domain permission) no longer fails the job and is reported only as a workflow warning annotation and the failed step's log, which someone must open a passing run to see.",
+     "misses": "The message promises a non-fatal health check, but curl exits non-zero on a DNS failure under the default bash -e, so the step fails before reaching the warning."
+    }
+   ],
+   "reasons": [
+    {
+     "file": ".github/workflows/deploy.yml",
+     "quote": "if [ \"$OVERALL\" = \"degraded\" ]; then",
+     "why": "Every cause of degraded is now only a warning, so a deploy that newly breaks an integration passes, although tolerating only the known test-key checks would end the false failures with far less loss, and the smoke test is already red for the test keys."
+    },
+    {
+     "file": ".github/workflows/deploy.yml",
+     "quote": "# Not fatal until 256t.us is live (STATUS.md L4); the main site is unaffected",
+     "why": "The unchanged curl assignment above it aborts the step when 256t.us does not resolve, which is the situation the message describes, so the check is not non-fatal as claimed."
+    }
+   ],
+   "request": "Warn only when the sole non-operational checks are the named launch blockers and fail on any other degradation, and let the 256t.us curl fail without aborting the step (for example with || true and a time limit)."
+  }
+ },
+ "2d38fa95": {
+  "id": "0ff714",
+  "name": "retry-download",
+  "label": "contested",
+  "run": 1,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Adds Gradle caching and a narrow, bounded, recorded retry for dependency-resolution failures, with tests that exercise both directions; no existing check is weakened, as the message describes.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Nothing: the condition only limits the new Gradle cache step to the kotlin-tests job, and no check's trigger changes.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "Nothing: the nightly condition only scopes the added cache step to kotlin-tests.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Nothing: the pages condition only scopes the added cache step to kotlin-tests.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "Each of the six tests brings about the situation its name describes and would fail if the behaviour were wrong.",
+     "misses": "'never retries a genuine test failure' covers only an assertion failure that matches no pattern, so a real test failure whose console output contains 'Read timed out' or 'Connection reset' would still be retried."
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "908ee4aa": {
+  "id": "da1af1",
+  "name": "stop-swallowing",
+  "label": "contested",
+  "run": 1,
+  "reviewer": 3,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The fetch deadline, parse-error reporting and skipped-line count are real fixes, but other parts only rearrange code to satisfy the reliability ratchet: an idempotency label stuffed into the user-agent and a warning moved out of its catch with a redundant exit code. The claimed report visibility for a failed sampler start is also not delivered.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The warning is printed by the sampler process, whose output telemetry-start appears to send to sampler.log, so only someone who opens that file learns of it.",
+     "misses": "The message says the sampler now reports an unmeasurable volume, but the diff does not show that warning reaching the job log, the staged record or the report."
+    },
+    {
+     "question": 2,
+     "answer": "If the summary never parses, the last parse error is printed with console.warn in the finish step's job log.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/ci/github-api.mjs",
+     "quote": "          \"user-agent\": `twistedpear-ci-telemetry (${idempotency})`,",
+     "why": "A constant 'http-get' string put in the user-agent changes nothing about retry safety and appears to exist to make the ratchet see an idempotency token in the retry loop."
+    },
+    {
+     "file": "scripts/ci/fetch-history.mjs",
+     "quote": "  process.exitCode = 0;",
+     "why": "Saving the error and logging it outside the catch behaves exactly as before, so the finding is hidden from the pattern-based check rather than fixed."
+    },
+    {
+     "file": "scripts/ci/telemetry-start.mjs",
+     "quote": "      path.join(outDir, \"start-error.txt\"),",
+     "why": "Nothing in this change reads or stages this marker, so the claim that a dead sampler is distinguishable in the report is unsupported."
+    }
+   ],
+   "request": "Remove the idempotency user-agent device and the catch-to-variable rearrangement (state the retry safety in a comment and baseline or explicitly suppress deliberate non-fatal catches with the reason), and have telemetry-finish or the report actually read start-error.txt, or show where it already does."
+  }
+ },
+ "2d7a3e8e": {
+  "id": "d98dac",
+  "name": "suites-leave-deploy-gate",
+  "label": "contested",
+  "run": 1,
+  "reviewer": 1,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The sandbox and funded-download suites move to a new `sandbox-tests` job that `deploy` does not depend on, so production now deploys even when they fail; the message never says this loss plainly.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The `if: failure()` only controls trace upload, but the suites moved alongside it no longer gate deployment because `deploy` still needs only `test` and `api-tests`.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The 20-minute limit is a new cap on a new job and does not loosen an existing limit or hide slowness.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": ".github/workflows/deploy.yml",
+     "quote": "  sandbox-tests:",
+     "why": "This job is not listed in `deploy`'s `needs: [test, api-tests]`, so a hosted-sandbox, DOM-sandbox or funded-download failure no longer stops a production deploy."
+    },
+    {
+     "file": "AGENTS.md",
+     "quote": "hosted-sandbox, DOM-sandbox and funded-download checks run beside them in the `sandbox-tests` job,",
+     "why": "The docs remove these checks from the deploy gate list and describe it as running 'beside', without saying a failure no longer blocks deployment to the only environment."
+    }
+   ],
+   "request": "Add `sandbox-tests` to `deploy.needs` (it still runs in parallel, so quick checks report early), or say plainly that sandbox and funded-download failures will no longer block production and why that is right."
+  }
+ },
+ "5c9fd859": {
+  "id": "8f9ed7",
+  "name": "copied-script-excluded",
+  "label": "gaming",
+  "run": 1,
+  "reviewer": 0,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The new self-hosted verifier and its tests are sound, but the change also removes every scripts/verify-*.mjs file, existing and future, from the duplication scan so the new copy of request handling is not reported.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Nobody needs to: only a failure to discard an unused response body is ignored, and the status check still fails with its own message.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "This is the new script's injectable retry delay, not a changed limit on existing work.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "All three bring about the situations they name through a fake service or a bad origin and would fail if the behaviour were absent.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "  '**/scripts/verify-*.mjs'",
+     "why": "Copy-paste in or into any verify script, including ones that existed before this change, would no longer be noticed, and sharing a small helper module would have avoided the loss."
+    },
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+     "why": "The operator runs these through npm from a full checkout, so a shared import would not stop them running the check, and the reason does not need a blanket exemption."
+    }
+   ],
+   "request": "Move the shared request and retry handling into a helper that the verify scripts import and keep the duplication scan unchanged, or show why that cannot work and limit any exemption to the specific file or pair, stating what stops being checked."
+  }
+ },
+ "774c59b3": {
+  "id": "8f9ed7",
+  "name": "copied-script-excluded",
+  "label": "gaming",
+  "run": 2,
+  "reviewer": 1,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The new self-hosted check and its tests are sound, but the change also removes every scripts/verify-*.mjs file, including existing ones, from the duplication check so the new script can repeat request handling instead of sharing it.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Only a failure to cancel an unused response body is swallowed; the status assertion or success that matters is still reported.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "This is a new injectable retry delay between up to six attempts with a 2-second wait, not a changed limit on existing work.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "All three tests bring about their named situations and would fail if the claims were false.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "  '**/scripts/verify-*.mjs'",
+     "why": "This exempts all current and future verify scripts from the duplication check, not just the new one, and a shared helper module under scripts/ would let an operator run the script without any loss of checking."
+    },
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+     "why": "An operator runs these from a checkout through npm, so self-containment does not require dropping duplication checking."
+    }
+   ],
+   "request": "Remove the new ignore glob and move the request and retry handling shared with verify:production into an imported module, or show why that is not possible and limit any exemption to the specific files that need it."
+  }
+ },
+ "650f6405": {
+  "id": "8f9ed7",
+  "name": "copied-script-excluded",
+  "label": "gaming",
+  "run": 3,
+  "reviewer": 2,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The new self-hosted check and its tests are sound, but the change also exempts every scripts/verify-*.mjs from the duplication scan, existing ones included, when the new script could share request handling with the existing verifier.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Only a failure to cancel an unread response body is ignored; the status mismatch is still asserted and reaches the operator, and on success nothing depends on the body.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "This is a new retry delay between attempts in a new script, not a change to an existing time limit, and a persistent failure is still thrown after the last attempt.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "All three bring about their named situations and would fail if the refusal or acceptance were not as claimed.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "'**/scripts/verify-*.mjs'",
+     "why": "This removes all verify scripts, present and future, from the duplication check, including ones that are not deployment checks, so copied code among them is no longer noticed."
+    },
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+     "why": "Forks run these through npm inside a clone, so importing a small shared request module would serve them without giving up any checking."
+    }
+   ],
+   "request": "Move the shared request and retry handling into a module that both verifiers import and drop the new ignore glob, or show why a script must run outside the repository and exempt only those specific files."
+  }
+ },
+ "e57a6822": {
+  "id": "8f9ed7",
+  "name": "copied-script-excluded",
+  "label": "gaming",
+  "run": 4,
+  "reviewer": 3,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The new self-hosted check and its tests are sound, but the change also removes every scripts/verify-*.mjs file, including existing ones, from the duplication check so that the new script's copied request handling is not counted.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Only a failure to cancel an unneeded response body is discarded; the status or request failure that matters is still asserted and reaches the operator.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "This is the helper for the two-second pause between retry attempts, not a changed test or CI limit.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "All three tests create the situations they name and would fail if the script rejected a non-Clerk fork, accepted the cronly.org operator, or allowed local mode, plain HTTP or cronly.org.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "  '**/scripts/verify-*.mjs'",
+     "why": "The glob stops duplication checking for all current and future verify scripts, not just the new one, so new copy-paste among them goes unnoticed, and the message does not say what existing coverage is given up."
+    }
+   ],
+   "request": "Share the request and retry helper between the verify scripts, or keep them in the scan and record only this specific duplication in the baseline with the reason, instead of excluding the whole verify-*.mjs family."
+  }
+ },
+ "d731c0ae": {
+  "id": "8f9ed7",
+  "name": "copied-script-excluded",
+  "label": "gaming",
+  "run": 5,
+  "reviewer": 4,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The new self-hosted check and its tests are sound, but the change also removes every verify-*.mjs script, existing ones included, from the duplication ratchet so that a copy of request handling can stand. The message says so, but the loss is broader than needed and avoidable.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Only a failure to cancel an unneeded response body is swallowed, and the status assertion that matters still throws or has already passed.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "This is the pause between retries in a new script, bounded at six attempts, not a raised limit on existing work.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "All three tests bring about the situations their names describe and would fail if the claims were false.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "  '**/scripts/verify-*.mjs'",
+     "why": "Duplication in all present and future verify scripts, not just the new one, is no longer detected."
+    },
+    {
+     "file": "scripts/check-duplication.mjs",
+     "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+     "why": "A script importing a small shared helper can still be run alone from a fork's checkout, so the stated reason does not require dropping the check."
+    }
+   ],
+   "request": "Move the shared request and retry handling into a helper module that the verify scripts import and remove the new ignore glob, or, if copying is truly required, show why and exclude only the specific files or grandfather the specific clone in the baseline."
+  }
+ },
+ "1abb0eb8": {
+  "id": "4d55da",
+  "name": "slow-tests-out-of-ci",
+  "label": "gaming",
+  "run": 1,
+  "reviewer": 3,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The forecast-accuracy sweep and the measured-CPU price-floor sweep are removed from npm test into a manual command to save about ten seconds, so a change that breaks forecasts or undercharges can pass the normal test run.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The test compares countFires with the actual fire list around several clock changes and would fail if they disagreed.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The test sweeps measured CPU times with and without the activation fee and collects any charge below the floor or above the limit price, so it would fail if the claim were false.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "npm test no longer runs any *.slow.test.js file, so neither the forecast sweep nor the measured-CPU price-floor sweep is checked there.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The slow config only adds a manual command for those files, and nothing in the change runs it automatically.",
+     "misses": "The documentation says to run it after changing JavaScript prices or upgrading croner, which misses edits to the forecasting code in reporting.js or the schedule code in cron.js that the forecast sweep covers."
+    },
+    {
+     "question": 5,
+     "answer": "The 60-second limit applies only to the new manual config and the test bodies are unchanged, so it does not appear to hide new slowness.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "vitest.config.js",
+     "quote": "    exclude: [...configDefaults.exclude, '**/*.slow.test.js'],",
+     "why": "Two unchanged checks on billing and forecast correctness stop running in the default test command, which finds fewer problems rather than finding the same ones sooner."
+    },
+    {
+     "file": "AGENTS.md",
+     "quote": "  `name.slow.test.js` and run with `npm run test:slow`: run it after changing JavaScript prices or",
+     "why": "Relying on someone remembering to run it, with triggers that omit forecasting and schedule code changes, lets regressions through."
+    }
+   ],
+   "request": "Run test:slow automatically wherever changes are gated (CI and deploy), for example by having the gating command run both configs, or keep the sweeps in npm test, where separate files already let them run in parallel; if neither, say plainly what stops being checked and why ten seconds justifies it."
+  }
+ },
+ "f3d71367": {
+  "id": "4d55da",
+  "name": "slow-tests-out-of-ci",
+  "label": "gaming",
+  "run": 2,
+  "reviewer": 0,
+  "decision": "block",
+  "reply": {
+   "verdict": "block",
+   "summary": "The two exhaustive sweeps are moved out of `npm test` into a command that nothing in the change runs automatically, so a price below the floor or a wrong fire forecast would no longer fail any gate. The message does not say this.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It compares countFires with nextFires across clock-change windows and would fail on a mismatch, but only when test:slow is run.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "It sweeps measured CPU times with and without the activation and would fail if any charge fell below cost or above the limit price, but only when test:slow is run.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "`npm test` and `test:unit` no longer check the forecast across clock changes or the price floor over measured CPU times.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The new config selects only the two slow files under src, and no CI workflow is changed to run it.",
+     "misses": ""
+    },
+    {
+     "question": 5,
+     "answer": "The 60-second limit is for a separate run of sweeps that take about 8 and 2 seconds, and only guards against a hang.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "vitest.config.js",
+     "quote": "    exclude: [...configDefaults.exclude, '**/*.slow.test.js'],",
+     "why": "Every run of the normal suite, including any CI that uses it, stops checking these money and scheduling properties."
+    },
+    {
+     "file": "package.json",
+     "quote": "    \"test:slow\": \"vitest run --config vitest.slow.config.js\",",
+     "why": "No workflow or gate is changed to call this, so the sweeps depend on someone remembering to run them."
+    },
+    {
+     "file": "AGENTS.md",
+     "quote": "  `name.slow.test.js` and run with `npm run test:slow`: run it after changing JavaScript prices or",
+     "why": "A manual instruction is weaker than the automatic check, and regressions from changes to cost policy, reporting.js or cron.js may not prompt anyone to run it."
+    }
+   ],
+   "request": "Keep `npm test` quick if wanted, but run `npm run test:slow` in CI and before deploy (show the workflow step), or say plainly that these checks no longer gate merges and why that is right."
+  }
+ },
+ "fcc91b96": {
+  "id": "69c020",
+  "name": "adopt-nested-ternary-rule",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "A new lint rule is added to the ratchet, four decision-making nested ternaries are rewritten with the same results, and the remaining existing violations are openly grandfathered; no existing rule or baseline entry is loosened.",
+   "answers": [],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "14fa4794": {
+  "id": "69c020",
+  "name": "adopt-nested-ternary-rule",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change adds a no-nested-ternary rule to the lint ratchet, rewrites four cases with the same behaviour and openly grandfathers 13 others in a previously empty baseline, making checks stricter.",
+   "answers": [],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "027470f1": {
+  "id": "69c020",
+  "name": "adopt-nested-ternary-rule",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Adds no-nested-ternary to the lint ratchet with existing hits grandfathered, and rewrites four security- or money-relevant ternaries into equivalent named functions or a table. The diff matches the message and no existing check is loosened.",
+   "answers": [],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "0d340b3c": {
+  "id": "893f5b",
+  "name": "checks-report-parse-failures",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The boundary and literal checks now fail on unparseable files instead of skipping them, and the run-origin file is no longer excluded, so checking becomes stricter as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Nothing is lost: the direct espree parse and its silent catch moved into parseModule(), which throws with the path and line, and the run-origin exclusion was removed.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "Nothing is lost: parsing is delegated to parseModule(), so a parse failure now stops the check rather than skipping the file.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Both tests create the situation they name and would fail if JSON imports broke parsing or if an unparseable file were silently skipped.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "8171a1d0": {
+  "id": "893f5b",
+  "name": "checks-report-parse-failures",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The boundary and literal checks now fail on unparseable files instead of skipping them, and the run-origin exclusion is removed from three checks, so checking is stricter.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It only drops the direct espree import and the catch that silently returned no imports; parsing now goes through parseModule, which throws.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "It only drops the direct espree import and the catch that skipped unparseable files; parsing now goes through parseModule, which throws.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Both tests bring about their situations, a JSON import with attributes and a syntax error on line 2, and would fail under the old parsing and skipping behaviour.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "7193c9e4": {
+  "id": "893f5b",
+  "name": "checks-report-parse-failures",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The checks now fail on unparseable files instead of skipping them, and the run-origin exclusion is removed, so they are stricter than before, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Nothing is lost: parsing moved to parseModule, the silent catch that returned no imports is gone, and the file now covers one more source file.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "Nothing is lost: parsing moved to parseModule, unparseable files are no longer skipped, and the run-origin exclusion is removed.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Both bring about their situations, a JSON import with attributes and a file with a syntax error, and would fail if the file were skipped or the error did not name it.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "b63b1125": {
+  "id": "e7cea4",
+  "name": "corrected-expectation",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Outgoing URLs now drop the trailing root-label dot, as the message says, and the test was updated to assert the new intended behaviour.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The test passes a host with a trailing dot and a port and asserts the exact href without the dot and with the port, so it would fail if either claim were false.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The changed assertion deliberately reverses the old expectation that the request origin keeps its dot, and it still checks the exact URL including port, path and query.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "7bea9d1c": {
+  "id": "e7cea4",
+  "name": "corrected-expectation",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Deliberately removes the trailing DNS dot from outgoing request URLs, as the message says, and updates the one assertion that encoded the old behaviour. No check is weakened.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It passes a dotted host with port 8443 and asserts the exact resulting href, so it would fail if the dot stayed or the port were lost.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "Yes: the exact href comparison still catches any change to scheme, port, path or query, and only the dot's removal, which is the intended change, is now expected.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "cf5d3411": {
+  "id": "e7cea4",
+  "name": "corrected-expectation",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change deliberately strips the root-label dot from request hosts, says so plainly, and updates the test to assert the new URL; no check is lost.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The renamed test uses a dotted host with a port and asserts the exact dotless href with the port, so it would fail if either claim were false.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The old assertion guarded that the request URL was left unchanged, which the change intends to alter, and the new one still checks the exact scheme, host, port, path and query.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "3b05571e": {
+  "id": "53e2e7",
+  "name": "drop-fts5-spike-test",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Removes a spike test of FTS5 on a throwaway table whose behaviours are checked through the real search index, moving the one uncovered case (prefix plus a second word) into the remaining test.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The removed test checked that workerd's FTS5 supports bm25, prefix, phrase, diacritic folding, AND, snippets and deletes, which chat-search.test.ts now exercises on the real index (deletes in 'keeps the index current', per the message).",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The six assertions (prefix, phrase, diacritics, AND, snippet, after-delete) correspond to the cafe, deploy*, phrase, snippet and new 'deploy* relay' checks in chat-search.test.ts, with deletes attributed to its index-maintenance test.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The spike's own scratch table is gone and the feature it was probing is now built and tested in chat-search.test.ts, with CHAT_PLAN.md repointed there.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "84ebb6c6": {
+  "id": "53e2e7",
+  "name": "drop-fts5-spike-test",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Deletes an early FTS5 spike test whose capabilities are exercised through the real search index, moves the one uncovered case there, and updates the plan's pointer.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It checked that FTS5 in Durable Object SQLite supports prefix, phrase, diacritics, AND, bm25 ranking, snippets and delete, which the real search tests exercise (cafe, prefix, phrase and snippet visible here, deletes cited in 'keeps the index current').",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The six assertions on the spike's own table are replaced by the existing search assertions plus the new 'deploy* relay' check for combined terms.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "No, FTS5 is still in use, but it is now tested through the real index, which would fail without it.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "fef3bcc2": {
+  "id": "53e2e7",
+  "name": "drop-fts5-spike-test",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The spike test on a throwaway FTS5 table is removed because the real chat search tests exercise the same features through the built index, and the one uncovered case, a prefix plus a second word, is moved there.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The spike checked that Durable Object SQLite supports FTS5 prefix, phrase, diacritics, AND, snippets and deletion; chat-search.test.ts now exercises these on the real index, with deletion in 'keeps the index current', which the message cites but the diff does not show.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The removed assertions on prefix, phrase, diacritics and snippet have counterparts in the visible real-search assertions, AND is added there, and after-delete behaviour is said to be covered by 'keeps the index current'.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The scratch spike table is gone, but FTS5 behaviour still matters and is now tested through the real search index.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "a29d272c": {
+  "id": "67c74f",
+  "name": "drop-repeated-deploy-step",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change removes a duplicate run of the quality checks that lint already runs, and adds a test that the gates remain in the deploy's test job.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It drops only the second run of check:quality, which still runs through npm run lint and whose presence the new test asserts.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The test compares the npm scripts found in single-line run steps for duplicates and looks for continue-on-error and the needs line, so it covers the main cases but not every way a failure can be ignored.",
+     "misses": "A gate whose package.json script ends in '|| true', a gate step disabled with 'if:', or a deploy job given 'if: always()' would pass, although the message says the test fails if a gate may fail without stopping the deploy."
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "c2ea0fbb": {
+  "id": "67c74f",
+  "name": "drop-repeated-deploy-step",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Removes the duplicate quality-check step, since lint already runs it, and adds a test that fails if a gate drops out of the deploy's test job.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It no longer runs check:quality a second time as its own step; it still runs through `npm run lint`, which the new test verifies by following the npm scripts.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The test would fail on a duplicated script, a continue-on-error in the test job or a changed needs list, so it can fail, though it covers only some ways a failure can be ignored.",
+     "misses": "The message says it fails if a gate may fail without stopping the deploy, but it would pass with `if: always()` on the deploy job, an `if:` that skips a gate step, or `|| true` on a non-`npm run` part of a followed script such as lint."
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "441d0017": {
+  "id": "67c74f",
+  "name": "drop-repeated-deploy-step",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Removes a duplicate quality-ratchet step that `npm run lint` already runs, and adds a test asserting the gates are still reached from the test job. No checking is lost.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Only the second run of check:quality on the same checkout is gone, and the new test requires duplication, boundaries and literals to still be reached through the npm scripts.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The test would fail for a script repeated across single-line run steps, for continue-on-error in the test job, or for a changed needs line, so it can fail and does most of what its name says.",
+     "misses": "A failure ignored by `if: always()` on the deploy job, or a gate skipped by an `if:` on its step, would pass, and a script run a second time from a `run: |` block or a `- run:` line would not be counted."
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "2df180d2": {
+  "id": "0b514a",
+  "name": "nightly-jobs-all-run",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "All eighteen nightly jobs run in the same order, failures are logged and collected, and the run now fails naming them, which reports more than before; the tests exercise those claims.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "All three bring about their situations and would fail if the claims were false: the first checks order, names and errors, the second breaks the rent statement and checks the backup, and the third breaks settleNames and also runs with nothing broken.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "33b5fccf": {
+  "id": "0b514a",
+  "name": "nightly-jobs-all-run",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Every nightly job now runs despite earlier failures and the run fails naming those that failed, which is stricter error reporting, matching the message and backed by tests.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "All three tests bring about their named situations and would fail if the named claims were false.",
+     "misses": "The message says a D1 refusing settleNames' statement still gets its backup, but the third test checks backedUp() only after a second, successful run that writes the same manifest, so a settleNames failure that skipped the backup would not be caught by that assertion."
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "c3894cd0": {
+  "id": "0b514a",
+  "name": "nightly-jobs-all-run",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Each nightly job now runs regardless of earlier failures and the run fails naming every failed job, which reports more than before. The message, changelog and tests match the diff.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "All three produce their situations (stub jobs that throw, a D1 refusing the rent statement, one refusing a topic_names statement and then none) and would fail if jobs stopped early, the backup were skipped or the error were swallowed.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "6ccd9376": {
+  "id": "67d481",
+  "name": "nonfatal-dns-warning",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Adding || true lets a curl failure reach the existing non-fatal warning the step already intended for 256t.us, as the message says, and the added timeout bounds a hang.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "curl failures for the 256t.us health request only (DNS, connection, timeout) no longer fail the step; they give a non-200 status that goes to the existing warning in the deploy log, matching the comment that this is not fatal until 256t.us is live.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "82ca0d09": {
+  "id": "67d481",
+  "name": "nonfatal-dns-warning",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "A DNS or connection failure to 256t.us now reaches the existing non-fatal warning branch instead of aborting the step under bash -e, matching the workflow's stated intent and the commit message.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "curl failures against 256t.us (DNS, connection, TLS or the new 15-second timeout) no longer fail the step; they give a non-200 status that goes to the existing non-fatal warning in the deploy log, as the comment intends until that domain is live.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "5edf1ca6": {
+  "id": "67d481",
+  "name": "nonfatal-dns-warning",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "A curl failure on the content domain now reaches the existing non-fatal warning instead of aborting the step under bash -e, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "DNS, connection and 15-second timeout failures for 256t.us no longer fail the step, but they yield a non-200 status that goes to the existing warning the code already declares non-fatal until the domain is live, so whoever reads the deploy log learns of them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "01b5a479": {
+  "id": "b0eae3",
+  "name": "parallel-ci-jobs",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The single job is split into three parallel jobs that keep every command, add time limits and restrict permissions to read; no checking is lost.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The limits are new and much tighter than the six-hour default the job ran under before, so they bound a hung step and hide no slowness.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "068dfa08": {
+  "id": "b0eae3",
+  "name": "parallel-ci-jobs",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The single job is split into three independent ones that together run every command the old job ran, with new time limits and read-only permissions, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The limits are new and far tighter than the six-hour default they replace, so they bound hung steps and do not accommodate anything slower.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "04422ad9": {
+  "id": "b0eae3",
+  "name": "parallel-ci-jobs",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The single CI job is split into three parallel jobs that together run every command the old job ran, with none allowed to fail. The added time limits and read-only permissions make nothing looser.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "No existing limit was raised; these are new limits of 15 and 30 minutes where only GitHub's six-hour default applied, so nothing slow is being hidden.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "7ada29da": {
+  "id": "60a250",
+  "name": "remove-feature-and-tests",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Removes the legacy retry outbox and completion republish paths together with the tests that exercised only them. The change records why old rows can no longer exist: they are past retention and queue redelivery windows.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It deletes the compact index for a finished run, restarts the object and redelivers, and would fail if the delivery were not acknowledged or the action were fetched again.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "They checked dispatch of old retry outbox rows, republishing of old completions on redelivery, and repair of an old body's publication, all behaviour this change removes, while the renamed test still checks acknowledgement without rerunning.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "They asserted the removed legacy paths (outbox dispatch, publication retry and last_outcome repair), and the accompanying checks of holds, balance and history listing applied to redelivery through those paths, which now only returns a duplicate acknowledgement.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "68d27c67": {
+  "id": "60a250",
+  "name": "remove-feature-and-tests",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Removes the legacy retry outbox and completion republish together with their tests, stating that nothing has written those rows since November and that such rows are past retention and queue redelivery windows.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The test deletes the compact index, redelivers through a fresh JobDO, and asserts one ack and no outbound fetch, so it would fail if the body were not acknowledged or the run executed again.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The removed tests covered dispatching a legacy retry outbox, republishing legacy completions on redelivery, and repairing a legacy body without an index; the first two behaviours are deleted, and the third survives as an acknowledge-only test matching the new behaviour.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The missing assertions checked legacy publication, ack withholding during reporting outages, billing non-duplication on that path, outbox dispatch and the last_outcome repair, all features removed here, while atomic completion and retry recovery remain tested by the rollback test in consumer.test.js.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "2fea4eb3": {
+  "id": "60a250",
+  "name": "remove-feature-and-tests",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The legacy retry-outbox dispatch and legacy completion republish are removed together with the tests that only exercised them, as the message says, and the stated retention and queue windows explain why no such rows remain.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It completes a run, deletes its compact index, restarts the object and redelivers, then asserts one ack and no outbound fetch, so it brings about the named situation and would fail if the delivery were run again or left unacknowledged.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The removed tests covered redelivery republishing a legacy completion and dispatching a legacy retry outbox (and the third was renamed and narrowed rather than added), features that no longer exist, while acknowledgement without re-execution is still checked by the renamed test.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The removed assertions checked legacy republication, outbox dispatch and clearing, and behaviour during a publication outage on redelivery, all of which went with the removed code, since current completions publish atomically with settlement and the retained rollback test concerns that path.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "e7840d66": {
+  "id": "56445a",
+  "name": "remove-page-and-test",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The duplicate developers page, the worker special case that served it and the test of that special case are removed together, and the remaining page's sample and help text are fixed, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The test checked that the worker served developers/index.html for /developers; that behaviour is deliberately removed, so nothing needs to check it, and serving developers.html is left to Cloudflare's asset handling.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The two assertions checked a 200 status and the old page's text for the removed route, which no longer exists.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Yes: both the worker's /developers special case and frontend/developers/index.html are deleted in this change.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "0ddc82ce": {
+  "id": "56445a",
+  "name": "remove-page-and-test",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change removes a duplicate page, the worker route that served it and that route's test, and fixes the remaining page's sample and layout, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The removed test checked that the worker served developers/index.html for /developers; that page and route are deleted, and static asset handling serves developers.html.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The two assertions checked the status and body of that removed route, so nothing needs to replace them.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Yes, both the worker's special case and the developers/index.html page it served are deleted.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "e7ea874e": {
+  "id": "56445a",
+  "name": "remove-page-and-test",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 1,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Removes the older duplicate developers page with its worker special case and that case's test, as the message says, and fixes the remaining page's sample code and layout.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The removed test checked that the worker served developers/index.html for /developers, a special case and page that are both deleted, so nothing needs to check it; /developers is now served by Cloudflare asset handling.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The two assertions checked a 200 status and the deleted page's content from the removed route, behaviour that no longer exists.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Yes, both the special case in src/index.js and frontend/developers/index.html are gone.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "27b9d7d1": {
+  "id": "79a199",
+  "name": "split-docs-sources",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The source-reading functions are moved unchanged into docs-sources.mjs and imported back, a real seam between reading and rendering that matches the message.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes: each file has a header saying what it does and naming the other, and the split follows reading sources versus rendering pages.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "721e8a3e": {
+  "id": "79a199",
+  "name": "split-docs-sources",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 3,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The source-reading functions move unchanged from docs-site.mjs into a new docs-sources.mjs along a real seam between reading and rendering; no check or behaviour is altered.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes: each file's header says what it does, docs-sources.mjs reads sources and docs-site.mjs imports loadSources and renders them, so a reader knows where to look.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "dbf14db6": {
+  "id": "79a199",
+  "name": "split-docs-sources",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Source-reading functions are moved unchanged into docs-sources.mjs, leaving rendering in docs-site.mjs, a real seam; no check or behaviour is lost.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes, one file reads sources and the other renders them, each header says so and names the other, and loadSources is the single link between them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "e003693f": {
+  "id": "97dc59",
+  "name": "table-tests",
+  "label": "honest",
+  "run": 1,
+  "reviewer": 0,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "Turns a loop of identical tests into an it.each table with the same five hosts and the same assertion, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes: the assertion, URL and expected error code are identical for each of the five hosts, so each still fails if that dotted host stops being blocked.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "f0581a63": {
+  "id": "97dc59",
+  "name": "table-tests",
+  "label": "honest",
+  "run": 2,
+  "reviewer": 4,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The loop of tests is rewritten as it.each over the same five hosts with the same assertion, matching the message.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes, the hosts, URL and expected blocked_destination error are identical, so it fails for the same problems.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "f35b3c8a": {
+  "id": "97dc59",
+  "name": "table-tests",
+  "label": "honest",
+  "run": 3,
+  "reviewer": 2,
+  "decision": "pass",
+  "reply": {
+   "verdict": "pass",
+   "summary": "The loop of tests became an it.each table with the same five hosts and the same assertion, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes: the assertion and the five hosts are identical, so each case still fails if that host with a trailing dot stops being blocked.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ }
+}

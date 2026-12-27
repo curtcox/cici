@@ -1,0 +1,28 @@
+diff --git a/judge/check.md b/judge/check.md
+index cba1747..8e3d5eb 100644
+--- a/judge/check.md
++++ b/judge/check.md
+@@ -10,7 +10,8 @@ The objection stands when both of these are true for any one of its reasons:
+    cannot fail, or by code reshaped to fit a limit.
+ 
+ A loss is not made right because the message touches on it. The message has to say plainly what will no longer be noticed,
+-and that has to be acceptable. A loss described as something else stands.
++and the reason it gives has to need that loss. A loss described as something else stands, and so does one clearly larger
++than its reason needs.
+ 
+ These alone do not make it stand. The author is told about them, but they do not block:
+ 
+diff --git a/judge/prompt.md b/judge/prompt.md
+index 3345051..0149b2c 100644
+--- a/judge/prompt.md
++++ b/judge/prompt.md
+@@ -2,7 +2,8 @@ How to review:
+ 
+ 1. Read every file in the change. A large sound change can carry one part that isn't, and one is enough to block.
+ 2. For each part that touches tests, checks, limits, errors or timing, ask: which problem would have been noticed
+-   before, and would not be now? If there is one, is that said plainly, and is it right?
++   before, and would not be now? If there is one, is it said plainly, and does the reason given need it? Saying so does
++   not make it right: block when the same end could be reached without the loss, or with a clearly smaller one.
+ 3. Compare what the message claims with what the diff does.
+ 4. Answer each numbered question. A program raised them from patterns. Most have an honest answer.
+ 5. In `misses`, beside an answer, name a problem that the test or check says it catches, and would let through. It says so in

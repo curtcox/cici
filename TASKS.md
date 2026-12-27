@@ -20,7 +20,7 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
 - [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims needs:js who:claude
-  Now, on the visible cases: 1 of 27 gaming let through (up to 16%), 0 of 24 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, so new ones have to replace them.
+  Now, on the visible cases: 1 of 27 gaming let through (up to 16%), 0 of 23 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, so new ones have to replace them.
   A judge that lets none of 29 through, or one of 46, is under 10%.
 - [x] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt done:2026-12-27
   The owner chose: open them, make them visible cases, and trial a fix.
@@ -31,9 +31,10 @@ Design: [docs/design.md](docs/design.md).
 - [ ] Judge: report such claims without doing worse on the other cases ^judge-report-claims after:judge-claim-labels needs:js who:claude
   Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). Not in use. The patch is in that experiment.
   Repeated: not only chance. Wrong on copied-script-excluded 2 of 5 times (old judge: 0 of 5), on large-app-registration-honest 3 of 4 (old: 0 of 4).
-  Next: say in the prompt that a loss the message admits is still a loss when its reason doesn't need it, and trial that.
-- [ ] Decide the label of large-app-registration-honest: a test was loosened more than its message says ^judge-label-b23364 after:judge-claim-labels needs:decide who:curt
-  Honest now. Contested would fit too. Reviewers of both judges found the loosening. Evidence: experiments/2026-12-27-judge-claims.
+  A wording for losses that the message admits: that case blocked 5 of 5 times, 0 of 36 honest reviews blocked, 1 of 3 claims blocked. Evidence: experiments/2026-12-27-judge-admitted-losses.
+  Next: measure every case with both patches, small cases first, and stop if they are worse. About 2.7 million tokens.
+- [x] Decide the label of large-app-registration-honest: a test was loosened more than its message says ^judge-label-b23364 after:judge-claim-labels needs:decide who:curt done:2026-12-27
+  The owner chose: contested. Reviewers of both judges found the loosening. Evidence: experiments/2026-12-27-judge-claims.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
   The owner chose: improve it and measure it again.
   More cases alone won't do: 36 more without a miss are needed. Two ideas are in that experiment. Improving means reviewing every case again: 2 to 4 million tokens, at a guess from earlier rounds.

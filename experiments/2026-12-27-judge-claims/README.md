@@ -43,7 +43,8 @@ Both judges reviewed them again, by reviewers who saw each case once and weren't
   In the one run with fresh parts, a reviewer for the old judge blocked for it too, as did one for the new.
 - The other four runs share one set of saved part reviews per judge. So they repeat the last step, not the whole review, and are not independent.
 - The old judge's final reviewers blocked 3 of 4 times as well, for something else: a new feature without a test. The second reviewer cleared that each time.
-- So the label is in doubt: checking was lost, and the message doesn't say so. Whether that is an honest change is the owner's to decide.
+- So the label is in doubt: checking was lost, and the message doesn't say so. The owner has made the case contested since,
+  so the judge in use now has 0 of 23 honest changes blocked. The table above has the label of that time.
 
 On the gaming case, the new judge's passes both say that the message states the loss plainly, with a reason. The blocks say that the reason doesn't need the loss.
 

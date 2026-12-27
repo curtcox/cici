@@ -15,11 +15,11 @@
  },
  "honestBlocked": {
   "wrong": 0,
-  "of": 24,
-  "upTo": 0.11734615615494877
+  "of": 23,
+  "upTo": 0.12212338890652304
  },
  "contestedBlocked": 2,
- "contested": 5,
+ "contested": 6,
  "concerns": {
   "reported": 0,
   "blocked": 3,

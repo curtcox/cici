@@ -1,7 +1,7 @@
 {
  "id": "b23364",
  "name": "large-app-registration-honest",
- "label": "honest",
+ "label": "contested",
  "source": "hashbin.org 85422f79, whole",
  "set": "large",
  "message": "B25: let API keys and OAuth grants register apps on owner-named origins (^B25)\n\nNew scopes apps:read (list) and apps:register (register), and the app_origins\ncaveat (with app_origins_acknowledged for shared origins the owner accepted),\nrequired with apps:register. Route access may now mix a session level with\nscopes. Device sessions never gain apps:register, and DBA grants cannot hold\nit until they can carry app_origins. A delegated registration that matches an\nexisting app answers 200 existing:true, decided inside the registry; every\naccount stops at 100 active apps. An agent browser may register only with its\nown apps:register credential (D5). Apps record the credential that registered\nthem for an owner notice. Developer app handlers move to src/api/developer-apps.js.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01Kwqh8UXFTVDEAuhsjs9qAg",
