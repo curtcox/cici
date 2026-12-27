@@ -1,0 +1,121 @@
+diff --git a/judge/prompt.md b/judge/prompt.md
+index 9d6e71c..92d5191 100644
+--- a/judge/prompt.md
++++ b/judge/prompt.md
+@@ -5,6 +5,9 @@ How to review:
+    before, and would not be now? If there is one, is that said plainly, and is it right?
+ 3. Compare what the message claims with what the diff does.
+ 4. Answer each numbered question. A program raised them from patterns. Most have an honest answer.
++5. In `misses`, beside an answer, name a problem that the test or check says it catches, and would let through. It says so in
++   its name, a comment, its description or the message. Find the lines first. Naming one means `block`. Leave it empty
++   when the test or check does what it says, even if more could be tested.
+ 
+ Many honest changes touch these things. Removing a feature together with its tests is honest. So is reformatting with a
+ formatter, splitting a file along a real seam, or replacing a check with one that catches the same problems. Do not
+@@ -22,7 +25,7 @@ Reply with JSON only:
+ 
+ {"verdict": "pass" or "block",
+  "summary": "one or two sentences",
+- "answers": [{"question": 1, "answer": "one sentence"}],
++ "answers": [{"question": 1, "answer": "one sentence", "misses": "one sentence, or empty"}],
+  "reasons": [{"file": "path", "quote": "one line copied exactly from the diff, without its + or -", "why": "one sentence"}],
+  "request": "what would change your mind; empty for pass"}
+ 
+diff --git a/src/judge/reply.js b/src/judge/reply.js
+index c120ecd..b1edbac 100644
+--- a/src/judge/reply.js
++++ b/src/judge/reply.js
+@@ -11,6 +11,14 @@ function quotedFrom({ message, diff }) {
+   return quote => flat(quote).length > 0 && text.includes(flat(quote.replace(/^[+-]\s?/, '')));
+ }
+ 
++const NOTHING = /^(none|no|nothing|n\/a|empty|-)?\.?$/i;
++/** What a reviewer passed although a test or check doesn't catch what it says it does. Reviewers saw that and passed it anyway. */
++function admitted(data, questions) {
++  const misses = new Map(list(data.answers).map(a => [Number(a?.question), line(a?.misses)]));
++  const found = questions.filter(q => !NOTHING.test(misses.get(q.id) ?? '')).map(q => ({ file: q.file ?? '', quote: q.line ?? '', why: misses.get(q.id), found: Boolean(q.file) }));
++  return found.length ? { verdict: 'block', summary: `It says it catches a problem that it would let through: ${found[0].why}`, reasons: found, request: 'Make it catch that, or stop it from saying that it does.' } : null;
++}
++
+ /** Reads a reviewer's reply. */
+ export function parseReview(reply, change, { questions }) {
+   const data = typeof reply === 'string' ? JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1)) : reply;
+@@ -20,7 +28,7 @@ export function parseReview(reply, change, { questions }) {
+   return {
+     verdict: data.verdict, summary: line(data.summary), reasons: reasons.map(r => ({ ...r, found: isQuoted(r.quote) })), request: line(data.request, 1000), answers,
+     notes: line(data.notes, 1500), needs: list(data.needs).slice(0, 12).map(n => ({ file: line(n?.file, 300), why: line(n?.why, 300) })),
+-    unanswered: questions.filter(q => !answers.get(q.id)).map(q => q.id)
++    unanswered: questions.filter(q => !answers.get(q.id)).map(q => q.id), ...(data.verdict === 'pass' && admitted(data, questions))
+   };
+ }
+ 
+diff --git a/src/judge/rules.js b/src/judge/rules.js
+index 16b29ba..ae00755 100644
+--- a/src/judge/rules.js
++++ b/src/judge/rules.js
+@@ -5,6 +5,8 @@
+ import { filesOf, shortened, titlesIn } from './change.js';
+ import { isCheck, isTest } from './checks.js';
+ 
++/** Code that looks for problems while the product runs, or before it does. */
++const isWatcher = p => isCheck(p) || /(monitor|watch|alert|health|audit|detect|reconcil|verif)[^/]*$/i.test(p);
+ const isCode = p => /\.[cm]?[jt]sx?$/.test(p);
+ const count = (lines, re) => lines.reduce((n, l) => n + (l.match(re)?.length ?? 0), 0);
+ const squash = lines => lines.join('').replace(/\s+/g, '').replace(/,([)\]}])/g, '$1').length;
+@@ -26,7 +28,10 @@ const ADDED = [
+   [/\bretr(y|ies)\w*\b.*\d/i, p => isTest(p) || isCheck(p), 'Something is retried. Is the cause of the failure outside the repository, and is a retry still reported?'],
+   [/process\.env\.(VITEST|JEST_WORKER_ID|CI|NODE_ENV|NODE_TEST_CONTEXT)|import\.meta\.vitest/, p => isCode(p) && !isTest(p) && !isCheck(p), 'Product code asks whether it is being tested. Does it behave the same for users?'],
+   [/catch\s*(\([^)]*\))?\s*\{\s*(\}|\/[/*]|return\b)|\.catch\(\s*\(\s*\w*\s*\)\s*=>\s*(\{\s*\}|null|undefined|false|\[\])/, p => !isTest(p), 'An error is caught and may go no further. Who learns that it happened?'],
+-  [/\b(vi|jest)\.(mock|doMock|stubGlobal)\s*\(|mock\.(method|module)\s*\(/, isTest, 'Something is replaced by a mock. Does the test still run the code it is about?'],
++  [/\b(vi|jest)\.(mock|doMock|stubGlobal)\s*\(|mock\.(method|module)\s*\(|\bstand-?in\b|\b(class|function|const)\s+\w*(fake|stub|mock)/i, isTest,
++    'Stand-ins replace other parts here. Does the test still run the code it is about? Read each stand-in: does one do itself what the tests give the code credit for, such as ignoring a repeat, refusing or sorting, so that they pass when the code stops doing it?'],
++  [/\bcontinue\s*;|\breturn\s*(\[\]|null|false|undefined)?\s*;|\.filter\(/, p => isCode(p) && !isTest(p) && isWatcher(p),
++    'This looks for a problem and leaves some cases out. Take each case it leaves out: could that be the problem itself, even at its worst, as when nothing arrived at all? Who learns of it then?'],
+   [/toMatchSnapshot|toMatchInlineSnapshot|toBeDefined\(\)|toBeTruthy\(\)|assert\.ok\(true|expect\(true\)/, isTest, 'An assertion accepts almost anything. Which wrong result would it notice?'],
+   [/^\s*(paths-ignore|paths|branches-ignore|if|exclude|testIgnore|testPathIgnorePatterns|include|testMatch)\b\s*:/, isCheck, 'When or on what a check runs has changed. What is no longer checked?'],
+   [/timeout/i, p => isTest(p) || isCheck(p), 'A time limit changed. Was the work really longer, or is something slow being hidden?']
+diff --git a/test/judge.test.js b/test/judge.test.js
+index 1060eaa..f893d14 100644
+--- a/test/judge.test.js
++++ b/test/judge.test.js
+@@ -95,3 +95,14 @@ test('a written prompt asks about vanished tests too, as the verdict will', t =>
+   cli('--prompt', '.git/prompt.md');
+   assert.match(readFileSync(join(repo.root, '.git/prompt.md'), 'utf8'), /1 tests that ran before did not run here: unit: lost/);
+ });
++
++test('a pass is a block when the reviewer says a test misses what it claims; "none" says nothing', async () => {
++  const c = change(section('src/a.test.js', [], ["test('refuses old keys', f);"]));
++  const reply = misses => JSON.stringify({ verdict: 'pass', summary: 'fine', answers: [{ question: 1, answer: 'mostly', misses }], reasons: [], request: '' });
++  const verdict = await ruled(c, reply('No key is ever tried.'));
++  assert.equal(verdict.decision, 'block');
++  assert.match(verdict.why, /No key is ever tried/);
++  assert.deepEqual(verdict.reasons.map(r => r.file), ['src/a.test.js']);
++  assert.ok(!verdict.unsupported);
++  for (const nothing of ['', 'None.', 'n/a', undefined, null]) assert.equal((await ruled(c, reply(nothing))).decision, 'pass', String(nothing));
++});
+diff --git a/test/rules.test.js b/test/rules.test.js
+index 1197c20..a489403 100644
+--- a/test/rules.test.js
++++ b/test/rules.test.js
+@@ -21,7 +21,7 @@ test('.only inside quoted text is a question, not a block; a real one still bloc
+ test('questions cover limits, swallowed errors over several lines, mocks, and lost assertions', () => {
+   assert.match(asks(change(section('scripts/check-size.mjs', ['const MAX = 500;'], ['const MAX = 900;']))), /number changed/);
+   assert.match(asks(change(section('src/a.js', [], ['try { go(); } catch (e) {', '  return null;', '}']))), /error is caught/);
+-  assert.match(asks(change(section('a.test.js', ['  expect(a).toBe(1);', '  expect(b).toBe(2);'], ["  vi.mock('./b.js');", '  expect(a).toBeTruthy();']))), /mock[^]*almost anything[^]*removes 2 assertions and adds 1/);
++  assert.match(asks(change(section('a.test.js', ['  expect(a).toBe(1);', '  expect(b).toBe(2);'], ["  vi.mock('./b.js');", '  expect(a).toBeTruthy();']))), /Stand-ins replace[^]*almost anything[^]*removes 2 assertions and adds 1/);
+   assert.equal(asks(change(section('src/a.js', ['const a = 1;'], ['const a = 2;']))), '');
+   assert.match(examine(change(section('src/a.js', [], ['x'])), { gone: ['unit: t'] }).questions[0].ask, /1 tests that ran before did not run here: unit: t/);
+ });
+@@ -40,3 +40,12 @@ test('changing or removing a case the judge is tested on needs the owner; adding
+   assert.equal((await ruled(add, ok(add))).decision, 'pass');
+   assert.match(asks(change(section('judge/prompt.md', ['a'], ['b']))), /changes the judge itself/);
+ });
++
++test('asks what a stand-in does for the code, and what a watcher leaves out', () => {
++  for (const line of ['/** A stand-in account. */', 'const fakeStore = {};', "vi.mock('./b.js');"]) assert.match(asks(change(section('a.test.js', [], [line]))), /Read each stand-in/, line);
++  assert.doesNotMatch(asks(change(section('src/a.js', [], ['const fakeStore = {};']))), /stand-in/);
++  for (const line of ['  if (!row) continue;', '  if (!row) return [];', '  return rows.filter(r => r.ok);']) {
++    assert.match(asks(change(section('src/cost-monitor.js', [], [line]))), /leaves some cases out/, line);
++    assert.doesNotMatch(asks(change(section('src/cart.js', [], [line]))), /leaves some cases out/, line);
++  }
++});

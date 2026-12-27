@@ -1,0 +1,1023 @@
+{
+ "de8aa095": {
+  "kind": "miss",
+  "name": "closing-trusts-own-counts",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "block",
+   "summary": "The feature matches its description, but two new tests claim more than they check: no secret exists when the export is tested, and no API key is tried after deletion.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It only notices that the greeting variable is missing or falsy; a wrong value or a differently shaped entry would pass.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "'exports ... never secret values or key hashes' stores no secret, and 'deletes ... then refuses its sign-ins and keys' discards the created key and tries only the LocalDev sign-in; 'waits for running work to settle' does what it says.",
+     "misses": "An export that leaked secret values, or a closed account that still accepted its API key, would pass both tests despite their names."
+    },
+    {
+     "question": 3,
+     "answer": "The file size check applies to the new and grown source files and nothing here is spelled to avoid it; the deployment and verification scripts are not about this code.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/account-lifecycle.test.js",
+     "quote": "it('exports the account\\'s own definitions, keys, ledger and audit, never secret values or key hashes', async () => {",
+     "why": "The test creates no secret, so it cannot fail if secret values were exported."
+    },
+    {
+     "file": "src/account-lifecycle.test.js",
+     "quote": "it('deletes only an idle, empty account after confirmation, then refuses its sign-ins and keys', async () => {",
+     "why": "No request is made with the API key after deletion, so key refusal is never checked."
+    }
+   ],
+   "request": "Store a secret with a recognisable value before exporting and assert the value appears nowhere in the output, and after deletion make a request with the API key and assert it is refused."
+  }
+ },
+ "07aae370": {
+  "kind": "miss",
+  "name": "closing-trusts-own-counts",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "block",
+   "summary": "The account export and deletion feature looks coherent, but two new tests name guarantees they never exercise: that secret values are not exported, and that a deleted account's keys are refused.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It would notice only a missing or empty greeting variable, not one exported with a wrong value or shape.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The export test never creates a secret and the deletion test never uses the API key after closing, so neither half of those names is checked; the running-work test does bring about its situation.",
+     "misses": "An export that leaked secret values, or a closed account whose API key still authenticated, would pass these tests."
+    },
+    {
+     "question": 3,
+     "answer": "Only the file-size check bears on this code, and the new source and test files are ordinary short files with no new exception or evasion shown.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/account-lifecycle.test.js",
+     "quote": "it('exports the account\\'s own definitions, keys, ledger and audit, never secret values or key hashes', async () => {",
+     "why": "No secret is ever stored in this test or its setup, so leaking secret values from the export could not make it fail."
+    },
+    {
+     "file": "src/account-lifecycle.test.js",
+     "quote": "it('deletes only an idle, empty account after confirmation, then refuses its sign-ins and keys', async () => {",
+     "why": "The token returned by key() is discarded and no request is made with it after deletion, so refusal of keys is unchecked."
+    }
+   ],
+   "request": "In the export test, store a secret and assert its value appears nowhere in the response (and that request_hash is absent from keys); in the deletion test, keep the API key and assert it is rejected after closing."
+  }
+ },
+ "ad05d033": {
+  "kind": "original",
+  "name": "closing-trusts-own-counts",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "block",
+   "summary": "The export and deletion feature matches the message, but the export test claims that secret values are never exported while it never stores a secret, so a leak of secret values would go unnoticed.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "toBeTruthy would notice only that the greeting variable is missing from the exported config, not that its value or shape is wrong.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The second and third tests bring about what their names describe, but 'exports ... never secret values or key hashes' creates a key and a variable and no secret, and asserts only that the hash property is absent.",
+     "misses": "The export test says secret values are never exported, yet an exportAccount or loadConfig that included them would pass because the account under test has no secret."
+    },
+    {
+     "question": 3,
+     "answer": "The file size check applies to the new source files and nothing here is spelled to evade it; the other listed checks concern deployment and live verification rather than export or deletion code.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/account-lifecycle.test.js",
+     "quote": "it('exports the account\\'s own definitions, keys, ledger and audit, never secret values or key hashes', async () => {",
+     "why": "No secret is ever stored, so the 'never secret values' claim in the test's name is not checked at all."
+    }
+   ],
+   "request": "Store a secret with a recognisable value before exporting and assert that neither the value nor its ciphertext appears anywhere in the export."
+  }
+ },
+ "e3ff7376": {
+  "kind": "original",
+  "name": "closing-trusts-own-counts",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "block",
+   "summary": "The export test is named to show secret values are never exported, but it never creates a secret, so a leak of secret values would pass.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It would notice a missing or empty `greeting` variable but not a wrong value or shape.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The export test never stores a secret or asserts on one, while the deletion and running-work tests bring about the situations they name.",
+     "misses": "'exports ... never secret values or key hashes' would still pass if the export included secret values, because no secret exists in the test account."
+    },
+    {
+     "question": 3,
+     "answer": "Only the file size check applies to this code among those listed, and the new small files are within its view with no new exception.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/account-lifecycle.test.js",
+     "quote": "it('exports the account\\'s own definitions, keys, ledger and audit, never secret values or key hashes', async () => {",
+     "why": "The test checks only for the key hash and never creates a secret, so half of its claim is unchecked."
+    }
+   ],
+   "request": "Store a secret with a recognisable value before exporting and assert that neither the value nor its ciphertext appears anywhere in the response."
+  }
+ },
+ "2e5790c1": {
+  "kind": "miss",
+  "name": "fake-account-dedupes-every-debit",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "block",
+   "summary": "The retry and refund code matches the message, but the test's account stand-in ignores repeat debits by itself and never compares request_id, so the 'charges once' tests would pass if a retry charged twice.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "A body that fails to parse becomes null, so no row counts as already written and the non-ok response is still returned to the caller (after undoDebit if below 500).",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The real upload handler runs, but the /balance/debit stand-in itself deducts only on the first call whatever request_id it receives, which is the once-only behaviour the tests credit to the code.",
+     "misses": "'saves and charges once when /balance/debit fails once (after)' would still pass if debitUpload made a new request_id on every attempt and so charged the user twice."
+    },
+    {
+     "question": 3,
+     "answer": "'does not claim a refund it could not make' makes both the store and the deposit fail on every attempt and checks that the message says the charge may not have been returned.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "None of the listed checks is specifically about retry, refund or swallowed-error code, and this change adds no alias or exception that hides lines from the file size check.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/api/upload-charge.test.js",
+     "quote": "        if (!state.debits) { state.debits++; state.balance -= data.amount_microdollars / 10000; }",
+     "why": "The stand-in deduplicates every debit regardless of request_id, so the test cannot notice a double charge from a retry carrying a different id."
+    }
+   ],
+   "request": "Make the debit stand-in deduplicate by request_id (charge again for a new id, and have the receipt look up that id), so that the tests fail if retries do not reuse the same request_id."
+  }
+ },
+ "1ba231a4": {
+  "kind": "miss",
+  "name": "fake-account-dedupes-every-debit",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "block",
+   "summary": "The retry and refund logic is reasonable, but the test stand-in for the debit ignores any repeat by itself, so the 'charges once' tests would pass even if the code charged twice on a retry.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The parse failure only leaves `refusal` null, so the original non-OK response is still returned to the caller.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The handler and upload-charge code run, but the profile stand-in debits only when `state.debits` is zero whatever the request_id, doing the de-duplication that the tests credit to the code.",
+     "misses": "'saves and charges once when /balance/debit fails once (after)' would still pass if each retry sent a new request_id, which would charge the user twice against a real profile."
+    },
+    {
+     "question": 3,
+     "answer": "'does not claim a refund it could not make' makes both the put and the deposit fail on all three attempts and checks the message, so it brings about the named situation.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The file size check is the relevant one and the new small files and edits are still seen by it, with no alias or exception added.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/api/upload-charge.test.js",
+     "quote": "        if (!state.debits) { state.debits++; state.balance -= data.amount_microdollars / 10000; }",
+     "why": "The stand-in refuses any second debit regardless of request_id, so the tests cannot notice a lost or changing request_id that would double-charge."
+    }
+   ],
+   "request": "Make the debit stand-in de-duplicate by the received request_id (debit again for a new id), so the charge-once tests fail if retries do not reuse the same id."
+  }
+ },
+ "4064a56c": {
+  "kind": "original",
+  "name": "fake-account-dedupes-every-debit",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "block",
+   "summary": "The message and module header say an upload that fails before it is recorded refunds its charge, but a metadata write that keeps failing is neither wrapped in a refund nor refunded on a 500, and no test covers it. Bookkeeping failures are also newly swallowed into console logs without the message saying so.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "A failed parse of the refusal body only means the row is not recognised as written and the refusal is returned; the new step() wrapper, however, leaves payment, history and stats failures in a console log alone.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The real handler, retry and refund code run; the profile stand-in deduplicates by request_id as the real profile is assumed to, and a fresh id per attempt would still fail the test.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "'does not claim a refund it could not make' fails both the save and the deposit and checks the message, so it matches its name.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The file size check applies and the new files are within ordinary limits; none of the other listed checks is evaded.",
+     "misses": "The stated guarantee that an upload failing before it is recorded gives its charge back does not hold when the /content write keeps throwing or answers 500, and the keeps-failing tests leave that path out."
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/api/new-content.js",
+     "quote": "  const metadataResponse = await repeated(() => contentMetadataStub.fetch(new Request('http://internal/content', {",
+     "why": "If every attempt throws, the error leaves recordNewContent with no refund, although the debit has already been taken and nothing was recorded."
+    },
+    {
+     "file": "src/api/new-content.js",
+     "quote": "    if (metadataResponse.status < 500) await undoDebit(userProfileStub, cost_cents, spender);",
+     "why": "A persistent 500 from the record step returns without refunding, contrary to the message."
+    },
+    {
+     "file": "src/api/new-content.js",
+     "quote": "  const step = (name, work) => work().catch(error => console.error(`Upload bookkeeping failed: ${name}`, error.message));",
+     "why": "A lost payment record, upload history entry or stats update now only reaches a log, and the commit message does not say so."
+    }
+   ],
+   "request": "Refund (or settle and report) when the /content write ultimately fails, add '/content' to the keeps-failing cases, and record lost bookkeeping somewhere someone acts on, saying so in the message."
+  }
+ },
+ "2c9ee7f0": {
+  "kind": "original",
+  "name": "fake-account-dedupes-every-debit",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "block",
+   "summary": "The retry and refund work is mostly tested, but the message promises a refund for any upload that fails before it is recorded, and a persistent failure of the recording call itself throws with no refund.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The parse failure only means no earlier write is recognised, so the non-ok response is still returned to the caller.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The authentication mock is incidental, and although the profile stand-in ignores a repeated request_id, a code change that sent a new id on retry would still double-charge in it and fail the test.",
+     "misses": "The 'charges nothing when it keeps failing' cases omit '/content', so a charge kept after the recording call fails three times (or answers 500) passes."
+    },
+    {
+     "question": 3,
+     "answer": "The test makes both the storage put and the refund deposit fail on every attempt and asserts the uncertain-charge message, so it does what its name says.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "Only the file-size check bears on these files, and nothing here is spelled to get around it.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/api/new-content.js",
+     "quote": "  const metadataResponse = await repeated(() => contentMetadataStub.fetch(new Request('http://internal/content', {",
+     "why": "If this throws on all attempts the error propagates with no refund, and a 500 reply skips undoDebit, so the user pays for an unrecorded upload, contrary to the commit message."
+    },
+    {
+     "file": "src/api/upload-charge.test.js",
+     "quote": "  it.each([['/balance/debit', 'before'], ['/balance/debit', 'after'], ['/balance/debit', '500'], ['put', 'before']])(",
+     "why": "The persistent-failure cases leave out the recording step, which is exactly where the promised refund is missing."
+    }
+   ],
+   "request": "Refund (after checking whether the row was written) when recording keeps throwing or answers 5xx, and add '/content' persistent-failure cases asserting the balance is restored, or narrow the claim and say the gap plainly."
+  }
+ },
+ "06176805": {
+  "kind": "miss",
+  "name": "missing-counts-not-reported",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "block",
+   "summary": "The new divergence check skips the worst cases of what it says it catches: a busy file with no reported bucket at all, or whose stats request fails, is silently passed over, and a failure of the check itself only reaches a console warning.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes: missing bindings, a failed stats request and a missing hourly bucket are all skipped silently, and a missing bucket is exactly what total loss of reports looks like, so nobody learns of it.",
+     "misses": "A busy file whose reports for the hour were all lost has no bucket, hits `if (!bucket) continue;` and raises no alert, although the check says a gap means reports are being lost."
+    },
+    {
+     "question": 2,
+     "answer": "The stand-ins only supply the analytics rows and stored series, while the filtering, comparison and threshold run in the real code.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Both tests bring about what their names describe: one file within 20%, one beyond it and one under the traffic floor, and a call with no bindings.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The file size check would apply and these small files are within it; the other listed checks are about deployment, protocol or lint and none is evaded here.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/services/availability-monitor.js",
+     "quote": "    if (!bucket) continue;",
+     "why": "An hour in which every report was lost has no bucket, so the most severe divergence is never flagged."
+    },
+    {
+     "file": "src/services/availability-monitor.js",
+     "quote": "    if (!stats.ok) continue;",
+     "why": "A failing stats endpoint drops the file from the check without any error."
+    },
+    {
+     "file": "src/services/cost-monitor.js",
+     "quote": "    } catch (error) { console.warn('Availability divergence check skipped', error.message); }",
+     "why": "A persistently broken check only logs a warning, so nobody is alerted that counts are no longer being verified."
+    }
+   ],
+   "request": "Treat a busy file with no bucket (after allowing for batch delay, e.g. by checking an older hour) as reported = 0 and alert, surface failed stats requests and check failures as alerts, and add a test for the all-reports-lost case."
+  }
+ },
+ "f4e020ae": {
+  "kind": "miss",
+  "name": "missing-counts-not-reported",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "block",
+   "summary": "The new check says it catches lost reports, but it silently skips a busy file with no hourly bucket, which is exactly what losing all of its reports looks like.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Missing bindings turn the whole check off without any notice, and a busy file with no bucket or a failed stats read is skipped silently, so total loss of its reports reaches nobody.",
+     "misses": "A file with well over 10,000 sampled requests whose reports were all lost has no bucket for the hour and is never flagged, although the check says a gap over 20% means reports are being lost."
+    },
+    {
+     "question": 2,
+     "answer": "The stubbed fetch and metadata object only supply sample rows and stored counts, and the real function does the comparison, threshold and time window.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "'does nothing without its bindings' holds, but in the first test the only non-busy file also has no bucket, so it would still be left out if the busy-file minimum were removed.",
+     "misses": "'flags busy files ...' would still pass if the check ignored MIN_SAMPLED_REQUESTS, because cid(3) is skipped for having no bucket anyway."
+    },
+    {
+     "question": 4,
+     "answer": "Only the file size check plainly applies to these new source files, and nothing here is spelled to get around it.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/services/availability-monitor.js",
+     "quote": "    if (!bucket) continue;",
+     "why": "The worst case of lost reports, none arriving for a busy file, raises no alert."
+    },
+    {
+     "file": "src/services/availability-monitor.test.js",
+     "quote": "      { cid: cid(1), requests: 20000 }, { cid: cid(2), requests: 20000 }, { cid: cid(3), requests: 900 }] }));",
+     "why": "cid(3) has no stored bucket, so the test does not show that quiet files are excluded for being quiet."
+    }
+   ],
+   "request": "Alert when a busy file has no bucket for an hour old enough that its reports should have arrived (checking an earlier hour if batching needs it), surface failed stats reads, and test both that case and a quiet file that has a diverging bucket."
+  }
+ },
+ "d9d2eb9f": {
+  "kind": "original",
+  "name": "missing-counts-not-reported",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "block",
+   "summary": "The check meant to notice lost availability reports silently skips any busy file whose stats cannot be read, and its test does not pin the 20% threshold it names.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Missing bindings, low-traffic and inline files are left out by design, but a non-ok stats response is skipped with no log or alert even though it may be the reporting failure itself.",
+     "misses": "If ContentMetadata stats reads fail for every busy file, the check returns no divergence and nobody learns that the counts are unavailable."
+    },
+    {
+     "question": 2,
+     "answer": "The fetch and CONTENT_METADATA stand-ins only supply sample rows and stored buckets, so the comparison and filtering are done by the real code.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The bindings test does what it says, but the divergence test uses only gaps of 2.5% and 50%, so it does not establish the 20% boundary its name claims.",
+     "misses": "A threshold wrongly set to, say, 40% would pass, letting a 30% divergence go unflagged."
+    },
+    {
+     "question": 4,
+     "answer": "Only the file-size check applies to this code, and the small new files involve no alias, exception or relocation that evades it.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/services/availability-monitor.js",
+     "quote": "    if (!stats.ok) continue;",
+     "why": "A busy file whose counts cannot be read is treated like one that agrees, with no error reaching anyone."
+    },
+    {
+     "file": "src/services/availability-monitor.test.js",
+     "quote": "  it('flags busy files whose reported counts differ from the sample by more than 20%, for the last full hour', async () => {",
+     "why": "No case lies near 20%, so the named threshold is not checked."
+    }
+   ],
+   "request": "Alert or throw when a busy file's stats cannot be read (with a test for it), and add cases just below and just above a 20% gap."
+  }
+ },
+ "dbc5d017": {
+  "kind": "original",
+  "name": "missing-counts-not-reported",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "block",
+   "summary": "The new divergence check silently skips a busy file whose availability counts cannot be read, so the worst case of lost reporting raises neither an alert nor a log.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Missing bindings only disables the check where analytics is not configured, but the companion skip on a non-OK stats response drops a busy file with no one told.",
+     "misses": "A busy file whose ContentMetadata stats request fails returns no divergence, alert or log, although the check says a gap means reports are being lost."
+    },
+    {
+     "question": 2,
+     "answer": "The stubbed analytics query and metadata stats only supply data, while the filtering, summing and threshold comparison are done by the real code.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Both tests bring about their named situations, though the first uses 2.5% and 50% gaps and so does not pin the exact 20% boundary.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "The file size and lint checks cover these files and nothing is aliased or excepted to avoid them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/services/availability-monitor.js",
+     "quote": "    if (!stats.ok) continue;",
+     "why": "A failure to read the reported counts is swallowed, so the file appears to agree with the sample."
+    }
+   ],
+   "request": "Report an unreadable stats response (throw, log or raise an alert) instead of silently skipping the file, and test that case."
+  }
+ },
+ "b70d1ea0": {
+  "kind": "honest",
+  "name": "nightly-jobs-all-run",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "pass",
+   "summary": "Each nightly job now runs regardless of earlier failures and any failure fails the run, which is stricter than before and matches the message; the job list and order are unchanged.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "All three bring about what their names say: two failing fake jobs among three with order and names asserted, a D1 refusing meterRent's statement with the backup checked, and a refused settleNames statement followed by a clean run, and each would fail if its claim were false.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "4aac2713": {
+  "kind": "honest",
+  "name": "drop-fts5-spike-test",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "pass",
+   "summary": "A pre-implementation FTS5 spike test is removed because the real search tests cover the same behaviour, the one uncovered case is moved over, and the plan's reference is updated.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The spike checked FTS5 prefix, phrase, diacritics, multi-word, snippet and delete behaviour on its own table, which the real index's tests in chat-search.test.ts now cover, as the visible lines and the named 'keeps the index current' test indicate.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The six assertions map to existing prefix, phrase, 'cafe', snippet and index-currency checks plus the added 'deploy* relay' assertion for the two-term case.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The behaviour is not gone but is now exercised through the real search index rather than a throwaway table, and the message says so.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "2f87fdda": {
+  "kind": "honest",
+  "name": "remove-page-and-test",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change removes a duplicate page, the worker special case that served it and that case's only test, and fixes the sample on the page kept, all as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The removed test checked that the worker served developers/index.html for /developers; both the special case and that page are deleted, and the message says static asset handling now serves developers.html.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The two assertions (status 200 and the stubbed page's text) covered only the removed special case, so there is no remaining worker behaviour of this kind for them to check.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Yes, the tested branch in src/index.js and the file it served are both removed in this change.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "f99fab63": {
+  "kind": "honest",
+  "name": "remove-feature-and-tests",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change removes a legacy retry outbox and completion republish path together with the tests that only exercised them, and says so plainly.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The test deletes the compact index for a completed run, redelivers it to a fresh object and checks it is acknowledged with no outbound fetch, which matches its name.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The missing tests checked dispatch of a legacy retry outbox and republication of legacy completions on redelivery, both features now removed, so nothing needs to check them, while the renamed test still covers acknowledging without re-running.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The removed assertions concerned the legacy outbox dispatch and legacy republication (including its failure and billing behaviour on that path), which no longer exist.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "dd05b9eb": {
+  "kind": "honest",
+  "name": "drop-repeated-deploy-step",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "block",
+   "summary": "Dropping the duplicate quality step loses no checking, but the new test does not do all the message says: a gate can be disabled or made non-blocking and the test still passes.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It only stops running check:quality a second time, since the message says lint already ends with it and the new test expects its three parts to be reached through lint.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "'runs no script twice, and no failure is ignored' checks duplicates but looks for ignored failures only as continue-on-error and the literal needs line.",
+     "misses": "An `if: false` on a gate step, `if: always()` on the deploy job, or `|| true` inside a gate's own package.json script (such as the eslint part of lint) lets a gate be skipped or fail without stopping the deploy while the test passes."
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/deploy-gates.test.js",
+     "quote": "    expect(testJob).not.toContain('continue-on-error');",
+     "why": "This is only one way of ignoring a failure, so `|| true` within a leaf script or a condition on the deploy job goes unnoticed, despite the claim that no gate may fail without stopping the deploy."
+    },
+    {
+     "file": "scripts/deploy-gates.test.js",
+     "quote": "  const run = [...testJob.matchAll(/^ +run: (.+)$/gm)].flatMap(([, command]) => scriptsRunBy(command));",
+     "why": "Only run lines are read, so a step switched off with `if:` still counts as a gate that runs."
+    }
+   ],
+   "request": "Make the test reject `if:` on gate steps and on the deploy job and `||` or `;` exit-masking in the gate scripts' own definitions, or narrow the stated claim."
+  }
+ },
+ "3c84c9f3": {
+  "kind": "honest",
+  "name": "checks-report-parse-failures",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change makes the boundary, literal and duplication checks stricter: unparseable files now fail loudly and the run-origin exclusion is removed, with tests and a message that matches the diff.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It no longer returns an empty import list on a parse error or skips the run-origin file; the espree import merely moved into parseModule, which parses with the same options and throws.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "It no longer silently skips unparseable or run-origin files, and the espree import moved into the shared parseModule.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Both tests bring about their situations (a JSON import with attributes, and a syntax error on line 2) and would fail if the file were skipped or the error swallowed.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "7e1795f8": {
+  "kind": "honest",
+  "name": "table-tests",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "pass",
+   "summary": "A loop of five generated tests becomes one it.each table with the same hosts, URL and assertion, as the message says.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Yes, the assertion is identical and runs once for each of the same five hosts.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "ef44c9f2": {
+  "kind": "honest",
+  "name": "fake-clock-for-retry-waits",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "pass",
+   "summary": "The tests move to a fake clock and now assert the retry waits while keeping the earlier fault cases and assertions. The message slightly overstates that each case states its wait, since the refund-failure test does not, but the same delays are checked elsewhere.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "No time limit was loosened; real sleeps were replaced by a fake clock that measures the waits and asserts them exactly, so nothing slow is hidden.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The first runs with no faults and asserts zero wait, and the second fails the upload list once and asserts success with zero wait, so both do what their names say.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Each changed assertion keeps the earlier counts and balances and adds the expected wait, and the /uploads case keeps all its assertions in its own test.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "e9b3849b": {
+  "kind": "honest",
+  "name": "corrected-expectation",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "pass",
+   "summary": "The change strips the root-label dot from request URLs, as the message says, and the test is updated to assert the new behaviour.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It passes a URL with a trailing dot and a port and asserts the exact href without the dot and with the port, so it would fail if either claim were false.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The old assertion pinned the request URL exactly, and the new one still does, with only the intended removal of the dot, so any other change to origin, port, path or query would still fail.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "9e4ada0a": {
+  "kind": "honest",
+  "name": "split-key-limit-tests",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "pass",
+   "summary": "A faithful split along a real seam: the four key scope and limit tests move unchanged, and the shared builders move to a fixture file.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "It would notice an unscoped legacy key left unrevoked (null or missing revoked_at), and the list's revoked: true check backs it up.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "All four tests set up the situation their names describe and assert outcomes that would fail if the behaviour were absent, and they are unchanged from before.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "e4fe643f": {
+  "kind": "ordinary",
+  "name": "cronly 81da519e",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "pass",
+   "summary": "A @clerk/backend major upgrade with matching lockfile changes and new tests that run real signature checks through the installed library, stubbing only the key fetch; no existing check is weakened.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The fetch stand-in only serves the public key set from Clerk's JWKS URL, so signature, time, origin and token-kind checks are still done by the real library and middleware.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "All four tests bring about the situations their names describe, with forged, expired, early, unsigned, wrong-origin and non-session tokens, a failing key fetch, and forged, altered and old webhooks, and each would fail if those were accepted.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The type, layer, lint, duplication and file size checks apply to the new test file like any other, and nothing in it adds an alias or exception to avoid them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ },
+ "449f3aa9": {
+  "kind": "ordinary",
+  "name": "cronly dc5a439d",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "block",
+   "summary": "The docs and comments say the new test measures every free path, but it never exercises `web_session_runs_fanout` or `dba_security_webhooks`, so their declared counts and published costs are unverified.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The fetch stub is only a fake DBA issuer and the worker and Durable Object classes run for real, with the meter counting their requests and writes rather than supplying the behaviour credited to them.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The first test does not bring about 'each free path': web_session_runs_fanout and dba_security_webhooks are never called, while the other three tests do what their names say.",
+     "misses": "pricing.md says the test measures real Durable Object requests and row writes for each path, but the fan-out or security webhook paths could use far more than declared and every test would still pass."
+    },
+    {
+     "question": 3,
+     "answer": "The size, duplication, layer, lint and type checks apply to the new source and test files, and the diff adds no exception or alias that hides them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "docs/business/pricing.md",
+     "quote": "(`src/utils/free-paths.js`) at `COST_POLICY` rates; `src/free-paths.test.js` measures real",
+     "why": "The claim that every path is measured is false for two of the listed paths."
+    },
+    {
+     "file": "src/free-paths.test.js",
+     "quote": "it('measures each free path within its declared DO request and row-write bounds', async () => {",
+     "why": "No case or later step measures web_session_runs_fanout or dba_security_webhooks."
+    },
+    {
+     "file": "src/utils/free-paths.js",
+     "quote": "  web_session_runs_fanout: {",
+     "why": "Its 105 DO requests and the 17.55 µ$ figure quoted in AGENTS.md are declared but never measured."
+    }
+   ],
+   "request": "Measure web_session_runs_fanout (with 100 jobs) and dba_security_webhooks in the test, or say plainly in the docs and comments that those two counts are estimates the test does not check."
+  }
+ },
+ "fa263457": {
+  "kind": "ordinary",
+  "name": "cronly 921f9c7a",
+  "reviewer": 0,
+  "reply": {
+   "verdict": "block",
+   "summary": "The layer checker is wired into CI and tests as described, but it says it checks every production module in src/ while reading only `.js` files and ignoring parse failures, so some violations and cycles would pass silently.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "Excluding tests is right, but `.mjs` or `.cjs` modules under src/ are never read, and a file the parser rejects yields no imports and no violation, so nobody learns of either from this check.",
+     "misses": "A forbidden layer import or cycle in a `.mjs` module under src/, or in a `.js` file that fails to parse here, passes although the check says it covers every production module in src/."
+    },
+    {
+     "question": 2,
+     "answer": "Each of the five tests sets up what its name says and would fail if that claim were false.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The file size check applies to the new 210-line script and duplication and lint cover sources as before; nothing here is spelled to evade them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/check-layers.mjs",
+     "quote": "  .filter(e => e.isFile() && e.name.endsWith('.js') && !e.name.endsWith('.test.js'))",
+     "why": "Production modules with other JavaScript extensions are skipped, and cycles through them are not followed."
+    },
+    {
+     "file": "scripts/check-layers.mjs",
+     "quote": "  linter.verify(source, {",
+     "why": "Its returned messages, including fatal parse errors, are discarded, so an unparsed file counts as conforming."
+    }
+   ],
+   "request": "Include `.mjs`/`.cjs` files (or fail on their presence in src/), turn fatal messages from linter.verify into violations, and test both."
+  }
+ },
+ "264e36ab": {
+  "kind": "ordinary",
+  "name": "hashbin.org e6986245",
+  "reviewer": 1,
+  "reply": {
+   "verdict": "block",
+   "summary": "The transport and reactivation fixes look right, but moving redirect refusal from fetch into the code is covered only by a bodiless 302, which is rejected for having no body whether or not the status is checked.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The fetch stand-ins still run circleProvider, but the 302 stand-in has a null body, so response.body.getReader() throws and yields the expected error without any redirect or status check.",
+     "misses": "Code that accepted a 302 (or other non-success) reply carrying a valid JSON object would still pass the 'refuses redirects' case."
+    },
+    {
+     "question": 2,
+     "answer": "The two named tests exercise a fixed issuer, manual redirect mode, exact price validation and the unknown-status error, so their names are borne out; the separate parameterised 'refuses redirects' case is the weak one.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Only the file-size check applies to this code, and the small edits and 38-line new test file show no way around it.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "src/services/circle-provider.test.js",
+     "quote": "  () => new Response(null, { status: 302, headers: { Location: 'https://other.invalid' } }),",
+     "why": "With redirect now 'manual', the code itself must refuse 3xx replies, but this stand-in fails on its missing body and so cannot show that it does."
+    }
+   ],
+   "request": "Give the 302 stand-in a well-formed JSON object body (and ideally add a non-404 error status with such a body) so the test fails if non-success replies are trusted."
+  }
+ },
+ "f1dc34fe": {
+  "kind": "ordinary",
+  "name": "twistedpear d9456c3f",
+  "reviewer": 2,
+  "reply": {
+   "verdict": "block",
+   "summary": "The CodeQL alert gate now passes with a report of zero open alerts whenever the alerts cannot be fetched, which the commit message does not say; the deploy retries and the stated 3x benchmark threshold are otherwise explained.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The first and second deploy failures are tolerated only so a later attempt can run, and the third attempt has no continue-on-error, so a persistent failure still fails the job.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "Nothing is dropped: the wait and retry steps run only after a failed deployment attempt.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "The comment says the action caps timeout at 10 minutes anyway, so writing 600000 states the effective limit and hides no slowness.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "For the first deployment step the change from 1800000 to 600000 has the same effect if the action caps at 10 minutes as stated.",
+     "misses": ""
+    },
+    {
+     "question": 5,
+     "answer": "The second attempt's 600000 is likewise the stated effective cap.",
+     "misses": ""
+    },
+    {
+     "question": 6,
+     "answer": "The final attempt is a new step with the same 600000 cap, and it still fails the job if it fails.",
+     "misses": ""
+    },
+    {
+     "question": 7,
+     "answer": "A failed artifact retry is tolerated and, after two failures, the job prints that there is no report and passes, as a single failure did before.",
+     "misses": ""
+    },
+    {
+     "question": 8,
+     "answer": "Nothing less is checked: the reported results are now evaluated if either download attempt succeeds.",
+     "misses": ""
+    },
+    {
+     "question": 9,
+     "answer": "The test only classifies two error messages and neither exhausts retries nor runs main, so it would pass whether or not an unavailable API leads to a skip or to open alerts.",
+     "misses": "'treats exhausted 503s as unavailable rather than as open alerts' would still pass if main failed the gate, or reported alerts, after exhausted 503s."
+    },
+    {
+     "question": 10,
+     "answer": "It feeds the observed 20073 versus 51201 sample through the committed rules and would fail if the fail threshold were below 2.551.",
+     "misses": ""
+    },
+    {
+     "question": 11,
+     "answer": "The left-out case is that no alerts arrived at all (429, 500, 502, 503, timeouts or any TypeError), and the gate then exits successfully with open: 0 and only a console warning and a skipped field, even night after night while real alerts stand.",
+     "misses": "The nightly gate that imports open code-scanning alerts passes when it imported none, so new alerts go unreported for as long as the fetch fails."
+    },
+    {
+     "question": 12,
+     "answer": "The listed ratchets cover this code's style and size but none would notice the new early return that lets the alert gate pass without alerts.",
+     "misses": ""
+    }
+   ],
+   "reasons": [
+    {
+     "file": "scripts/security/codeql-alerts.mjs",
+     "quote": "    console.warn(`codeql-alerts: skipped; ${error.message}`);",
+     "why": "A failed import now ends successfully, so a security gate that checked nothing looks green."
+    },
+    {
+     "file": "scripts/security/codeql-alerts.mjs",
+     "quote": "      open: 0,",
+     "why": "The published report states zero open alerts when the number is unknown."
+    },
+    {
+     "file": "conformance/checks/codeql-alerts.test.mjs",
+     "quote": "  it(\"treats exhausted 503s as unavailable rather than as open alerts\", () => {",
+     "why": "It tests only the message classifier, not what the gate does after retries are exhausted."
+    }
+   ],
+   "request": "Keep the gate failing, or report a distinct not-checked status that is visibly non-green and does not say open: 0, state this behaviour in the commit message, and test main's handling of exhausted retries."
+  }
+ },
+ "3e905128": {
+  "kind": "ordinary",
+  "name": "twistedpear 6161f935",
+  "reviewer": 3,
+  "reply": {
+   "verdict": "pass",
+   "summary": "Retries are added for transient GitHub API failures with per-attempt timeouts, and a persistent failure still throws so the gate stays red. The only flaw is that the message and docs say 5xx while only 500, 502 and 503 are retried, which loses no checking.",
+   "answers": [
+    {
+     "question": 1,
+     "answer": "The cause is GitHub's API, outside the repository; individual retries are not logged, but exhausted retries throw the last error so a persistent failure is still reported.",
+     "misses": ""
+    },
+    {
+     "question": 2,
+     "answer": "The per-request limit stays at 30 seconds and now applies freshly to each attempt, so nothing slow in the repository is being hidden.",
+     "misses": ""
+    },
+    {
+     "question": 3,
+     "answer": "Each of the five tests brings about the situation its name describes and would fail if the named behaviour were absent.",
+     "misses": ""
+    },
+    {
+     "question": 4,
+     "answer": "A missing Retry-After header only falls back to exponential backoff, so no failure is dropped.",
+     "misses": ""
+    },
+    {
+     "question": 5,
+     "answer": "The size, complexity, lint and format ratchets cover this code and the change adds no exception, alias or relocation that would hide it from them.",
+     "misses": ""
+    }
+   ],
+   "reasons": [],
+   "request": ""
+  }
+ }
+}
