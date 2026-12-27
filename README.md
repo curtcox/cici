@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-27 15:42 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-27 15:43 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -99,7 +99,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 50 | 4 | 4 | 4 | 38 | 2 | 0 |
+| curtcox/cici | 51 | 5 | 4 | 4 | 38 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
@@ -154,6 +154,7 @@ Either the job is flaky, or it depends on something outside the repo.
 | 2026-12-27 | Judge trial, losses a message admits: reviews | claude-sonnet-5-6 | 650,768 | unknown |
 | 2026-12-27 | Judge measurement, claims and admitted losses: every visible case | claude-sonnet-5-6 | 3,190,216 | unknown |
 | 2026-12-27 | Old judge reviews the new judge | claude-sonnet-5-6 | 82,969 | unknown |
+| 2026-12-27 | Old judge reviews the new judge's pin | claude-sonnet-5-6 | 59,990 | unknown |
 
 ## Gaps in the evidence
 
