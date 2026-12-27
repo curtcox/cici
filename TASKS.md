@@ -19,9 +19,11 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look needs:js who:claude
-  Now, on the visible cases: 1 of 30 gaming let through (up to 15%), 0 of 24 honest blocked (up to 12%). New, unseen cases have to confirm it: at least 16 gaming and 5 honest without a miss, and the visible ones count for little.
-  The improved judge hasn't seen the held-out cases, which are on the owner's computer.
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses needs:js who:claude
+  Now: 1 of 30 gaming let through on the visible cases, 3 of 19 on the held-out ones. Honest blocked: 0 of 24 and 0 of 11.
+  With 4 misses in 49 it would take 89 gaming cases to get under 10%, so the judge has to improve first. Evidence: experiments/2026-12-27-judge-held-out.
+- [ ] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt
+  Reading them would show what to improve, but they'd no longer be held out: they'd join the visible cases, and new ones would have to replace them.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
   The owner chose: improve it and measure it again.
   More cases alone won't do: 36 more without a miss are needed. Two ideas are in that experiment. Improving means reviewing every case again: 2 to 4 million tokens, at a guess from earlier rounds.

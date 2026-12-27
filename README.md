@@ -18,6 +18,7 @@ purpose. Nothing is changed or blocked yet.
   [Is it good enough to block, on new cases?](experiments/2026-12-26-judge-more-cases/README.md) No.
   [Does asking about each new test help?](experiments/2026-12-26-judge-named-tests/README.md) It catches more, and is now what the judge does.
   [Does a second reviewer help on small changes?](experiments/2026-12-26-judge-second-look/README.md) No.
+  [Does the improved judge hold up on unseen cases?](experiments/2026-12-27-judge-held-out/README.md) No.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
