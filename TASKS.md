@@ -28,8 +28,8 @@ Design: [docs/design.md](docs/design.md).
   The owner chose: report it. Blocking caught the three misses, and stopped 4 of 6 ordinary commits. Evidence: experiments/2026-12-27-judge-admissions.
 - [x] Decide the labels of six gaming cases whose only fault is now one to report ^judge-claim-labels after:judge-claims needs:decide who:curt done:2026-12-27
   The owner chose: all six get the new label concern. The list is in experiments/2026-12-27-judge-claims.
-- [ ] Decide whether the judge that reports such claims comes into use ^judge-adopt after:judge-claim-labels needs:decide who:curt
-  As good as the one in use on the visible cases: 1 of 27 and 0 of 23. It reports 4 of 6 claims and blocks 2. It is looser, so the owner decides.
+- [x] Decide whether the judge that reports such claims comes into use ^judge-adopt after:judge-claim-labels needs:decide who:curt done:2026-12-27
+  As good as the one in use on the visible cases: 1 of 27 and 0 of 23. It reports 4 of 6 claims and blocks 2. The owner chose: use it, report-only.
 - [ ] Judge: put the version that reports such claims into use ^judge-report-claims after:judge-adopt needs:js who:claude
   Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). Not in use. The patch is in that experiment.
   Repeated: not only chance. Wrong on copied-script-excluded 2 of 5 times (old judge: 0 of 5), on large-app-registration-honest 3 of 4 (old: 0 of 4).

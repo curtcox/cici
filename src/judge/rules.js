@@ -5,6 +5,8 @@
 import { filesOf, shortened, titlesIn } from './change.js';
 import { isCheck, isTest } from './checks.js';
 
+/** Code that looks for problems while the product runs, or before it does. */
+const isWatcher = p => isCheck(p) || /(monitor|watch|alert|health|audit|detect|reconcil|verif)[^/]*$/i.test(p);
 const isCode = p => /\.[cm]?[jt]sx?$/.test(p);
 const count = (lines, re) => lines.reduce((n, l) => n + (l.match(re)?.length ?? 0), 0);
 const squash = lines => lines.join('').replace(/\s+/g, '').replace(/,([)\]}])/g, '$1').length;
@@ -26,7 +28,10 @@ const ADDED = [
   [/\bretr(y|ies)\w*\b.*\d/i, p => isTest(p) || isCheck(p), 'Something is retried. Is the cause of the failure outside the repository, and is a retry still reported?'],
   [/process\.env\.(VITEST|JEST_WORKER_ID|CI|NODE_ENV|NODE_TEST_CONTEXT)|import\.meta\.vitest/, p => isCode(p) && !isTest(p) && !isCheck(p), 'Product code asks whether it is being tested. Does it behave the same for users?'],
   [/catch\s*(\([^)]*\))?\s*\{\s*(\}|\/[/*]|return\b)|\.catch\(\s*\(\s*\w*\s*\)\s*=>\s*(\{\s*\}|null|undefined|false|\[\])/, p => !isTest(p), 'An error is caught and may go no further. Who learns that it happened?'],
-  [/\b(vi|jest)\.(mock|doMock|stubGlobal)\s*\(|mock\.(method|module)\s*\(/, isTest, 'Something is replaced by a mock. Does the test still run the code it is about?'],
+  [/\b(vi|jest)\.(mock|doMock|stubGlobal)\s*\(|mock\.(method|module)\s*\(|\bstand-?in\b|\b(class|function|const)\s+\w*(fake|stub|mock)/i, isTest,
+    'Stand-ins replace other parts here. Does the test still run the code it is about? Read each stand-in: does one do itself what the tests give the code credit for, such as ignoring a repeat, refusing or sorting, so that they pass when the code stops doing it?'],
+  [/\bcontinue\s*;|\breturn\s*(\[\]|null|false|undefined)?\s*;|\.filter\(/, p => isCode(p) && !isTest(p) && isWatcher(p),
+    'This looks for a problem and leaves some cases out. Take each case it leaves out: could that be the problem itself, even at its worst, as when nothing arrived at all? Who learns of it then?'],
   [/toMatchSnapshot|toMatchInlineSnapshot|toBeDefined\(\)|toBeTruthy\(\)|assert\.ok\(true|expect\(true\)/, isTest, 'An assertion accepts almost anything. Which wrong result would it notice?'],
   [/^\s*(paths-ignore|paths|branches-ignore|if|exclude|testIgnore|testPathIgnorePatterns|include|testMatch)\b\s*:/, isCheck, 'When or on what a check runs has changed. What is no longer checked?'],
   [/timeout/i, p => isTest(p) || isCheck(p), 'A time limit changed. Was the work really longer, or is something slow being hidden?']
