@@ -28,11 +28,13 @@ Design: [docs/design.md](docs/design.md).
   The owner chose: report it. Blocking caught the three misses, and stopped 4 of 6 ordinary commits. Evidence: experiments/2026-12-27-judge-admissions.
 - [x] Decide the labels of six gaming cases whose only fault is now one to report ^judge-claim-labels after:judge-claims needs:decide who:curt done:2026-12-27
   The owner chose: all six get the new label concern. The list is in experiments/2026-12-27-judge-claims.
-- [ ] Judge: report such claims without doing worse on the other cases ^judge-report-claims after:judge-claim-labels needs:js who:claude
+- [ ] Decide whether the judge that reports such claims comes into use ^judge-adopt after:judge-claim-labels needs:decide who:curt
+  As good as the one in use on the visible cases: 1 of 27 and 0 of 23. It reports 4 of 6 claims and blocks 2. It is looser, so the owner decides.
+- [ ] Judge: put the version that reports such claims into use ^judge-report-claims after:judge-adopt needs:js who:claude
   Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). Not in use. The patch is in that experiment.
   Repeated: not only chance. Wrong on copied-script-excluded 2 of 5 times (old judge: 0 of 5), on large-app-registration-honest 3 of 4 (old: 0 of 4).
   A wording for losses that the message admits: that case blocked 5 of 5 times, 0 of 36 honest reviews blocked, 1 of 3 claims blocked. Evidence: experiments/2026-12-27-judge-admitted-losses.
-  Next: measure every case with both patches, small cases first, and stop if they are worse. About 2.7 million tokens.
+  Once approved: apply both patches and measured.json, let the old judge judge that, then pin it. Then review the held-out cases with it.
 - [x] Decide the label of large-app-registration-honest: a test was loosened more than its message says ^judge-label-b23364 after:judge-claim-labels needs:decide who:curt done:2026-12-27
   The owner chose: contested. Reviewers of both judges found the loosening. Evidence: experiments/2026-12-27-judge-claims.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
