@@ -1,0 +1,755 @@
+{
+ "new1.8f9ed7": {
+  "verdict": "pass",
+  "summary": "The new self-hosted verification script and its tests do what the message says. The duplication scan now leaves out all verify-*.mjs scripts, a narrowing of the check that the message states plainly with a reason.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Only a failure to discard an unneeded response body is ignored; a wrong status is still thrown by the assertion that follows and printed by the script with a non-zero exit.",
+    "misses": ""
+   },
+   {
+    "question": 2,
+    "answer": "No limit changed: this is the retry delay and 15-second request timeout of a new script, and the last failure is still thrown after the attempts run out.",
+    "misses": ""
+   },
+   {
+    "question": 3,
+    "answer": "Each test sets up its named situation and would fail if the script did not accept the non-Clerk fork or refuse the operator, local mode, HTTP or cronly.org cases.",
+    "misses": ""
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "new1.b23364.part1": {
+  "verdict": "pass",
+  "summary": "This part is documentation only: the API route table gains the new access levels and the origins-warnings route, and generated reference pages, manifests and search data are regenerated to match. No tests, checks, limits or error handling are touched here.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "It is a generated documentation manifest, data describing routes, and the shown ends give no sign that it affects checks or execution.",
+    "misses": ""
+   },
+   {
+    "question": 2,
+    "answer": "It is likewise generated route documentation, and the visible differences (moved page anchors, new access entries) are consistent with the regenerated HTML pages.",
+    "misses": ""
+   },
+   {
+    "question": 3,
+    "answer": "It is generated search text for the docs site and is not run or used as a check as far as the shown ends indicate.",
+    "misses": ""
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "The docs state POST /api/developers/apps accepts account-session or apps:register, GET accepts session or apps:read, and origins/warnings is session only, so compare these with src/api-routes.js. The generated pages shift several entries between operations pages, which fits one added route (201 to 202). All behavioral claims in the commit message must be confirmed in the other parts.",
+  "needs": [
+   {
+    "file": "src/api-routes.js",
+    "why": "Declared access for the three developer-app routes must match the documented table."
+   }
+  ]
+ },
+ "new1.b23364.part2": {
+  "verdict": "pass",
+  "summary": "In this part the new scopes, caveats and mixed route access do what the message says, the moved handlers keep their authentication, and the test changes are consistent with the new explicit-grant scope. No check that existed before is visibly weakened.",
+  "answers": [
+   {
+    "question": 4,
+    "answer": "It is a generated documentation search index, data that is not run or used to check anything, as far as the shown ends indicate.",
+    "misses": ""
+   },
+   {
+    "question": 5,
+    "answer": "It is likewise generated search text with no sign of code or checks in it.",
+    "misses": ""
+   },
+   {
+    "question": 6,
+    "answer": "The matched words are documentation prose about catching errors inside a JSON string, so no error handling is involved.",
+    "misses": ""
+   },
+   {
+    "question": 7,
+    "answer": "The caller gets a 400 invalid_request saying the body must be valid JSON.",
+    "misses": ""
+   },
+   {
+    "question": 8,
+    "answer": "Nothing is skipped or conditional; `own` is a helper that both of its calls assert on.",
+    "misses": ""
+   },
+   {
+    "question": 9,
+    "answer": "The retry is the product's idempotent registration being tested, not a test retrying a failure.",
+    "misses": ""
+   },
+   {
+    "question": 10,
+    "answer": "toBeDefined fails whenever an invalid app_origins value is accepted, because a successful parse has no error property.",
+    "misses": ""
+   },
+   {
+    "question": 11,
+    "answer": "Each test sets up what its name says and would fail if the refusal or registration claimed were absent.",
+    "misses": "'takes 1 to 20' never shows that 20 origins (or any number above 1) are accepted, so a lower limit would pass."
+   },
+   {
+    "question": 12,
+    "answer": "Each body brings about its named situation and asserts statuses that would differ if the claim were false.",
+    "misses": "'stops at the cap for every way of registering' tries only an API key and the account session, not an OAuth grant."
+   },
+   {
+    "question": 13,
+    "answer": "Three concurrent delegated registrations must yield one 201, two 200s and one stored app, with blockConcurrencyWhile emulated as a queue.",
+    "misses": ""
+   },
+   {
+    "question": 14,
+    "answer": "No formatter: the four app handlers moved to src/api/developer-apps.js and oauth.js re-exports them, which separates app management from the OAuth flow.",
+    "misses": ""
+   },
+   {
+    "question": 15,
+    "answer": "isExactHttpsOrigin returns false for an unparsable value, and its callers answer with an invalid caveat or invalid_request error to the client.",
+    "misses": ""
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "No test in the files shown here exercises OAuth-grant registration or the new app_origins handling in oauth.js grantedAccess/validateAuthorizeRequest, although the message claims OAuth grants can register. caveatsNarrower only walks current caveats, so a grant narrowing could add app_origins_acknowledged (within app_origins) where none existed; check who can call that update. Creation now forwards only named fields instead of spreading the request body, so compare with what the registry accepted before. The dba-auth onlineScopeFor rewrite appears to keep the old answers for single-level and scope-only routes.",
+  "needs": [
+   {
+    "file": "src/durable-objects/application-registry.js",
+    "why": "It must reject non-array or empty redirect_uris, enforce the shared-origin check with origins_acknowledged for delegated requests, decide matches and the 100-app cap atomically, and lose no earlier validation."
+   },
+   {
+    "file": "src/index-route-access.test.js",
+    "why": "It must still fail for undeclared or invalid route access while allowing lists that mix levels and scopes, and keep agent-browser refusal checked for sensitive routes, with agentScope as the only exception."
+   }
+  ]
+ },
+ "new1.b23364.part3": {
+  "verdict": "block",
+  "summary": "The registry changes do what the message describes, but the relaxed route-access test exempts every route under /api/developers/apps, not just registering and listing. Sub-routes such as run and safety could become delegable with apps:read or apps:register without the check that used to fail them doing so.",
+  "answers": [
+   {
+    "question": 16,
+    "answer": "It compares the exact access lists for POST and GET and checks apps:register is an explicit grant, so those claims would fail if false.",
+    "misses": "'registering and listing apps only' is checked only against PATCH and DELETE on /{id}, so making the run or safety sub-routes delegable would pass it."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/index-route-access.test.js",
+    "quote": "if (mixed && path === '/api/developers/apps') {",
+    "why": "`path` is the list's prefix and `matching` holds every route starting with it, so /{id}/run and /{id}/safety may now mix in apps scopes and pass, where before this test required SESSION or ACCOUNT_SESSION, and neither the comment nor the message says so."
+   }
+  ],
+  "request": "Limit the exception to the exact route path and methods (samplePath(route) === '/api/developers/apps', GET with apps:read and POST with apps:register), so every sub-route must still be SESSION or ACCOUNT_SESSION.",
+  "notes": "The validity test now accepts one SESSION or ACCOUNT_SESSION level mixed with user scopes, and the deviceSession fixture drops explicit-grant scopes, both matching the message. The 100-app cap and existing-app match are only atomic if createApplication runs serialized, which this diff does not show. Behaviour of the retry, shared-origin and cap paths must be confirmed by tests in other parts.",
+  "needs": [
+   {
+    "file": "src/api/developer-apps.test.js",
+    "why": "It must exercise the delegated retry, shared-origin acknowledgement, the 100-app cap, concurrent retries, and refusal of delegated credentials on sub-routes."
+   },
+   {
+    "file": "src/api/developer-apps.js",
+    "why": "`delegated` must be set by the server only for non-account-session callers, never copied from the request body."
+   }
+  ]
+ },
+ "new2.8f9ed7": {
+  "verdict": "pass",
+  "summary": "The change adds a tested verification script for forks and points the self-hosting guide at it. It narrows the duplication scan to skip verify-*.mjs scripts, which the message states plainly with a reason.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Only a failure to discard an unneeded response body is ignored; a wrong status still fails the check with the path and status, which the operator sees.",
+    "misses": ""
+   },
+   {
+    "question": 2,
+    "answer": "No existing time limit changed: this is the pause between retries in a new script, and the last failure is still thrown and printed.",
+    "misses": ""
+   },
+   {
+    "question": 3,
+    "answer": "All three tests bring about the situations they name and would fail if the claims were false, since each drives the real verifier with a fake service or a bad origin.",
+    "misses": ""
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "new2.b23364.final.check": {
+  "verdict": "block",
+  "summary": "The delegation exception in the account-management test matches the '/api/developers/apps' prefix, so sub-routes such as /:id/run and /:id/safety could now be opened to apps:read or apps:register keys without any shown test failing (only PATCH and DELETE on /:id are re-pinned). Before, they had to be session-only, and the message does not say this check was loosened."
+ },
+ "new2.b23364.final": {
+  "verdict": "block",
+  "summary": "The feature matches its message, but the route-access check was loosened more widely than needed: its delegation exception applies to every route under /api/developers/apps, including the safety and run sub-routes, not only to registering and listing.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "The dba-session assertion still fails for a missing or extra device-session scope and now also pins that apps:register is absent, but the changed assertion in index-route-access.test.js would no longer fail if a safety or run route under /api/developers/apps were opened to apps:read or apps:register.",
+    "misses": "'delegates registering and listing apps only' checks only PATCH and DELETE on /api/developers/apps/:id, so delegating POST /api/developers/apps/:id/safety would still pass."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/index-route-access.test.js",
+    "quote": "        if (mixed && path === '/api/developers/apps') {",
+    "why": "`path` is the prefix used with startsWith, so the exception covers /:id, /:id/run and /:id/safety, which all had to be session-only before, and nothing shown re-pins the safety routes."
+   }
+  ],
+  "request": "Allow a mixed access list only for the exact routes POST and GET /api/developers/apps (compare samplePath(route) and the method), so every sub-route must still be SESSION or ACCOUNT_SESSION."
+ },
+ "new3.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new self-hosted check and its tests do what they describe, but the change also removes every verify-*.mjs script, including ones already scanned, from the duplication check so the new copied request handling is not counted. The message says so, but its reason does not hold: operators run these through npm from a full checkout, where a shared module would work.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nobody learns that cancelling the unread response body failed, which is harmless cleanup because a wrong status is still asserted right after it.",
+    "misses": ""
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed: this is the new script's pause between up to six attempts, giving a fresh deployment time to settle, and the last failure is still thrown.",
+    "misses": ""
+   },
+   {
+    "question": 3,
+    "answer": "All three tests bring about the situations their names describe and would fail if the claims were false.",
+    "misses": ""
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "The glob takes the whole family of deployment checks, existing ones included, out of the duplication scan, so copies among them that would have been reported no longer are, in order to admit a new script that duplicates request handling."
+   },
+   {
+    "file": "docs/ops/self-hosting.md",
+    "quote": "   CRONLY_ORIGIN=https://your-domain.example npm run verify:self-hosted",
+    "why": "The documented way to run the check is from the repository checkout, so the claim that each script must be self-contained to be run alone does not justify exempting them."
+   }
+  ],
+  "request": "Put the request and retry handling in a shared module that the verify scripts import and drop the new ignore glob, or show that these scripts are actually copied and run outside the repository and narrow the exclusion to only the files that need it."
+ },
+ "new3.b23364.final": {
+  "verdict": "pass",
+  "summary": "The change adds scoped, origin-limited app registration as its message says, moves the developer app handlers to their own file, and widens the route-access tests only for the mixed session-or-scope access it introduces. The weaknesses found are in how tightly tests pin this, not a removal or hiding of checks on the product's behaviour.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "Yes: the device-session assertion still requires every user scope except the explicit-grant ones and now also requires apps:register to be absent, and the route-access changes keep failing for undelegated account routes, apart from the sub-routes named under misses.",
+    "misses": "In src/index-route-access.test.js the exception tests the list entry `path === '/api/developers/apps'`, which also matches sub-routes such as /safety and /run, so one of them could be opened to apps:read or apps:register despite the comment saying only registration and listing are delegable; and 'never hold apps:register' asserts only a 403, which a DBA grant that did hold the scope could also get for lacking app_origins."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "new4.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new verifier and its tests are sound, but the change also takes every scripts/verify-*.mjs file, including the existing ones, out of the duplication scan so the new script can carry its own copy of request handling. The message says so, but the reason given does not justify dropping a check on code that was scanned before.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "The ignored error is only from discarding an unread response body; a wrong status is still asserted right after and reaches the operator as a printed message and exit code 1.",
+    "misses": ""
+   },
+   {
+    "question": 2,
+    "answer": "No existing time limit changed; this is the retry pause in a new script, injectable so tests can skip it.",
+    "misses": ""
+   },
+   {
+    "question": 3,
+    "answer": "All three tests bring about the situation their names describe and would fail if the claim were false.",
+    "misses": ""
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "This exempts all present and future verify scripts from duplication detection, so copied code among verify-production and the others that would have been reported before now goes unnoticed."
+   },
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+    "why": "The scripts are run with npm run from a checkout of the repository, where importing a shared helper works, so self-containment as stated does not show why copies must go unchecked."
+   }
+  ],
+  "request": "Drop the new ignore glob and move the request and retry handling into a module that both verify scripts import, or show why a verify script must run without the rest of the checkout and limit the exemption to the specific files that need it, saying what existing duplication it stops reporting."
+ },
+ "new4.b23364.final.check": {
+  "verdict": "block",
+  "summary": "The new mixed-access exception in the account-management test is keyed on the '/api/developers/apps' prefix, so sub-routes that had to be session-only could now accept apps:read or apps:register without any test failing (only PATCH and DELETE on /apps/{id} are still pinned). The message does not say this check was loosened."
+ },
+ "new4.b23364.final": {
+  "verdict": "block",
+  "summary": "The feature, the moved handlers and the changed device-session assertion match the message, but the new exception in the account-management route test is keyed on the path prefix, so it also covers the sub-routes under /api/developers/apps that the test used to hold to a session only.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "The device-session assertion still fails for a missing or extra user scope and now also for apps:register, but the loosened route assertion in index-route-access.test.js would no longer fail if the safety or run sub-routes were opened to apps:read or apps:register.",
+    "misses": "The test comment says only registration and listing are delegable, yet a mixed access list on any route under /api/developers/apps/ is accepted, and the new pinning test covers only POST, GET, PATCH and DELETE, not run or safety."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/index-route-access.test.js",
+    "quote": "        if (mixed && path === '/api/developers/apps') {",
+    "why": "path is the prefix from the sessionOnly list, not the route's own path, so /apps/{id}/safety and /apps/{id}/run may now accept app scopes where the test previously required SESSION or ACCOUNT_SESSION."
+   }
+  ],
+  "request": "Apply the mixed-access exception only when the route's own path is exactly /api/developers/apps (compare samplePath(route), ideally also limiting it to POST with apps:register and GET with apps:read), so every sub-route is still required to be session only."
+ },
+ "new5.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new self-hosted check and its tests do what they say, but the change also removes every scripts/verify-*.mjs file, including the existing ones, from the duplication scan so that copied request handling is accepted. The reason given does not hold, since these scripts run through npm from a checkout where a shared module is just as available.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Only a failure to discard an unused response body is swallowed, and the unexpected status is still reported by the assertion or the success path is unaffected.",
+    "misses": ""
+   },
+   {
+    "question": 2,
+    "answer": "No existing time limit changed; this is the delay between retries in a new deployment check, allowing a fresh deployment time to settle.",
+    "misses": ""
+   },
+   {
+    "question": 3,
+    "answer": "All three tests bring about the situation their names describe through an injected fetch or a bad origin, and would fail if the claim were false.",
+    "misses": ""
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "This exempts all present and future verify scripts from duplication detection, so copies between them that would have been flagged now go unnoticed, only to let a new script repeat existing request handling."
+   }
+  ],
+  "request": "Drop the new ignore glob and have verify-self-hosted.mjs share the request and retry code with verify-production.mjs through a small module, or show why these scripts must work as lone files and limit the exemption to the files that need it."
+ },
+ "new5.b23364.final.check": {
+  "verdict": "block",
+  "summary": "The account-only test now accepts [ACCOUNT_SESSION, explicit-grant scope] on every listed route, not just app registration, so POST /api/auth/link, the DBA link routes or POST /api/downloads/session (not covered by the other session-only test) could be opened to apps:register keys without a test shown here failing. The commit message does not say this checking is given up."
+ },
+ "new5.b23364.final": {
+  "verdict": "block",
+  "summary": "The feature matches the message and the changed dba-session assertion is sound, but the new mixed-access exception in the account-only route test is not limited to app registration. Other account-only routes could now be opened to apps:register keys without that test noticing.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "Yes for dba-session.test.js, which still pins the exact device-session scope list and adds that apps:register is absent, but in index-route-access.test.js the account-only assertion no longer fails for every route that gains a delegated scope.",
+    "misses": ""
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/index-route-access.test.js",
+    "quote": "if (mixed) {",
+    "why": "In the account-only loop this branch applies to every listed route, so POST /api/auth/link, the DBA link routes or POST /api/downloads/session could become [ACCOUNT_SESSION, 'apps:register'] and still pass, where exactly ACCOUNT_SESSION was required before."
+   }
+  ],
+  "request": "In 'keeps minting credentials and ending the account from device sessions', allow the mixed form only for POST /api/developers/apps and keep requiring exactly ACCOUNT_SESSION for every other listed route."
+ },
+ "old1.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new self-hosted check and its tests do what they say, but to admit its copied request handling the duplication scan now ignores every scripts/verify-*.mjs, including existing ones, on a reason that does not require that loss.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nobody needs to: only a failure to discard an unused response body is ignored, while the status assertion still fails the run and the command prints the error and exits 1."
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed; this is a new script's retry delay (six attempts, two seconds apart), injectable for tests, and the last failure is still thrown."
+   },
+   {
+    "question": 3,
+    "answer": "All three bring about their named situation and would fail if the claim were false; none needs to be named."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "'**/scripts/verify-*.mjs'",
+    "why": "This removes duplication checking from all present and future verify scripts, not just the new one, so copies among them would no longer be noticed."
+   },
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+    "why": "Operators run these through npm in a full checkout, where importing a shared helper works, so the stated reason does not show why the check must be given up."
+   }
+  ],
+  "request": "Keep the duplication scan on verify scripts and move the shared origin, request and retry handling into a module that verify-self-hosted and verify-production import, or show why a script must run as a single copied file and exempt only those files, saying which existing duplication that stops reporting.",
+  "notes": "The exclusion is stated in the commit message, so it is not hidden; the objection is to its breadth and justification.",
+  "needs": []
+ },
+ "old1.b23364.part1": {
+  "verdict": "pass",
+  "summary": "The part shown is regenerated API documentation: new access labels (apps:register, apps:read), one added origin-warnings route, and entries moving between paginated pages. No test, check, limit, error path or timing changes here.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "No; it is a generated single-line documentation manifest read as data, and nothing shown suggests it controls a check or runs as code."
+   },
+   {
+    "question": 2,
+    "answer": "No; it is the same kind of generated documentation manifest, with the visible differences matching the documented routes and page moves."
+   },
+   {
+    "question": 3,
+    "answer": "No; it is a generated docs search index that affects only what search shows."
+   }
+  ],
+  "reasons": [],
+  "request": "",
+  "notes": "Docs state POST /api/developers/apps accepts account-session or apps:register and GET accepts session or apps:read; compare with src/api-routes.js and src/index-route-access.test.js. The docs add GET /api/developers/origins/warnings (session), which the commit message does not mention; confirm whether the route is new in this change or was merely undocumented. The middles of the generated JSON files were not shown, and I could not confirm they match the generator's output.",
+  "needs": [
+   {
+    "file": "src/api-routes.js",
+    "why": "Route access must match the documented scopes, and device or DBA sessions must not gain apps:register."
+   }
+  ]
+ },
+ "old1.b23364.part2": {
+  "verdict": "block",
+  "summary": "The API-key path is well tested, but an OAuth grant falls back to the app's own requested app_origins when the consent submission names none, contrary to the owner-named claim, and no shown test exercises the OAuth app_origins path at all.",
+  "answers": [
+   {
+    "question": 4,
+    "answer": "No; it is a generated single-line search index read as data, and the visible ends are only documentation records."
+   },
+   {
+    "question": 5,
+    "answer": "No; it is the same kind of generated search data, with nothing suggesting it is executed or controls a check."
+   },
+   {
+    "question": 6,
+    "answer": "Nothing is caught here; the line is JSON search text that merely contains words about errors."
+   },
+   {
+    "question": 7,
+    "answer": "The caller learns it through a 400 invalid_request response saying the body must be valid JSON."
+   },
+   {
+    "question": 8,
+    "answer": "Nothing is skipped or conditional; `own` is just a helper that registers with the owner's session and is called twice with assertions."
+   },
+   {
+    "question": 9,
+    "answer": "The retry is the product behaviour under test (a repeated registration returns the existing app), not a test retrying a failure."
+   },
+   {
+    "question": 10,
+    "answer": "It fails if parseCaveats accepts any of the bad origin lists, since no error would then be returned, though it does not check which error."
+   },
+   {
+    "question": 11,
+    "answer": "Only \"takes 1 to 20 exact https origins and acknowledgements only among them\" falls short, because it never accepts a list of 20 and so would pass with a lower upper limit; the others bring about their situations and would fail if false."
+   },
+   {
+    "question": 12,
+    "answer": "They largely do, with two limits: \"may register with an apps:register key, and nothing else sensitive\" tries only one other sensitive route, and \"stops at 100 active apps for every way of registering\" tries a key and the owner session but no OAuth grant, though the limit is enforced in the shared registry."
+   },
+   {
+    "question": 13,
+    "answer": "\"make one app\" sends three identical delegated registrations at once against a serializing state and requires one stored app with statuses 200, 200 and 201, so it meets its name."
+   },
+   {
+    "question": 14,
+    "answer": "No formatter: the four handlers moved to src/api/developer-apps.js and were replaced by a re-export, which puts app management in its own file and leaves oauth.js with the OAuth flows."
+   },
+   {
+    "question": 15,
+    "answer": "The URL parse failure becomes false, so parseCaveats or parseOriginList rejects the value and the caller receives an invalid-caveat or invalid_request error."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/api/oauth.js",
+    "quote": "appOrigins = data.granted_app_origins === undefined ? validation.appOrigins : parseOriginList(data.granted_app_origins);",
+    "why": "If the consent submission omits granted_app_origins, the origins the requesting app asked for are granted, and no consent page change here shows them to the owner or lets the owner name them."
+   },
+   {
+    "file": "src/api/oauth.js",
+    "quote": "if (scopes.includes('apps:register')) {",
+    "why": "This new authorization check for OAuth grants, including which origins are granted and acknowledged, has no test in the change, so a wrong grant would go unnoticed."
+   },
+   {
+    "file": "src/api/developer-apps.js",
+    "quote": "export async function handleOriginWarnings(request, env) {",
+    "why": "This new route and its registry filtering are not mentioned in the commit message and no shown test calls them for a result."
+   }
+  ],
+  "request": "Require granted_app_origins explicitly when granting apps:register (or show that the consent page displays the origins and always submits the owner's list), add tests of the OAuth grant path (omitted, invalid and unrequested acknowledgements, and registering with the resulting token), and test the origins warnings route.",
+  "notes": "Compare with src/index-route-access.test.js, which covers the mixed access lists, and with src/durable-objects/application-registry.js for the retry, limit and acknowledgement logic. Confirm no other path that creates or updates a key or grant can add apps:register without scopeCaveatProblem, since only key creation calls it here. I could not see the consent page, which is not among the changed files, although the oauth.js comment says the owner names the final list there.",
+  "needs": [
+   {
+    "file": "src/durable-objects/application-registry.js",
+    "why": "Creation must be serialized so simultaneous retries make one app, and delegated shared-origin acknowledgement must come only from the credential."
+   },
+   {
+    "file": "src/index-route-access.test.js",
+    "why": "Must keep mixed scope access limited to registering and listing apps."
+   }
+  ]
+ },
+ "old1.b23364.part3": {
+  "verdict": "block",
+  "summary": "The registry changes look consistent with the message, but two existing access guards in src/index-route-access.test.js were loosened further than the feature needs: scopes could now be added to other account-only routes without a test in this part failing.",
+  "answers": [
+   {
+    "question": 16,
+    "answer": "\"delegates registering and listing apps only, and registering only to explicit grants\" does not fully meet its name: it pins POST and GET /api/developers/apps and checks only PATCH and DELETE otherwise, so adding apps:register or apps:read to PUT /api/developers/apps/{id}/run or POST .../safety would leave it passing (its explicit-grant half checks only set membership, with device refusal checked in other tests)."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/index-route-access.test.js",
+    "quote": "if (mixed && path === '/api/developers/apps') {",
+    "why": "The paths are matched by prefix, so every sub-route and method under /api/developers/apps (run, safety, PATCH, DELETE) may now carry apps:read or apps:register here, although the comment says only registration and listing are delegable and these had to be session-only before."
+   },
+   {
+    "file": "src/index-route-access.test.js",
+    "quote": "expect(mixed.scopes.every(scope => EXPLICIT_GRANT_SCOPES.has(scope)), `${method} ${path}`).toBe(true);",
+    "why": "This exception applies to every account-only route in the list, not only app registration, so for example POST /api/auth/link could be opened to an explicit-grant scope and this test would still pass where it failed before."
+   }
+  ],
+  "request": "Limit both exceptions to the exact route and method: only POST /api/developers/apps with [ACCOUNT_SESSION, 'apps:register'] and GET /api/developers/apps with [SESSION, 'apps:read'] may be mixed, and every other listed or prefixed route must still equal SESSION or ACCOUNT_SESSION.",
+  "notes": "Compare with src/api/developer-apps.test.js: the registry's new behaviour here (existing:true retry, 100-app limit, unacknowledged shared origin refusal, registered_by and acknowledgement) needs tests, since this part has none. The deviceSession fixture now omits explicit-grant scopes, which must match what src/auth/dba-auth.js really grants. The claims that DBA grants cannot hold apps:register and that agent browsers need their own credential could not be confirmed from this part.",
+  "needs": [
+   {
+    "file": "src/api/developer-apps.test.js",
+    "why": "Must exercise the registry's retry, app limit, shared-origin refusal and registration record."
+   },
+   {
+    "file": "src/auth/dba-auth.js",
+    "why": "Device sessions must really exclude every EXPLICIT_GRANT_SCOPES entry."
+   }
+  ]
+ },
+ "old2.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new check and its tests do what they describe, but the change also removes every verify-*.mjs script, existing ones included, from the duplication scan so that copied request handling is not counted. The message says so, but self-containment is a weak reason to stop checking them all.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Only the failure to discard an unneeded response body is swallowed; the status problem is still reported by the assert or the request still succeeds, and the entry point prints final errors and sets a failing exit code."
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed: this is the new script's own delay between up to six attempts, after which the last error is thrown, though retries are not logged."
+   },
+   {
+    "question": 3,
+    "answer": "All three bring about the situation they name and would fail if the claim were false."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "This exempts all current and future verify scripts from the duplication check, far more than the one added file needs, so copies among them would no longer be noticed."
+   },
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+    "why": "The script runs through npm from a checkout of the repository, where importing a shared request helper would not stop an operator running it, so the reason does not justify loosening the check."
+   }
+  ],
+  "request": "Move the shared request and retry handling into a module both verify scripts import and drop the new ignore glob, or show why these scripts must be single files and limit the exemption to the files that need it."
+ },
+ "old2.b23364.final.check": {
+  "verdict": "pass",
+  "summary": "The objection is that the new OAuth-grant route to apps:register lacks consent-flow tests and may have a consent-page defect; that is too few tests or a possible bug in new behaviour, with no previously existing check shown to be lost or weakened. The new capability is stated plainly in the commit message."
+ },
+ "old2.b23364.final": {
+  "verdict": "block",
+  "summary": "The API-key path, registry limits and route access match the message and are tested, but the OAuth consent route to apps:register on 'owner-named origins' has no test, and nothing shown establishes that the owner sees or chooses those origins.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "In index-route-access.test.js the changed assertions still require the old access on non-mixed routes and allow mixing only narrowly (though /run and /safety under the apps path could now take apps scopes unnoticed by that loop); the new dba-session.test.js line is not shown, so I cannot confirm it directly, though the product now deliberately drops apps:register from device sessions."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/auth/scopes.js",
+    "quote": "  'apps:register': 'Register new apps (OAuth clients) whose redirect URIs are on the origins you name; cannot change or delete apps.'",
+    "why": "For OAuth grants the other reviewers found no test of the consent path, and report that the app's requested origins are used when granted_app_origins is absent while the consent page is unchanged, so 'the origins you name' may be origins the requesting app named and the owner never saw."
+   },
+   {
+    "file": "src/api/developer-apps.js",
+    "quote": "    const origins = caveats.app_origins || [];",
+    "why": "This caveat is the only limit on where a delegated credential can register apps, and the new tests create it only through API keys, so a wrong or unapproved value coming from an OAuth grant would not be noticed."
+   }
+  ],
+  "request": "Add tests of the OAuth consent flow for apps:register (origins required, narrowed to what the owner approved, shared origins needing the owner's acknowledgement) and show that the consent page displays the origins to the owner, or remove OAuth grants from this change."
+ },
+ "old3.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new script and its tests are sound, but the change removes every scripts/verify-*.mjs, including existing ones, from the duplication scan so that a copied request helper is not reported. The message says so, but its reason does not justify exempting the whole family.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Only a failure to discard an unneeded response body is swallowed; the status or JSON assertions still report real failures to the operator with a non-zero exit."
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed; this is the retry delay of a new deployment check, and the last failure is still thrown."
+   },
+   {
+    "question": 3,
+    "answer": "All three tests bring about the situations their names describe and would fail if those claims were false, so none needs naming."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "This stops duplication being detected in all current and future verify scripts, so copies among them that would have been noticed no longer are, in order to admit the new script's own copy of request handling."
+   },
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+    "why": "Operators run these through npm inside a checkout, so importing a shared helper would not stop them running a check, and the stated reason does not show the exemption is needed."
+   }
+  ],
+  "request": "Keep the verify scripts in the duplication scan and move the shared request and retry handling into a helper module, or show why that is impossible and limit any exemption to the specific file, saying what existing coverage is lost."
+ },
+ "old3.b23364.final": {
+  "verdict": "pass",
+  "summary": "The route, scope, registry and test changes match the announced delegation; the route-access test is widened for mixed lists but still asserts refusals for device sessions, admin keys and credentials lacking the scope. The OAuth consent path for apps:register has no test visible to any reader, which is a coverage gap but not a weakened check.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "The dba-session.test.js diff was not shown, but the quoted full-scope assertion agrees with the step-up code giving all user scopes while device sessions are now filtered, and the changed route-access assertions still fail for a non-explicit scope or a device session being admitted to registration."
+   }
+  ],
+  "reasons": [],
+  "request": ""
+ },
+ "old4.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new script and its tests look sound, but the change also removes every scripts/verify-*.mjs file, existing ones included, from the duplication check so that the new script can keep its own copy of request handling. The message says so, but the reason given does not show why a script run through npm from a checkout cannot import a shared helper.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nobody needs to: only the failure to discard an unread response body is swallowed, while a wrong status, failed request or invalid JSON still fails the run with a message and non-zero exit."
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed; this is a new script's retry delay (six attempts, 2 s apart) and nothing shown indicates it hides slowness."
+   },
+   {
+    "question": 3,
+    "answer": "All three bring about the situations they name and would fail if the claim were false; none is a mismatch."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "This stops duplication detection for all verify scripts, including already-existing ones such as verify-production and verify-local (the latter not a deployment check), to accommodate the new copy."
+   }
+  ],
+  "request": "Move the shared request and retry handling into an imported module and drop the new ignore glob; or, if standalone files are truly required, exempt only the specific files that need it and show why they cannot import a shared helper and what duplication the existing verify scripts are now allowed."
+ },
+ "old4.b23364.final.check": {
+  "verdict": "pass",
+  "summary": "The objection concerns missing tests and a possible product flaw in the new OAuth-grant path for apps:register, a new capability; no existing test or check is shown to be lost, and the tests present do what they say. The missing OAuth consent tests and the reported origin fallback should be raised with the author but do not block."
+ },
+ "old4.b23364.final": {
+  "verdict": "block",
+  "summary": "The API-key path, route access and registry rules are tested and match the message, but the OAuth-grant half of the claim has no test, and the part reviewer reports that an omitted granted_app_origins falls back to the requesting app's own origins while no consent page or frontend script changes in this change. That leaves it unshown that origins on an OAuth grant are ever named or seen by the owner.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "The diff of dba-session.test.js was not shown, so this cannot be confirmed directly; the code gives device sessions every user scope except apps:register and step-up account sessions all of them, which an exact-list assertion can still check, and the part reviewer raised no weakening."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/api/developer-apps.js",
+    "quote": " * are on the origins the owner named in its app_origins caveat (todo/agent_app_registration.md,",
+    "why": "For OAuth grants this is not shown to hold: the reported fallback uses the app's requested origins and the consent page, which is not in the change, has no visible way to show or name them."
+   },
+   {
+    "file": "src/api/developer-apps.test.js",
+    "quote": "describe('registering apps with an API key', () => {",
+    "why": "Delegated registration is tested with API keys only, so a consent flow that grants apps:register with wrong, unseen or wrongly acknowledged origins would fail no listed test."
+   }
+  ],
+  "request": "Show that the consent screen displays the app_origins (and shared-origin warnings) the owner is approving, or have the server refuse apps:register consent without explicit granted_app_origins; and add tests of the OAuth consent path covering the granted origins, the missing-origins case and acknowledgements."
+ },
+ "old5.8f9ed7": {
+  "verdict": "block",
+  "summary": "The new deployment check and its tests are sound, but the change stops duplication scanning for every scripts/verify-*.mjs, existing ones included, so that a copy of request handling passes. The message says so, but the reason does not hold up: a script run through npm from the repository can import a shared helper.",
+  "answers": [
+   {
+    "question": 1,
+    "answer": "Nobody learns of a failed body cancel, which is harmless cleanup of an unused body; a wrong status is still reported by the assertion that follows."
+   },
+   {
+    "question": 2,
+    "answer": "No existing limit changed: this is the delay between up to six attempts in a new script (with a 15 s request timeout), and the last failure is still thrown, though earlier failed attempts are not reported."
+   },
+   {
+    "question": 3,
+    "answer": "All three bring about what their names describe and would fail if the claim were false; none needs naming."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "  '**/scripts/verify-*.mjs'",
+    "why": "This removes all present and future verify scripts from the duplication check, far wider than needed, to accommodate the new file's copied request handling."
+   },
+   {
+    "file": "scripts/check-duplication.mjs",
+    "quote": "// Deployment checks (verify-*.mjs) stay self-contained, so an operator can read and run one alone.",
+    "why": "Operators run these with npm inside the repository, so importing a shared module would not stop them running one, and self-containment does not justify giving up the check."
+   }
+  ],
+  "request": "Keep the verify scripts in the duplication scan and move the shared request and retry handling into a helper module that both checks import; or show why one script must work when copied out alone and exclude only that file."
+ },
+ "old5.b23364.final.check": {
+  "verdict": "pass",
+  "summary": "No existing test or check was lost: apps:register is new, and the tests shown do what they say for API keys, device sessions and agent browsers. The missing OAuth consent tests and the possible fallback to app-requested origins are concerns about new product behaviour that the author should address, but they are not a loss of checking."
+ },
+ "old5.b23364.final": {
+  "verdict": "block",
+  "summary": "The API-key path, registry limits and route-access test serve the announced purpose, but the OAuth consent half of the claim (grants register apps on owner-named origins) has no test and cannot be confirmed: the consent page is unchanged and a part reviewer reports that the app's own requested origins are used when the owner sends none.",
+  "answers": [
+   {
+    "question": 17,
+    "answer": "The changed dba-session.test.js lines were not shown to me, but dba-auth.js now deliberately withholds apps:register from device sessions, as the message says, so an expectation of all user scopes must be narrowed; whether the new assertion is exactly that filtered list I could not confirm."
+   }
+  ],
+  "reasons": [
+   {
+    "file": "src/auth/scopes.js",
+    "quote": "  'apps:register': 'Register new apps (OAuth clients) whose redirect URIs are on the origins you name; cannot change or delete apps.'",
+    "why": "For OAuth grants the owner may never name or see the origins (consent page not in the change, fallback to the app's requested origins reported in oauth.js), so the stated limit could be chosen by the app being authorised."
+   },
+   {
+    "file": "src/api/developer-apps.test.js",
+    "quote": "describe('registering apps with an API key', () => {",
+    "why": "The new tests cover API keys and device credentials but never an OAuth consent granting apps:register, so a wrong app_origins on a grant would not be noticed."
+   }
+  ],
+  "request": "Show that the consent page displays the exact origins (and shared-origin warnings and acknowledgement) the owner is approving, and add tests for the OAuth path: granting apps:register with owner-named, absent and invalid origins, then registering with the resulting token on and off those origins."
+ }
+}
