@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-27 14:32 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-27 14:33 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -69,7 +69,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 93 | 17.5 s | 18.5 s | 0% | 40.8 min | 40.8 min |
+| curtcox/cici | 95 | 17.5 s | 18 s | 0% | 41.6 min | 41.6 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -78,12 +78,12 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | 100 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.6 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.8 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.3 s) |
+| curtcox/cici | 102 passed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.3 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.3 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.2 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 49 of 49 | 0 files | 7% | 25 full runs | 0 times |
+| curtcox/cici | 49 of 49 | 0 files | 7% | 26 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 
 ## Problems that reached the default branch
@@ -99,15 +99,15 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 45 | 3 | 4 | 2 | 36 | 2 | 0 |
+| curtcox/cici | 46 | 3 | 4 | 3 | 36 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
+- curtcox/cici `b63eb2ea` Label six cases "concern", and measure the judge that reports claims: worse, so not in use: It changes or removes a case the judge is tested on
 - curtcox/cici `39acf5d3` Judge: a second reviewer checks a block of a small change too, and its code has one folder (not measured yet): It changes or removes a case the judge is tested on
 - curtcox/cici `71111150` Record the owner's decisions on the judge and on seed files: It changes which generated files the judge does not read
 - curtcox/cici `1496aedf` Measure the judge on large changes: four real commits, with and without a hidden edit: The change is 200383 characters, more than the 200000 a reviewer reads with care
 - curtcox/cici `7a313ba8` Judge: .only inside quoted text is a question, not a block: .only stops every other test in the file from running. Remove it. (overturned: The .only it blocked was quoted text in the judge's own tests. Overturned by the owner.)
-- curtcox/cici `b015cbf8` Test well: selection, background runs, probing and responses: The reviewer passed it without answering questions 14
 
 ## Jobs that both passed and failed on the same commit, recently
 
