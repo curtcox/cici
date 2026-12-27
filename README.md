@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-27 06:32 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-27 12:29 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -19,24 +19,26 @@ Evidence up to 2026-12-27 06:32 UTC. "Recent" means the last 14 days.
 - **Now:** curtcox/cici, missed. Find a cheaper check that would have caught it, and add it or say why not:
   - commit dc6622ec (2 jobs passed at 577183e2 and failed here. The quickest, CI: without-cici, took 10 s)
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
-  - Nightly: mixed-network-soak (failed 1 of 13 runs on the same commit)
+  - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
-  - CI telemetry (34 runs of 4b679e44)
+  - CI telemetry (35 runs of 4b679e44)
   - CodeQL nightly (17 runs of 4b679e44)
-  - Nightly (119 runs of 4b679e44)
+  - Nightly (120 runs of 4b679e44)
 - curtcox/cici, slow. Make it faster without checking less:
   - test/background.test.js &#62; bisect finds the commit that broke a test written later (takes 1293 ms)
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 4300 ms)
   - test/run.test.js &#62; a retry that passes is a flake: the run still fails, and the pass is not reused (takes 1333 ms)
+- curtcox/cici, repeats. Skip it when nothing changed, and check outside inputs separately:
+  - Collect (4 runs of f5971fd9)
 
 6 findings resolved so far, in 6.8 min at the median.
 
 ## What is red
 
-**curtcox/twistedpear: Nightly** has failed 160 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-26.
+**curtcox/twistedpear: Nightly** has failed 161 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-27.
 
-- ios-sim: **always red**, 130 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
-- Nightly gate — Dependency advisory scan: **always red**, 115 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
+- ios-sim: **always red**, 131 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
+- Nightly gate — Dependency advisory scan: **always red**, 116 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
 
 **curtcox/twistedpear: CodeQL nightly** has failed 19 runs in a row since 2026-08-17. It last ran on 2026-12-21.
 
@@ -69,8 +71,8 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 86 | 17.5 s | 18 s | 0% | 36.9 min | 36.9 min |
-| curtcox/twistedpear | 30 | 1.9 min | none | 100% | 63 h | 110 h |
+| curtcox/cici | 87 | 17.5 s | 18 s | 0% | 37.2 min | 37.2 min |
+| curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -113,7 +115,7 @@ The judge only reports. "Purpose not judged" means no AI reviewer was set up, so
 
 | Repo | Workflow | Job | Failed | Commits |
 |---|---|---|---|---|
-| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 13 | 1 |
+| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 14 | 1 |
 
 Either the job is flaky, or it depends on something outside the repo.
 
@@ -121,10 +123,11 @@ Either the job is flaky, or it depends on something outside the repo.
 
 | Repo | Workflow | Commit | Runs | Runner time after the first | When |
 |---|---|---|---|---|---|
-| curtcox/twistedpear | Nightly | `4b679e44` | 119 | 556 h | 2026-08-29 to 2026-12-26 |
+| curtcox/cici | Collect | `f5971fd9` | 4 | 44 s | 2026-12-26 to 2026-12-27 |
+| curtcox/twistedpear | Nightly | `4b679e44` | 120 | 560 h | 2026-08-29 to 2026-12-27 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 17 | 5 h | 2026-08-31 to 2026-12-21 |
 | curtcox/twistedpear | Nightly | `719128ad` | 4 | 2 h | 2026-07-25 to 2026-07-28 |
-| curtcox/twistedpear | CI telemetry | `4b679e44` | 34 | 16.4 min | 2026-11-26 to 2026-12-26 |
+| curtcox/twistedpear | CI telemetry | `4b679e44` | 35 | 16.9 min | 2026-11-26 to 2026-12-27 |
 
 ## Not measured yet
 
