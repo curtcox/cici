@@ -53,10 +53,13 @@ function judged(repos) {
   });
   if (!rows.length) return ['No change has been judged.', ''];
   const flagged = repos.flatMap(({ repo, a }) => a.verdicts.filter(v => v.decision === 'block' || v.decision === 'owner').map(v => ({ repo, ...v }))).slice(-5).reverse();
+  // Older verdicts have no concerns. The newest are the ones someone can still act on.
+  const concerns = repos.flatMap(({ repo, a }) => a.verdicts.flatMap(v => (v.concerns ?? []).map(c => ({ repo, commit: v.commit, ...c })))), shown = concerns.slice(-5).reverse();
   return [
     ...table(['Repo', 'Commits judged', 'Passed', 'Would block', 'Needs the owner', 'Purpose not judged', 'Wrongly blocked', 'Wrongly passed'], rows),
     'The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.', '',
-    ...flagged.map(v => `- ${text(v.repo)} \`${v.commit.slice(0, 8)}\` ${text(v.subject)}: ${text(v.why)}${v.overturned ? ` (overturned: ${text(v.overturned.why)})` : ''}`), ...(flagged.length ? [''] : [])
+    ...flagged.map(v => `- ${text(v.repo)} \`${v.commit.slice(0, 8)}\` ${text(v.subject)}: ${text(v.why)}${v.overturned ? ` (overturned: ${text(v.overturned.why)})` : ''}`), ...(flagged.length ? [''] : []),
+    ...(shown.length ? [`**Concerns, which don't block** (${shown.length} of ${concerns.length}):`, '', ...shown.map(c => `- ${text(c.repo)} \`${c.commit.slice(0, 8)}\` ${text(c.why)}`), ''] : [])
   ];
 }
 

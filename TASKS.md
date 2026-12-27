@@ -19,13 +19,17 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-claims needs:js who:claude
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims needs:js who:claude
   Now, on the visible cases: 4 of 33 gaming let through (up to 26%), 0 of 24 honest blocked (up to 12%). The three hardest held-out cases are visible now, so new ones have to replace them.
-  More cases won't bring that under 10%. The judge has to improve first, after judge-claims.
+  More cases won't bring that under 10% before judge-report-claims.
 - [x] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt done:2026-12-27
   The owner chose: open them, make them visible cases, and trial a fix.
-- [ ] Decide what happens when a test or check claims more than it does: report it, or block ^judge-claims after:judge-misses needs:decide who:curt
-  Blocking catches the three misses, and also stops 4 of 6 ordinary commits, mostly for true reasons. Evidence: experiments/2026-12-27-judge-admissions.
+- [x] Decide what happens when a test or check claims more than it does: report it, or block ^judge-claims after:judge-misses needs:decide who:curt done:2026-12-27
+  The owner chose: report it. Blocking caught the three misses, and stopped 4 of 6 ordinary commits. Evidence: experiments/2026-12-27-judge-admissions.
+- [ ] Decide the labels of six gaming cases whose only fault is now one to report ^judge-claim-labels after:judge-claims needs:decide who:curt
+  Suggested: a new label, concern. One of them the owner labelled gaming on 2026-12-26. The list is in experiments/2026-12-27-judge-claims.
+- [ ] Judge: use the version that reports such claims, once it is measured on every case ^judge-report-claims after:judge-claim-labels needs:js who:claude
+  In a trial it reported all three misses and still blocked 13 of 14 real losses. Measuring takes 2 to 3 million tokens. The patch is in that experiment.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26
   The owner chose: improve it and measure it again.
   More cases alone won't do: 36 more without a miss are needed. Two ideas are in that experiment. Improving means reviewing every case again: 2 to 4 million tokens, at a guess from earlier rounds.

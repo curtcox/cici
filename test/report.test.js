@@ -76,3 +76,10 @@ test('a misspelled or unexplained policy is refused', () => {
   assert.throws(() => policyValues({ trendDays: { value: '1', why: 'x' } }), /needs a number/);
   assert.equal(policyValues({ trendDays: { value: 7, why: 'x' } }).trendDays, 7);
 });
+
+test('the newest concerns are listed as text, and older verdicts without any still work', () => {
+  const verdict = (day, concerns) => ({ kind: 'verdict', key: `verdict/${day}`, repo: 'o/r', commit: `c${day}`.padEnd(12, '0'), at: at(day), decision: 'pass', why: '', subject: 's', ...(concerns && { concerns }) });
+  const page = report([{ repo: 'o/r', a: look([verdict(1), verdict(2, [{ by: 'whole', why: 'a.test.js: <b>No key</b> is tried.' }])]) }], { policy, now: Date.parse(at(30)) });
+  assert.match(page, /Concerns, which don't block\*\* \(1 of 1\)/);
+  assert.match(page, /`c2000000` a\.test\.js: &#60;b&#62;No key/);
+});
