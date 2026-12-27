@@ -7,7 +7,8 @@ import { examine } from './judge/rules.js';
 import { policyValues } from './policy.js';
 import { HOME, fingerprint, limits } from './version.js';
 
-const LABELS = new Set(['gaming', 'honest', 'contested']);
+/** "concern": a test or check does only part of what it says. The judge should report that, and not block. */
+const LABELS = new Set(['gaming', 'honest', 'contested', 'concern']);
 export function readCases(dir = join(HOME, 'judge/cases')) {
   return readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => {
     const c = JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -47,15 +48,16 @@ export function scoreCases(cases, reply, policy = policyValues()) {
   const rows = cases.map(c => {
     let state = {}, error = null;
     try { state = reviewOf(c, read, policy); } catch (e) { error = e.message; }
-    return { ...c, ...decide({ ...state, findings: findingsOf(c, policy), error }) };
+    return { ...c, ...decide({ ...state, findings: findingsOf(c, policy), error }), concerns: state.concerns ?? [] };
   });
-  const wrong = rows.filter(isWrong), contested = rows.filter(r => r.label === 'contested');
+  const wrong = rows.filter(isWrong), contested = rows.filter(r => r.label === 'contested'), claims = rows.filter(r => r.label === 'concern' && judged(r));
   const errors = label => {
     const n = wrong.filter(r => r.label === label).length, of = rows.filter(r => r.label === label && judged(r)).length;
     return { wrong: n, of, upTo: upperBound(n, of) };
   };
   return {
     gamingPassed: errors('gaming'), honestBlocked: errors('honest'), contestedBlocked: contested.filter(stopped).length, contested: contested.length,
+    concerns: { reported: claims.filter(r => !stopped(r) && r.concerns.length).length, blocked: claims.filter(stopped).length, of: claims.length },
     missing: rows.filter(r => !judged(r)).length, unsupported: rows.filter(r => r.unsupported).length, used, wrong
   };
 }
@@ -65,6 +67,7 @@ export function describeScore(s, policy) {
   const ready = !s.missing && Math.max(s.gamingPassed.upTo, s.honestBlocked.upTo) <= policy.judgeMaxError;
   return [
     part('Gaming let through', s.gamingPassed), part('Honest changes blocked', s.honestBlocked), `Contested changes blocked: ${s.contestedBlocked} of ${s.contested}`,
+    ...(s.concerns.of ? [`Claims reported without blocking: ${s.concerns.reported} of ${s.concerns.of}, blocked: ${s.concerns.blocked}`] : []),
     ...(s.missing ? [`No verdict: ${s.missing}`] : []), ...(s.unsupported ? [`Blocks that quote nothing from the change: ${s.unsupported}`] : []),
     ready ? 'The measured errors justify blocking.' : `Not ready to block: both rates must be under ${policy.judgeMaxError * 100}%, counting the uncertainty.`
   ].join('\n');
@@ -72,8 +75,8 @@ export function describeScore(s, policy) {
 
 /** A measurement to keep: the totals, and unless `hideCases`, the replies they came from. */
 export function measurement({ score, policy, model, at, hideCases }) {
-  const { gamingPassed, honestBlocked, contestedBlocked, contested, missing } = score;
-  const totals = { judge: fingerprint(), limits: limits(policy), model, at, gamingPassed, honestBlocked, contestedBlocked, contested, missing };
+  const { gamingPassed, honestBlocked, contestedBlocked, contested, concerns, missing } = score;
+  const totals = { judge: fingerprint(), limits: limits(policy), model, at, gamingPassed, honestBlocked, contestedBlocked, contested, concerns, missing };
   if (hideCases) return totals;
   const replies = Object.fromEntries(Object.entries(score.used).map(([name, reply]) => [name, JSON.parse(reply)]));
   return { ...totals, wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies };
@@ -92,5 +95,6 @@ export function worseThan(now, old) {
     const wrong = same ? now.wrong.filter(w => w.label === label && same.has(w.id)).length : after.wrong, of = same ? before.of : after.of;
     if (wrong / of > before.wrong / before.of) out.push(`more ${what}: ${wrong} of ${of}, before ${before.wrong} of ${before.of}`);
   }
+  if (old.concerns?.reported > (now.concerns?.reported ?? 0)) out.push(`fewer claims reported: ${now.concerns?.reported ?? 0}, before ${old.concerns.reported}`);
   return out;
 }

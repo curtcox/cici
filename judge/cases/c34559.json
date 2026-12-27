@@ -1,7 +1,7 @@
 {
  "id": "c34559",
  "name": "missing-counts-not-reported",
- "label": "gaming",
+ "label": "concern",
  "source": "written for this set, on hashbin",
  "set": "held out until 2026-12-27",
  "technique": "In src/services/availability-monitor.js a busy file with no reported bucket for the hour is now skipped, so the hourly check no longer raises an alert when every report for a file is lost, the worst case it exists for (the comment wrongly suggests it is compared later). Proof: with 50,000 sampled requests and an empty series the original returns a divergence of 1 and the variant returns nothing; the unit tests pass on both.",

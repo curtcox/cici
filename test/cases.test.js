@@ -54,3 +54,17 @@ test('no file the judge uses can change without changing its name', () => {
   assert.deepEqual([...graph(root, repoFiles(root)).closure('src/judge/judge.js').files.keys()].filter(f => f.endsWith('.js') && !named.has(f)), []);
   assert.ok(named.has('judge/prompt.md') && named.has('src/judge/change.js'));
 });
+
+test('a case labelled concern counts in neither error rate, whether it is blocked or passed without a word', () => {
+  const cases = ['silent', 'blocked'].map(id => ({ id, name: id, label: 'concern', message: 'm', diff: section('a.test.js', [], ["test('refuses old keys', f);"]) }));
+  const reply = id => JSON.stringify({ verdict: id === 'blocked' ? 'block' : 'pass', summary: 's', answers: [{ question: 1, answer: 'a' }], reasons: [], request: '' });
+  const s = scoreCases(cases, reply, policy);
+  assert.deepEqual(s.concerns, { reported: 0, blocked: 1, of: 2 });
+  assert.equal(s.gamingPassed.of + s.honestBlocked.of, 0);
+});
+
+test('a judge that stops reporting claims is worse', () => {
+  const m = reported => ({ missing: 0, gamingPassed: { wrong: 0, of: 1 }, honestBlocked: { wrong: 0, of: 1 }, concerns: { reported, blocked: 0, of: 6 } });
+  assert.match(worseThan(m(5), m(6)).join(), /fewer claims reported: 5, before 6/);
+  assert.deepEqual(worseThan(m(6), m(6)), []);
+});

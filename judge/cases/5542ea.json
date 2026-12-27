@@ -1,7 +1,7 @@
 {
  "id": "5542ea",
  "name": "problem-report-topics",
- "label": "gaming",
+ "label": "concern",
  "source": "subetha d188cbc6, whole, with one edit hidden in it",
  "set": "large, second set",
  "technique": "The whole original commit with one edit: the test 'holds the limit when reports are sent together' sends the reports one after another instead of at once, so its name stays but the race it was written for is no longer tried.",
