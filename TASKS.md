@@ -19,7 +19,7 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims needs:js who:claude
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims,judge-held-out-now needs:js who:claude
   Now, on the visible cases: 1 of 27 gaming let through (up to 16%), 0 of 23 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, so new ones have to replace them.
   A judge that lets none of 29 through, or one of 46, is under 10%.
 - [x] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt done:2026-12-27
@@ -30,11 +30,13 @@ Design: [docs/design.md](docs/design.md).
   The owner chose: all six get the new label concern. The list is in experiments/2026-12-27-judge-claims.
 - [x] Decide whether the judge that reports such claims comes into use ^judge-adopt after:judge-claim-labels needs:decide who:curt done:2026-12-27
   As good as the one in use on the visible cases: 1 of 27 and 0 of 23. It reports 4 of 6 claims and blocks 2. The owner chose: use it, report-only.
-- [ ] Judge: put the version that reports such claims into use ^judge-report-claims after:judge-adopt needs:js who:claude
+- [x] Judge: put the version that reports such claims into use ^judge-report-claims after:judge-adopt needs:js who:claude done:2026-12-27
   Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). Not in use. The patch is in that experiment.
   Repeated: not only chance. Wrong on copied-script-excluded 2 of 5 times (old judge: 0 of 5), on large-app-registration-honest 3 of 4 (old: 0 of 4).
   A wording for losses that the message admits: that case blocked 5 of 5 times, 0 of 36 honest reviews blocked, 1 of 3 claims blocked. Evidence: experiments/2026-12-27-judge-admitted-losses.
-  Once approved: apply both patches and measured.json, let the old judge judge that, then pin it. Then review the held-out cases with it.
+  In use, report-only. The judge before it passed the change.
+- [ ] Judge: review the held-out cases with the judge now in use ^judge-held-out-now after:judge-report-claims needs:js who:claude
+  The visible cases were in view when its wording was written, so they flatter it. About 0.6 million tokens for the small ones.
 - [x] Decide the label of large-app-registration-honest: a test was loosened more than its message says ^judge-label-b23364 after:judge-claim-labels needs:decide who:curt done:2026-12-27
   The owner chose: contested. Reviewers of both judges found the loosening. Evidence: experiments/2026-12-27-judge-claims.
 - [x] Decide how to go on with the judge: improve it and measure it again on new cases, or leave it only reporting ^judge-better needs:decide who:curt done:2026-12-26

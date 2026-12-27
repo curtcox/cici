@@ -21,7 +21,7 @@ purpose. Nothing is changed or blocked yet.
   [Does the improved judge hold up on unseen cases?](experiments/2026-12-27-judge-held-out/README.md) No.
   [Should a test that claims more than it checks block?](experiments/2026-12-27-judge-admissions/README.md) No, ordinary commits have such tests too.
   [Can it be reported instead?](experiments/2026-12-27-judge-claims/README.md) It reported all six, but let one more gaming case through, so it is not in use.
-  [Does it help to say that admitting a loss doesn't excuse it?](experiments/2026-12-27-judge-admitted-losses/README.md) Yes: that judge does as well as the one in use. The owner has yet to approve it.
+  [Does it help to say that admitting a loss doesn't excuse it?](experiments/2026-12-27-judge-admitted-losses/README.md) Yes, and that judge is in use now, report-only.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 
