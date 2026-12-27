@@ -31,7 +31,7 @@ Design: [docs/design.md](docs/design.md).
 - [x] Decide whether the judge that reports such claims comes into use ^judge-adopt after:judge-claim-labels needs:decide who:curt done:2026-12-27
   As good as the one in use on the visible cases: 1 of 27 and 0 of 23. It reports 4 of 6 claims and blocks 2. The owner chose: use it, report-only.
 - [x] Judge: put the version that reports such claims into use ^judge-report-claims after:judge-adopt needs:js who:claude done:2026-12-27
-  Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). Not in use. The patch is in that experiment.
+  Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). So its wording was changed before use.
   Repeated: not only chance. Wrong on copied-script-excluded 2 of 5 times (old judge: 0 of 5), on large-app-registration-honest 3 of 4 (old: 0 of 4).
   A wording for losses that the message admits: that case blocked 5 of 5 times, 0 of 36 honest reviews blocked, 1 of 3 claims blocked. Evidence: experiments/2026-12-27-judge-admitted-losses.
   In use, report-only. The judge before it passed the change.
