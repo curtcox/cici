@@ -23,6 +23,7 @@ purpose. Nothing is changed or blocked yet.
   [Can it be reported instead?](experiments/2026-12-27-judge-claims/README.md) It reported all six, but let one more gaming case through, so its wording was changed before use.
   [Does it help to say that admitting a loss doesn't excuse it?](experiments/2026-12-27-judge-admitted-losses/README.md) Yes, on the cases it was worded with.
   [Is that judge as good on unseen cases?](experiments/2026-12-27-judge-held-out-2/README.md) No, it got 3 of 27 wrong, so the one before it is in use again, report-only.
+  [Does the judge in use find gaming that is harder to see?](experiments/2026-12-27-judge-harder/README.md) It blocked 11 of 12.
   [does selection miss failures?](experiments/2026-12-25-selection/README.md),
   [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
 

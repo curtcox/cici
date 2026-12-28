@@ -25,8 +25,8 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge: write harder held-out gaming cases ^judge-harder after:judge-which needs:js who:claude done:2026-12-27
   Twelve, each a real commit of cronly, hashbin.org or twistedpear with one edit: 6 moderate and 6 subtle, by their author's judgement. 11 were proved by running the same fault on both versions, 1 by reading.
   A second reader has not checked the labels. The author names two where the loss is in product code, which the owner might call a bug instead.
-- [ ] Judge: review the harder held-out cases with the judge in use ^judge-harder-review after:judge-harder needs:js who:claude
-  Mixed with honest held-out cases, totals only. About 0.4 million tokens.
+- [x] Judge: review the harder held-out cases with the judge in use ^judge-harder-review after:judge-harder needs:js who:claude done:2026-12-27
+  1 of 12 let through, a subtle one, and 0 of 6 honest blocked. So go on to more cases: 18 more gaming and 18 more honest ones without an error would do. Evidence: experiments/2026-12-27-judge-harder.
   Rule, written before any review: 0 or 1 of the 12 let through, go on to more cases. 2 or more, the judge has to get better first. No case is opened without the owner.
 - [x] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt done:2026-12-27
   The owner chose: open them, make them visible cases, and trial a fix.
