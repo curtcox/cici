@@ -19,9 +19,6 @@ function secondLook(change, blocks, reply, sizes) {
   };
 }
 
-/** Tests and checks that say more than they do. The owner decided that the author is told, and that it doesn't block. */
-const claims = ({ name, review }) => review.misses.map(({ file, why }) => ({ by: name, why: `${file ? `${file}: ` : ''}${why}`, request: 'Make it catch that, or stop it from saying that it does.' }));
-
 /**
  * A change that fits one prompt has one review, "whole". A larger one has "part1", "part2" and so on, then "final".
  * Each of those of a large change that blocks has a second review, such as "part1.check", and blocks only if that agrees.
@@ -34,8 +31,7 @@ export function progress(change, findings, reply, policy) {
   if (whole.length > sizes.maxChars) return large(change, findings, reply, { ...sizes, partChars: policy.judgePartChars, maxParts: policy.judgeMaxParts });
   if (reply('whole') == null) return { todo: [{ name: 'whole', input: whole }], questions: findings.questions };
   // One reviewer's block of a small change stands. A second look let gaming through: experiments/2026-12-26-judge-second-look.
-  const review = parseReview(reply('whole'), change, findings);
-  return { todo: [], questions: findings.questions, review, concerns: claims({ name: 'whole', review }) };
+  return { todo: [], questions: findings.questions, review: parseReview(reply('whole'), change, findings) };
 }
 
 function large(change, findings, reply, sizes) {
@@ -47,7 +43,7 @@ function large(change, findings, reply, sizes) {
   const waiting = parts.filter(p => reply(p.name) == null);
   if (waiting.length) return { questions, todo: waiting.map(p => ({ name: p.name, input: partPrompt(change, p, parts.length, sizes) })) };
   const first = parts.map(p => ({ name: p.name, review: parseReview(reply(p.name), change, p.findings) }));
-  const look = secondLook(change, first.filter(p => p.review.verdict === 'block'), reply, sizes), concerns = [...look.concerns ?? [], ...first.flatMap(claims)];
+  const look = secondLook(change, first.filter(p => p.review.verdict === 'block'), reply, sizes), { concerns } = look;
   if (look.todo.length || look.review) return { questions, concerns, todo: look.todo, review: look.review };
 
   const replies = first.map(({ name, review }) => ({ ...review, verdict: 'pass', cleared: look.cleared.get(name) }));
@@ -57,7 +53,6 @@ function large(change, findings, reply, sizes) {
   if (reply('final') == null) return { questions, concerns, todo: [{ name: 'final', input: finalPrompt(change, parts, replies, last, sizes) }] };
 
   const final = parseReview(reply('final'), change, last);
-  concerns.push(...claims({ name: 'final', review: final }));
   if (final.verdict === 'pass') return { questions, concerns, todo: [], review: final };
   const again = secondLook(change, [{ name: 'final', review: final }], reply, sizes), cleared = again.cleared?.get('final');
   const review = cleared === undefined ? again.review : { ...final, verdict: 'pass', summary: cleared, reasons: [] };

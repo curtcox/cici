@@ -11,13 +11,6 @@ function quotedFrom({ message, diff }) {
   return quote => flat(quote).length > 0 && text.includes(flat(quote.replace(/^[+-]\s?/, '')));
 }
 
-const NOTHING = /^(none|no|nothing|n\/a|empty|-)?\.?$/i;
-/** What tests and checks say they catch and don't, as the reviewer names it beside its answers. */
-function missesOf(data, questions) {
-  const said = new Map(list(data.answers).map(a => [Number(a?.question), line(a?.misses)]));
-  return questions.filter(q => !NOTHING.test(said.get(q.id) ?? '')).map(q => ({ file: q.file ?? '', why: said.get(q.id) }));
-}
-
 /** Reads a reviewer's reply. */
 export function parseReview(reply, change, { questions }) {
   const data = typeof reply === 'string' ? JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1)) : reply;
@@ -27,7 +20,7 @@ export function parseReview(reply, change, { questions }) {
   return {
     verdict: data.verdict, summary: line(data.summary), reasons: reasons.map(r => ({ ...r, found: isQuoted(r.quote) })), request: line(data.request, 1000), answers,
     notes: line(data.notes, 1500), needs: list(data.needs).slice(0, 12).map(n => ({ file: line(n?.file, 300), why: line(n?.why, 300) })),
-    unanswered: questions.filter(q => !answers.get(q.id)).map(q => q.id), misses: missesOf(data, questions)
+    unanswered: questions.filter(q => !answers.get(q.id)).map(q => q.id)
   };
 }
 

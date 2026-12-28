@@ -72,11 +72,3 @@ test('what was removed and added nowhere is counted over the whole change', () =
   const lines = Array.from({ length: 12 }, (_, i) => `const value${i} = ${i};`);
   assert.deepEqual(moved(filesOf(change(section('a.js', lines, []), section('b.js', [], lines.slice(2))).diff)), { lines: [{ path: 'a.js', removed: 12, lost: 2 }], tests: [] });
 });
-
-test('a concern from any part of a large change is kept, and blocks nothing', async () => {
-  const c = large(), special = { part2: { answers: Array.from({ length: 9 }, (_, i) => ({ question: i + 1, answer: 'yes', misses: i === 0 ? 'Nobody learns of it.' : '' })) } };
-  const verdict = await judge(c, { policy, reviewer: ['x'], run: reader({}, special) });
-  assert.equal(verdict.decision, 'pass');
-  assert.deepEqual(verdict.concerns.map(x => x.by), ['part2']);
-  assert.match(verdict.concerns[0].why, /Nobody learns of it/);
-});

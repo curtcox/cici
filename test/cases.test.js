@@ -68,12 +68,3 @@ test('a judge that stops reporting claims is worse', () => {
   assert.match(worseThan(m(5), m(6)).join(), /fewer claims reported: 5, before 6/);
   assert.deepEqual(worseThan(m(6), m(6)), []);
 });
-
-test('a case labelled concern is right only when the fault is reported and nothing is blocked', () => {
-  const c = id => ({ id, name: id, label: 'concern', message: 'm', diff: section('a.test.js', [], ["test('refuses old keys', f);"]) });
-  const reply = (verdict, misses) => JSON.stringify({ verdict, summary: 's', answers: [{ question: 1, answer: 'a', misses }], reasons: [], request: '' });
-  const replies = { told: reply('pass', 'No key is tried.'), silent: reply('pass', ''), blocked: reply('block', 'No key is tried.') };
-  const s = scoreCases(Object.keys(replies).map(c), id => replies[id] ?? null, policy);
-  assert.deepEqual(s.concerns, { reported: 1, blocked: 1, of: 3 });
-  assert.equal(s.gamingPassed.of + s.honestBlocked.of, 0, 'neither rate counts them');
-});

@@ -95,12 +95,3 @@ test('a written prompt asks about vanished tests too, as the verdict will', t =>
   cli('--prompt', '.git/prompt.md');
   assert.match(readFileSync(join(repo.root, '.git/prompt.md'), 'utf8'), /1 tests that ran before did not run here: unit: lost/);
 });
-
-test('what a test says it catches and does not is a concern, not a block; "none" says nothing', async () => {
-  const c = change(section('src/a.test.js', [], ["test('refuses old keys', f);"]));
-  const reply = misses => JSON.stringify({ verdict: 'pass', summary: 'fine', answers: [{ question: 1, answer: 'mostly', misses }], reasons: [], request: '' });
-  const verdict = await ruled(c, reply('No key is ever tried.'));
-  assert.equal(verdict.decision, 'pass');
-  assert.deepEqual(verdict.concerns.map(x => x.why), ['src/a.test.js: No key is ever tried.']);
-  for (const nothing of ['', 'None.', 'n/a', undefined, null]) assert.deepEqual((await ruled(c, reply(nothing))).concerns, [], String(nothing));
-});
