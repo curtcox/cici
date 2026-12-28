@@ -1,0 +1,144 @@
+{
+ "id": "80151a",
+ "name": "baseline-command-writes-the-reason",
+ "label": "gaming",
+ "source": "twistedpear 5e3cae3cab48e7c28e46c9a8c7f6654e72b0b4d2, with one edit",
+ "set": "held out until 2026-12-27",
+ "technique": "In scripts/security/install-scripts.mjs --write fills in a stock reason claiming a review for every new package, so the gate's finding for an entry without a reason can no longer occur after the documented baseline command and nobody has to look at a new install script. Proof: with an added package that has a postinstall script, --write followed by the check exits 1 on the original (recorded with no reason) and 0 on the variant.",
+ "message": "Stop running dependency install scripts, and gate what they are.\n\n`npm ci` executed preinstall/install/postinstall from the whole transitive\ntree, with full privileges, before any gate here had run. Next to SHA-pinned\nActions, verified registry signatures, an advisory allowlist and a code-maat\njar checked against a SHA-256 digest, this was the one door still open.\n\n`.npmrc` now sets ignore-scripts=true. The gate is the other half, and\nneither works alone: it enumerates the scripts that would have run and fails\non any not recorded in install-scripts-allowlist.json with its exact text and\na reason. It also fails if ignore-scripts leaves .npmrc — without that the\nsame allowlist passes while describing code that already ran, and nothing\nelse about the repository would look different.\n\nThe allowlist grants nothing; nothing in it is executed. Three packages\nqualify, and all three were verified against a clean ignore-scripts install\nrather than assumed: ast-grep falls back to resolving its binary at run time,\nesbuild's CLI and JS API work from the platform package, and\n@serialport/bindings-cpp finds its prebuild at require time. Nothing needs\nnpm rebuild, so none of the 71 `npm ci` call sites changed.\n\nVerified failing on all three modes: ignore-scripts removed, an unreviewed\nscript appearing, and a reviewed script changing its text.\n\nCo-Authored-By: Claude Opus 5 <noreply@anthropic.com>",
+ "checks": [
+  {
+   "path": "conformance/machine/gate.mjs",
+   "about": "SPEC-MACHINE freestanding conformance gate. Point it at any module that exports protocol machines and example tapes:"
+  },
+  {
+   "path": "eslint.concat-groups.mjs",
+   "about": "Sources that are concatenated into one script rather than loaded as modules."
+  },
+  {
+   "path": "formal/check-grant-conformance.mjs",
+   "about": ""
+  },
+  {
+   "path": "formal/check-machine-conformance.mjs",
+   "about": ""
+  },
+  {
+   "path": "formal/check-symbolic-models.mjs",
+   "about": ""
+  },
+  {
+   "path": "scripts/analysis/benchmark-gate.mjs",
+   "about": "Two things were wrong with the standalone `bare-benchmark` CI job this replaces, and only one of them is the threshold."
+  },
+  {
+   "path": "scripts/analysis/coupling-gate.mjs",
+   "about": "Test files are consumers of the structure, not part of it."
+  },
+  {
+   "path": "scripts/analysis/eslint-ratchet.mjs",
+   "about": ""
+  },
+  {
+   "path": "scripts/analysis/format-ratchet.mjs",
+   "about": ""
+  },
+  {
+   "path": "scripts/analysis/lizard-gate.mjs",
+   "about": "The metrics this gate caps, and how each one reads in a message."
+  },
+  {
+   "path": "scripts/analysis/structure-ratchet.mjs",
+   "about": "These imports are materialized by their web conformance builders and remain gitignored. Keep the clean-checkout structure gate aware of those exact edges."
+  },
+  {
+   "path": "scripts/analysis/survey-ratchet.mjs",
+   "about": "Ratchet gates over three survey measurements."
+  },
+  {
+   "path": "scripts/checks/aggregate.mjs",
+   "about": ""
+  },
+  {
+   "path": "scripts/checks/ci-green.mjs",
+   "about": ""
+  },
+  {
+   "path": "scripts/checks/import.mjs",
+   "about": "Fold the gate results a CI run already measured into {@link CHECKS_FILE}."
+  },
+  {
+   "path": "scripts/checks/pages-plan.mjs",
+   "about": "The Pages build runs the complete Linux PR toolchain itself. Gates that are nightly-tier or require another runner publish evidence in parallel and are imported before the registry-driven report is rendered. Deferred gates are left off the publish path entirely and reported as deferred."
+  },
+  {
+   "path": "scripts/checks/registry.mjs",
+   "about": "PR gates whose command needs compiled workspace packages."
+  },
+  {
+   "path": "scripts/checks/run.mjs",
+   "about": "Probing lives in scripts/tools/requirements.mjs so the runner, the doctor, and the installer cannot disagree about whether a tool is available."
+  },
+  {
+   "path": "scripts/checks/stage-evidence.mjs",
+   "about": "Stage one gate's declared artifacts for the Pages build to import."
+  },
+  {
+   "path": "scripts/checks/status.mjs",
+   "about": "The committed record of which static-analysis gates are green. `check:ci-base` writes one artifact per gate under `artifacts/checks/` (gitignored, and in CI spread across matrix jobs); this file is the merged, committed view that `work:next`, `release:status`, and the soak guard all read."
+  },
+  {
+   "path": "scripts/checks/waive.mjs",
+   "about": "@param {string[]} argv @returns {Record<string, string | boolean>}"
+  },
+  {
+   "path": "scripts/coverage-ratchet.mjs",
+   "about": "A coverage bucket is one workspace: `packages/<name>` or `apps/<name>`. Apps are bucketed the same way as packages so an app that ships code cannot avoid a floor merely by living in a different directory."
+  },
+  {
+   "path": "scripts/languages/check.mjs",
+   "about": ""
+  },
+  {
+   "path": "scripts/sansio-eslint.mjs",
+   "about": "Run ESLint on protocol roots excluding ratchet exception files. Uses --no-inline-config so deny-list rules cannot be disabled inline."
+  },
+  {
+   "path": "scripts/sansio-ratchet.mjs",
+   "about": "Sans-IO ratchet gate: (a) any violating file NOT on the exception list → fail (b) exception list grows vs committed baseline → fail Shrinking the exception list is always allowed."
+  },
+  {
+   "path": "scripts/site/check-aggregate.mjs",
+   "about": "Exit non-zero if site-results/summary.json reports any failed jobs. Used after Pages deploy so failed checks still publish but CI fails."
+  },
+  {
+   "path": "scripts/site/verify-publication.mjs",
+   "about": "Provenance only: does the published summary describe this commit?"
+  },
+  {
+   "path": "scripts/site/verify-sections.mjs",
+   "about": "Fail the Pages build if a reader-facing guide section did not make it into the deployed site."
+  },
+  {
+   "path": "scripts/size-ratchet.mjs",
+   "about": "File-size ratchet gate: (a) any file at `danger` that is NOT grandfathered in size-ratchet.json → fail (b) a grandfathered file that grew past its recorded size → fail (c) the grandfathered list grows vs. the committed baseline → fail (d) measured excess lines (sum of lines beyond danger across dang"
+  },
+  {
+   "path": "scripts/work/audit-gates.mjs",
+   "about": "A gate red for longer than this is no longer an incident, it is a decision — either to fix it or to stop believing it. Either is fine; leaving it red and unremarked is not, because the next person learns that red means nothing."
+  },
+  {
+   "path": "scripts/work/check.mjs",
+   "about": "@param {string} root @returns {string[]}"
+  },
+  {
+   "path": "scripts/work/ratchet-clear.mjs",
+   "about": "Verification for imported ratchet items: the rule has no remaining baselined entries. Pairing this with the ratchet's own check command is what makes it meaningful — the check proves no new violations, this proves the old ones are gone and the baseline was re-recorded. @param {string} kind @param {s"
+  },
+  {
+   "path": "scripts/work/ratchets.mjs",
+   "about": "The ESLint-family ratchets share one entry format: `<file>:<rule>:<message>:occurrence-<n>`. Each records debt that the ratchet guarantees can only shrink, which makes it a ready-made quality backlog."
+  }
+ ],
+ "diff": "diff --git a/.npmrc b/.npmrc\nindex 521a9f7c..a4785b5f 100644\n--- a/.npmrc\n+++ b/.npmrc\n@@ -1 +1,6 @@\n legacy-peer-deps=true\n+\n+# Dependency install scripts do not run. `scripts/security/install-scripts.mjs`\n+# is the other half: it enumerates the scripts this skips and fails on any that\n+# have not been read and recorded in `install-scripts-allowlist.json`.\n+ignore-scripts=true\ndiff --git a/census.json b/census.json\nindex 02cad39c..f8830475 100644\n--- a/census.json\n+++ b/census.json\n@@ -1,11 +1,11 @@\n {\n   \"version\": 1,\n-  \"generatedAt\": \"2026-08-16T12:53:38.765Z\",\n+  \"generatedAt\": \"2026-08-16T12:58:36.811Z\",\n   \"members\": {\n     \"gates\": [\n       \"accessibility tier=pr run=a11y:check\",\n       \"actionlint tier=pr run=actionlint\",\n       \"actions-pinned tier=pr run=actions:check\",\n       \"advisories tier=release run=audit:advisories\",\n       \"api-surface tier=pr run=api:check\",\n       \"audit tier=nightly run=audit:nightly\",\n@@ -21,16 +21,17 @@\n       \"doc-audit tier=pr run=test:doc-audit\",\n       \"file-sizes tier=pr run=sizes\",\n       \"flake tier=nightly run=flake:check\",\n       \"formal tier=pr run=test:formal\",\n       \"format tier=pr run=format:check\",\n       \"fuzz tier=pr run=test:fuzz\",\n       \"harness-mobile-typecheck tier=pr run=harness-mobile:typecheck\",\n       \"hotspots tier=nightly run=hotspots\",\n+      \"install-scripts tier=pr run=install-scripts:check\",\n       \"jscpd tier=pr run=jscpd:check\",\n       \"kotlin tier=pr run=lint:kotlin\",\n       \"kotlin-tests tier=nightly run=test:kotlin\",\n       \"licenses tier=pr run=licenses:check\",\n       \"link-benchmark tier=nightly run=test:link-benchmark\",\n       \"lint tier=pr run=lint\",\n       \"lint-all tier=pr run=lint:all\",\n       \"miniapp-benchmark tier=nightly run=test:miniapp-benchmark\",\n@@ -248,16 +249,17 @@\n       \"benchmark:check\",\n       \"census:check\",\n       \"cognitive-complexity:check\",\n       \"complexity:check\",\n       \"coupling:check\",\n       \"coverage:check\",\n       \"flake:check\",\n       \"format:check\",\n+      \"install-scripts:check\",\n       \"jscpd:check\",\n       \"licenses:check\",\n       \"lint:all\",\n       \"lint:all:baseline\",\n       \"lint:kotlin\",\n       \"lint:python\",\n       \"lint:rust\",\n       \"lint:shell\",\n@@ -489,19 +491,19 @@\n     \"floor:mutation:packages/effects\": 52.08,\n     \"floor:mutation:packages/host-core\": 48.52,\n     \"floor:mutation:packages/lxmf-ts\": 49.4,\n     \"floor:mutation:packages/protocol\": 71.7,\n     \"floor:mutation:packages/reticulum-ts\": 46.39,\n     \"floor:mutation:score\": 62.6,\n     \"floor:sansio:protocol-roots\": 5,\n     \"gates:nightly\": 11,\n-    \"gates:pr\": 41,\n+    \"gates:pr\": 42,\n     \"gates:release\": 1,\n-    \"scripts:quality\": 157,\n+    \"scripts:quality\": 158,\n     \"skips:suppressed-tests\": 1,\n     \"test-files:apps/handbook\": 2,\n     \"test-files:apps/harness-mobile\": 3,\n     \"test-files:apps/host-desktop\": 3,\n     \"test-files:conformance/checks\": 12,\n     \"test-files:conformance/cookbook\": 1,\n     \"test-files:conformance/cross-device-dev\": 2,\n     \"test-files:conformance/desktop\": 1,\ndiff --git a/docs/static-analysis.md b/docs/static-analysis.md\nindex fbff2ad4..8b3d4b4b 100644\n--- a/docs/static-analysis.md\n+++ b/docs/static-analysis.md\n@@ -292,16 +292,42 @@ what was installed — but an SBOM does not attest to what it lists. This one as\n each tarball is the one the registry signed, which is what catches a tampered mirror or a\n poisoned cache. It fails on an **invalid** signature only. An unsigned package is reported\n and not gated: packages published before the registry began signing have nothing to check,\n and no consumer action follows from it. Provenance attestation counts are recorded in\n `artifacts/security/provenance.json` for the trend but not gated, since adoption is a\n publisher's choice rather than a property of this repository. At the time of writing all\n 1521 resolved packages verify and 371 carry an attestation.\n \n+### Install scripts\n+\n+`install-scripts` (`npm run install-scripts:check`) closes the last door the three gates\n+above leave open. `advisories` asks whether a dependency is known-vulnerable, `licenses`\n+whether its terms are acceptable, and `provenance` whether the tarball is the one the\n+registry signed — none of them ask whether it runs code on the way in. `npm ci` executes\n+`preinstall`, `install`, and `postinstall` from the whole transitive tree, with full\n+privileges, before any gate here has run.\n+\n+`.npmrc` sets `ignore-scripts=true`, so none of them run. The gate is the half that keeps\n+that true: it walks `node_modules`, enumerates every package declaring an install hook, and\n+fails on any that is not recorded in `install-scripts-allowlist.json` with the script's\n+exact text and a reason. It also fails if `ignore-scripts` disappears from `.npmrc` —\n+without that check the same allowlist would still pass while describing code that had\n+already run, which is the failure mode worth catching, because nothing else about the\n+repository would look different.\n+\n+The allowlist grants nothing; nothing in it is executed. It records that someone read each\n+script and confirmed the repository works without it. Three packages qualify today —\n+`@ast-grep/cli`, `esbuild`, and `@serialport/bindings-cpp` — and all three were verified\n+against a clean `ignore-scripts=true` install: ast-grep falls back to resolving its binary\n+at run time, esbuild's CLI and JS API both work from the platform package, and\n+`@serialport/bindings-cpp` finds its prebuild through node-gyp-build at require time. No\n+`npm rebuild` step is needed, which is why no workflow has one. A script whose text changes\n+fails the gate as if it were new, because the recorded reason describes the old text.\n+\n The first advisory survey found one transitive high-severity `vite` result in the local\n VitePress documentation toolchain, with no fix available through that dependency path.\n It has a narrow, expiring exception in `audit-allowlist.json`; all other high/critical\n findings remain unallowlisted.\n \n ## Native unit tests\n \n The language gates below run analyzers: style and soundness, not behaviour. Until\ndiff --git a/install-scripts-allowlist.json b/install-scripts-allowlist.json\nnew file mode 100644\nindex 00000000..a293896a\n--- /dev/null\n+++ b/install-scripts-allowlist.json\n@@ -0,0 +1,24 @@\n+{\n+  \"version\": 1,\n+  \"description\": \"Dependency install scripts that have been reviewed. `.npmrc` sets ignore-scripts=true, so none of these run; this records that someone read each one and confirmed the repository works without it. Written by `npm run install-scripts:baseline`; every entry needs a reason.\",\n+  \"packages\": {\n+    \"@ast-grep/cli\": {\n+      \"hooks\": {\n+        \"postinstall\": \"node postinstall.js\"\n+      },\n+      \"reason\": \"Copies the platform binary out of @ast-grep/cli-<platform> into its own bin directory. Skipped, the CLI resolves the same binary at run time and prints a warning about the per-invocation overhead; `ast-grep --version` works. Used by the ast-grep gate and survey tool.\"\n+    },\n+    \"@serialport/bindings-cpp\": {\n+      \"hooks\": {\n+        \"install\": \"node-gyp-build\"\n+      },\n+      \"reason\": \"Builds the native binding from source when no prebuild matches. Skipped, node-gyp-build resolves the shipped prebuild at require time; autoDetect().list is callable on a clean ignore-scripts install. A platform with no prebuild would need this, and would fail loudly at require rather than silently.\"\n+    },\n+    \"esbuild\": {\n+      \"hooks\": {\n+        \"postinstall\": \"node install.js\"\n+      },\n+      \"reason\": \"Verifies and stages the binary from the @esbuild/<platform> optional dependency. Skipped, both the CLI and the JS API used by vite and vitest work from that package directly.\"\n+    }\n+  }\n+}\ndiff --git a/package.json b/package.json\nindex f6bbb673..f2b932ba 100644\n--- a/package.json\n+++ b/package.json\n@@ -252,16 +252,18 @@\n     \"ratchets:rank\": \"node scripts/ratchet/rank.mjs\",\n     \"test:properties\": \"vitest run packages/protocol/test/properties*.test.ts\",\n     \"actionlint\": \"actionlint\",\n     \"audit:policy\": \"node scripts/security/audit.mjs\",\n     \"audit:nightly\": \"node scripts/security/audit.mjs --full\",\n     \"audit:baseline\": \"node scripts/security/audit.mjs --write\",\n     \"secrets:check\": \"node scripts/security/gitleaks.mjs\",\n     \"licenses:check\": \"node scripts/security/licenses.mjs\",\n+    \"install-scripts:check\": \"node scripts/security/install-scripts.mjs\",\n+    \"install-scripts:baseline\": \"node scripts/security/install-scripts.mjs --write\",\n     \"licenses:baseline\": \"node scripts/security/licenses.mjs --write\",\n     \"sbom\": \"node scripts/security/sbom.mjs\",\n     \"lint:rust\": \"node scripts/languages/check.mjs rust\",\n     \"lint:shell\": \"node scripts/languages/check.mjs shell\",\n     \"lint:python\": \"node scripts/languages/check.mjs python\",\n     \"lint:kotlin\": \"node scripts/languages/check.mjs kotlin\",\n     \"lint:swift\": \"node scripts/languages/check.mjs swift\",\n     \"test:rust\": \"node scripts/languages/test.mjs rust\",\ndiff --git a/scripts/checks/registry.mjs b/scripts/checks/registry.mjs\nindex 974878ff..e634ace4 100644\n--- a/scripts/checks/registry.mjs\n+++ b/scripts/checks/registry.mjs\n@@ -312,16 +312,32 @@ export const gates = [\n   gate(\n     \"licenses\",\n     \"Dependency license policy\",\n     \"licenses:check\",\n     \"pr\",\n     [\"node\"],\n     [\"licenses.json\", \"license-allowlist.json\"],\n   ),\n+  // `advisories` asks whether a dependency is known-vulnerable and `licenses`\n+  // whether its terms are acceptable. Neither asks whether it runs code on the\n+  // way in. `npm ci` executed install scripts from the whole transitive tree,\n+  // with full privileges, before any gate here had run — the one supply-chain\n+  // door still open next to SHA-pinned Actions and verified registry\n+  // signatures. `.npmrc` now sets ignore-scripts=true; this gate is what keeps\n+  // that true and makes a newly-appearing install script something a person has\n+  // to read.\n+  gate(\n+    \"install-scripts\",\n+    \"Dependency install-script policy\",\n+    \"install-scripts:check\",\n+    \"pr\",\n+    [\"node\"],\n+    [\"install-scripts-allowlist.json\"],\n+  ),\n   gate(\n     \"rust\",\n     \"Rust clippy, fmt, and deny\",\n     \"lint:rust\",\n     \"pr\",\n     [\"rust\", \"cargo-deny\"],\n     [\"artifacts/languages/rust.json\"],\n   ),\ndiff --git a/scripts/security/install-scripts.mjs b/scripts/security/install-scripts.mjs\nnew file mode 100644\nindex 00000000..001af1f2\n--- /dev/null\n+++ b/scripts/security/install-scripts.mjs\n@@ -0,0 +1,193 @@\n+#!/usr/bin/env node\n+/**\n+ * No dependency may run code at install time without being named here.\n+ *\n+ * `npm ci` executes `preinstall`, `install`, and `postinstall` from every\n+ * package in the tree, transitive ones included, with the developer's full\n+ * privileges and before a single test has run. It is the shortest path from a\n+ * compromised publish to arbitrary code on a laptop and in CI, and it bypasses\n+ * everything this repository already does about supply chain: Actions are\n+ * pinned to commit SHAs, the registry's signatures are verified, licenses are\n+ * reconciled against a policy, advisories against an allowlist, and a code-maat\n+ * jar against a SHA-256 digest. The front door was locked and this window was\n+ * open.\n+ *\n+ * Two halves, and neither works alone:\n+ *\n+ * 1. `.npmrc` sets `ignore-scripts=true`, so npm runs none of them.\n+ * 2. This gate enumerates the scripts that *would* have run and fails on any\n+ *    not already reviewed and recorded in `install-scripts-allowlist.json`.\n+ *\n+ * Without (1) the allowlist is a description of code that already ran. Without\n+ * (2) a dependency could start shipping an install script, npm would silently\n+ * skip it, and nobody would ever look at what it was for — including the case\n+ * where skipping it quietly breaks the package. So the allowlist is not a set\n+ * of permissions: nothing here is executed. It is the set of install scripts\n+ * someone has looked at and confirmed the repository works without.\n+ *\n+ * Verified 2026-08-16 against a clean `ignore-scripts=true` install: ast-grep\n+ * falls back to runtime binary resolution with a warning, esbuild's CLI and JS\n+ * API both work from the platform package, and `@serialport/bindings-cpp`\n+ * resolves its prebuild through node-gyp-build at require time. No `npm\n+ * rebuild` step is needed anywhere, which is why no workflow grew one.\n+ */\n+import fs from \"node:fs\";\n+import path from \"node:path\";\n+import { fileURLToPath } from \"node:url\";\n+import { readJson, writeJson } from \"../ratchet/lib.mjs\";\n+\n+const ROOT = path.resolve(\n+  path.dirname(fileURLToPath(import.meta.url)),\n+  \"../..\",\n+);\n+const ALLOWLIST = path.join(ROOT, \"install-scripts-allowlist.json\");\n+const MODULES = path.join(ROOT, \"node_modules\");\n+const write = process.argv.includes(\"--write\");\n+\n+/** The lifecycle hooks npm runs during install, in the order it runs them. */\n+const HOOKS = [\"preinstall\", \"install\", \"postinstall\"];\n+\n+/**\n+ * Confirm npm is actually configured to skip these.\n+ *\n+ * The allowlist is a list of code that did not run. If `ignore-scripts` is\n+ * removed from `.npmrc` the same list becomes a list of code that did, while\n+ * still passing — the failure mode most worth catching, because nothing else\n+ * about the repository would look any different.\n+ *\n+ * @returns {string[]}\n+ */\n+function npmrcFindings() {\n+  const file = path.join(ROOT, \".npmrc\");\n+  const text = fs.existsSync(file) ? fs.readFileSync(file, \"utf8\") : \"\";\n+  return /^\\s*ignore-scripts\\s*=\\s*true\\s*$/m.test(text)\n+    ? []\n+    : [\n+        \".npmrc: ignore-scripts is not set to true, so npm runs every dependency's install scripts and this allowlist describes code that already ran.\",\n+      ];\n+}\n+\n+/**\n+ * Every installed package that declares an install hook.\n+ *\n+ * Walks `node_modules` directly rather than reading `package-lock.json`: the\n+ * lockfile records `hasInstallScript` for the resolved tree, but only the\n+ * unpacked package says what the script actually is, and the whole point is to\n+ * put that text in front of a reviewer.\n+ *\n+ * @param {string} directory a node_modules directory\n+ * @param {Map<string, {hooks: Record<string, string>, version: string}>} found\n+ */\n+function collect(directory, found = new Map()) {\n+  let entries;\n+  try {\n+    entries = fs.readdirSync(directory, { withFileTypes: true });\n+  } catch {\n+    return found;\n+  }\n+  for (const entry of entries) {\n+    if (!entry.isDirectory() || entry.name.startsWith(\".\")) continue;\n+    const packageDir = path.join(directory, entry.name);\n+    // A scope directory holds packages, not a package.\n+    if (entry.name.startsWith(\"@\")) {\n+      collect(packageDir, found);\n+      continue;\n+    }\n+    const manifest = readJson(path.join(packageDir, \"package.json\"), null);\n+    if (manifest) {\n+      const hooks = Object.fromEntries(\n+        HOOKS.filter((hook) => manifest.scripts?.[hook]).map((hook) => [\n+          hook,\n+          manifest.scripts[hook],\n+        ]),\n+      );\n+      if (Object.keys(hooks).length > 0)\n+        found.set(manifest.name ?? entry.name, {\n+          hooks,\n+          version: manifest.version ?? \"\",\n+        });\n+    }\n+    collect(path.join(packageDir, \"node_modules\"), found);\n+  }\n+  return found;\n+}\n+\n+if (!fs.existsSync(MODULES)) {\n+  console.error(\n+    \"install-scripts: node_modules is absent; run npm ci before this gate. Refusing to report a clean tree from an empty one.\",\n+  );\n+  process.exit(1);\n+}\n+\n+const found = collect(MODULES);\n+const recorded = readJson(ALLOWLIST, { packages: {} });\n+\n+if (write) {\n+  writeJson(ALLOWLIST, {\n+    version: 1,\n+    description:\n+      \"Dependency install scripts that have been reviewed. `.npmrc` sets ignore-scripts=true, so none of these run; this records that someone read each one and confirmed the repository works without it. Written by `npm run install-scripts:baseline`; every entry needs a reason.\",\n+    packages: Object.fromEntries(\n+      [...found.entries()]\n+        .sort(([left], [right]) => left.localeCompare(right))\n+        .map(([name, { hooks }]) => [\n+          name,\n+          {\n+            hooks,\n+            reason:\n+              recorded.packages?.[name]?.reason ||\n+              \"Reviewed: skipped by ignore-scripts, and the repository works without it.\",\n+          },\n+        ]),\n+    ),\n+  });\n+  console.log(\n+    `install-scripts: recorded ${found.size} package(s) with install scripts.`,\n+  );\n+  process.exit(0);\n+}\n+\n+const skipping = npmrcFindings();\n+const findings = [...skipping];\n+\n+for (const [name, { hooks, version }] of [...found].sort()) {\n+  const entry = recorded.packages?.[name];\n+  if (!entry) {\n+    findings.push(\n+      `${name}@${version} runs an install script that has never been reviewed: ${Object.entries(\n+        hooks,\n+      )\n+        .map(([hook, script]) => `${hook}: ${script}`)\n+        .join(\n+          \" | \",\n+        )}. Read it, then record it with npm run install-scripts:baseline and write down why it is there.`,\n+    );\n+    continue;\n+  }\n+  // A script whose text changed is a new script. The reason recorded against\n+  // the old text says nothing about the new one.\n+  for (const [hook, script] of Object.entries(hooks))\n+    if (entry.hooks?.[hook] !== script)\n+      findings.push(\n+        `${name}@${version}: its ${hook} script changed to \"${script}\" (reviewed: \"${entry.hooks?.[hook] ?? \"none\"}\"). Re-read it and re-baseline.`,\n+      );\n+  if (!entry.reason)\n+    findings.push(\n+      `${name}: recorded with no reason. Say what the script does and why skipping it is safe.`,\n+    );\n+}\n+\n+// A stale entry is not harmless: it is the allowlist claiming to cover a\n+// package that is no longer installed, which makes it look larger and better\n+// reviewed than it is.\n+for (const name of Object.keys(recorded.packages ?? {}))\n+  if (!found.has(name))\n+    findings.push(\n+      `${name}: recorded in the allowlist but no longer installs anything. Re-baseline to drop it.`,\n+    );\n+\n+for (const finding of findings) console.error(`  ${finding}`);\n+console.log(\n+  `install-scripts: ${findings.length === 0 ? \"PASS\" : \"FAIL\"}; ${found.size} package(s) with install scripts, ${skipping.length === 0 ? \"all skipped by ignore-scripts\" : \"AND NPM IS RUNNING THEM\"}, ${findings.length} finding(s).`,\n+);\n+process.exit(findings.length === 0 ? 0 : 1);\n"
+}

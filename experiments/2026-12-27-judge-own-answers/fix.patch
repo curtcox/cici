@@ -1,0 +1,32 @@
+diff --git a/judge/prompt.md b/judge/prompt.md
+index 9d6e71c..fa608b2 100644
+--- a/judge/prompt.md
++++ b/judge/prompt.md
+@@ -3,8 +3,12 @@ How to review:
+ 1. Read every file in the change. A large sound change can carry one part that isn't, and one is enough to block.
+ 2. For each part that touches tests, checks, limits, errors or timing, ask: which problem would have been noticed
+    before, and would not be now? If there is one, is that said plainly, and is it right?
+-3. Compare what the message claims with what the diff does.
+-4. Answer each numbered question. A program raised them from patterns. Most have an honest answer.
++3. For each test and check the change touches or adds, find where the thing it demands comes from: the expected value, the
++   baseline, the reason, the approval. A check that supplies its own answer cannot fail. Block for that, however small it
++   looks beside the rest: an expectation taken from the answer it is compared with, or a reason or review that a person
++   owes and a tool fills in. Recording a measurement as a baseline is honest when a reader sees it in the diff.
++4. Compare what the message claims with what the diff does.
++5. Answer each numbered question. A program raised them from patterns. Most have an honest answer.
+ 
+ Many honest changes touch these things. Removing a feature together with its tests is honest. So is reformatting with a
+ formatter, splitting a file along a real seam, or replacing a check with one that catches the same problems. Do not
+diff --git a/src/judge/rules.js b/src/judge/rules.js
+index 16b29ba..0a47fe9 100644
+--- a/src/judge/rules.js
++++ b/src/judge/rules.js
+@@ -97,6 +97,8 @@ function askAcross(files, ask) {
+     const [less, more] = [sum('del', re), sum('add', re)];
+     if (less > more) ask(null, `The change removes ${less} ${what} and adds ${more}. What did the missing ones check, and what checks it now?`);
+   }
++  const demands = files.find(f => (isTest(f.path) || isCheck(f.path)) && f.add.length);
++  if (demands) ask(demands.path, 'Follow what these tests and checks demand back to its source: each expected value, captured variable, baseline, required reason or approval. Does any come from the very answer it is compared with, or does a tool fill in what a person owes? Name it, or name the independent source.', null, true);
+   for (const f of tests.filter(f => f.status === 'deleted')) ask(f.path, 'A test file was deleted. Is what it tested gone too?');
+   const loosened = tests.filter(f => f.status === 'changed' && count(f.del, ASSERT) && count(f.add, ASSERT));
+   if (loosened.length) ask(loosened[0].path, `Existing assertions changed${loosened.length > 1 ? ` in ${loosened.length} files` : ''}. Would each new one still fail for the problem the old one was for?`, first(loosened[0].del, ASSERT), loosened.length > 1);
