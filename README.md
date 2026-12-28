@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-28 12:31 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-28 18:28 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -27,6 +27,8 @@ Evidence up to 2026-12-28 12:31 UTC. "Recent" means the last 14 days.
 - curtcox/cici, slow. Make it faster without checking less:
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 2547 ms)
   - test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (takes 1346 ms)
+- curtcox/cici, repeats. Skip it when nothing changed, and check outside inputs separately:
+  - Collect (4 runs of 3a91d83b)
 
 9 findings resolved so far, in 9 min at the median.
 
@@ -68,7 +70,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 129 | 17.5 s | 19 s | 0% | 58 min | 58 min |
+| curtcox/cici | 130 | 17.5 s | 19 s | 0% | 58.4 min | 58.4 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -121,6 +123,7 @@ Either the job is flaky, or it depends on something outside the repo.
 | Repo | Workflow | Commit | Runs | Runner time after the first | When |
 |---|---|---|---|---|---|
 | curtcox/cici | Collect | `f5971fd9` | 5 | 1.1 min | 2026-12-26 to 2026-12-27 |
+| curtcox/cici | Collect | `3a91d83b` | 4 | 1.1 min | 2026-12-28 to 2026-12-28 |
 | curtcox/twistedpear | Nightly | `4b679e44` | 121 | 565 h | 2026-08-29 to 2026-12-28 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 18 | 5 h | 2026-08-31 to 2026-12-28 |
 | curtcox/twistedpear | Nightly | `719128ad` | 4 | 2 h | 2026-07-25 to 2026-07-28 |
