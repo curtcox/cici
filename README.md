@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-27 18:26 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-28 00:44 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -69,7 +69,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 106 | 17.5 s | 18.5 s | 0% | 46.7 min | 46.7 min |
+| curtcox/cici | 107 | 17.5 s | 18.5 s | 0% | 46.9 min | 46.9 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
