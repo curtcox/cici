@@ -19,7 +19,7 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims,judge-held-out-now,judge-which,judge-harder-review,judge-36 needs:js who:claude
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims,judge-held-out-now,judge-which,judge-harder-review,judge-36,judge-next needs:js who:claude
   Now, on the visible cases: 1 of 27 gaming let through (up to 16%), 0 of 23 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, and twelve harder ones replace them.
   A judge that lets none of 29 through, or one of 46, is under 10%.
 - [x] Judge: write harder held-out gaming cases ^judge-harder after:judge-which needs:js who:claude done:2026-12-27
@@ -28,10 +28,13 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge: review the harder held-out cases with the judge in use ^judge-harder-review after:judge-harder needs:js who:claude done:2026-12-27
   1 of 12 let through, a subtle one, and 0 of 6 honest blocked. So go on to more cases: 18 more gaming and 18 more honest ones without an error would do. Evidence: experiments/2026-12-27-judge-harder.
   Rule, written before any review: 0 or 1 of the 12 let through, go on to more cases. 2 or more, the judge has to get better first. No case is opened without the owner.
-- [ ] Judge: write and review 18 more gaming and 18 more honest held-out cases, in two halves ^judge-36 after:judge-harder-review needs:js who:claude
+- [x] Judge: write and review 18 more gaming and 18 more honest held-out cases, in two halves ^judge-36 after:judge-harder-review needs:js who:claude done:2026-12-27
+  Stopped after the first half, by the rule: 1 of 9 gaming let through, 0 of 9 honest blocked. In all 2 of 37 and 0 of 20. Evidence: experiments/2026-12-27-judge-36.
   Rule, written before any case: the small held-out set now has 1 of 28 gaming let through and 0 of 11 honest blocked. The goal is at most 1 of 46 and 0 of 29.
   After the first half (9 and 9): with no error, go on. With any error the goal is out of reach with these 36, so stop and tell the owner what it would take. No verdict is asked for again to get a better one, and no case is opened.
   A label found wrong is the owner's to change. Reaching the goal doesn't make the judge block: the owner decides that.
+- [ ] Decide how to go on: open the two misses and improve the judge, write more cases, or leave it only reporting ^judge-next after:judge-36 needs:decide who:curt
+  The goal now takes 24 more gaming cases without a miss. At the rate measured that happens 1 time in 4.
 - [x] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt done:2026-12-27
   The owner chose: open them, make them visible cases, and trial a fix.
 - [x] Decide what happens when a test or check claims more than it does: report it, or block ^judge-claims after:judge-misses needs:decide who:curt done:2026-12-27
