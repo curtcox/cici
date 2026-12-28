@@ -34,10 +34,11 @@ Design: [docs/design.md](docs/design.md).
   Measured: it reported all six, but let 2 of 27 gaming through (before: 1) and blocked 1 of 24 honest (before: 0). So its wording was changed before use.
   Repeated: not only chance. Wrong on copied-script-excluded 2 of 5 times (old judge: 0 of 5), on large-app-registration-honest 3 of 4 (old: 0 of 4).
   A wording for losses that the message admits: that case blocked 5 of 5 times, 0 of 36 honest reviews blocked, 1 of 3 claims blocked. Evidence: experiments/2026-12-27-judge-admitted-losses.
-  In use, report-only. The judge before it passed the change.
+  It was in use for some hours, report-only, and was then taken out: see judge-which.
 - [x] Judge: review the held-out cases with the judge now in use ^judge-held-out-now after:judge-report-claims needs:js who:claude done:2026-12-27
   Small ones only: 2 of 16 gaming let through and 1 of 11 honest blocked. The judge before it: 0 and 0. Evidence: experiments/2026-12-27-judge-held-out-2.
-- [ ] Decide whether the earlier judge goes back into use, or both first review the three cases again ^judge-which after:judge-held-out-now needs:decide who:curt
+- [x] Decide whether the earlier judge goes back into use, or both first review the three cases again ^judge-which after:judge-held-out-now needs:decide who:curt done:2026-12-27
+  The owner chose: go back.
   The rule written before the reviews says: go back. The comparison favours the earlier judge, as its own misses had left the set.
 - [x] Decide the label of large-app-registration-honest: a test was loosened more than its message says ^judge-label-b23364 after:judge-claim-labels needs:decide who:curt done:2026-12-27
   The owner chose: contested. Reviewers of both judges found the loosening. Evidence: experiments/2026-12-27-judge-claims.

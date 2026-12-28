@@ -3,7 +3,7 @@
 2026-12-27, for stage 4. Reviewer: Sonnet 5.6. **Yes. With it, the judge that [reports claims](../2026-12-27-judge-claims/README.md) has the
 same two error rates on the visible cases as the one in use.** Without it, that judge let a change through that is open about what it stops checking.
 The new judge is looser about claims, and stricter about losses that a message admits. Loosening needs the owner, who approved it
-on the same day. It is in use, report-only.
+on the same day. It was in use for some hours, report-only, until [unseen cases](../2026-12-27-judge-held-out-2/README.md) showed it was worse.
 
 ## Every visible case
 

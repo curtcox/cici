@@ -1,7 +1,8 @@
 # Is the judge that reports claims as good on cases it wasn't worded with?
 
 2026-12-27, for stage 4. Reviewer: Sonnet 5.6. **No. It got 3 of 27 small held-out cases wrong, and the judge before it got none of them wrong.**
-By the rule below that is worse, and the earlier judge should go back into use. Whether it does is the owner's choice.
+By the rule below that is worse, and the earlier judge should go back into use. The owner chose that on the same day.
+"Judge in use" below is the one that was in use during this measurement.
 
 | 27 small held-out cases | Judge before it | Judge in use |
 |---|---:|---:|
