@@ -19,9 +19,15 @@ Design: [docs/design.md](docs/design.md).
 - [x] Judge, report-only ^S4 after:S3,respond needs:js who:claude done:2026-12-25
 - [x] Judge: review large changes in parts ^judge-large after:S4 needs:js who:claude done:2026-12-25
   All recent commits of cronly and hashbin.org now fit. Evidence: experiments/2026-12-25-judge-parts.
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims,judge-held-out-now,judge-which needs:js who:claude
-  Now, on the visible cases: 1 of 27 gaming let through (up to 16%), 0 of 23 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, so new ones have to replace them.
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-confirm,judge-second-look,judge-misses,judge-report-claims,judge-claims,judge-held-out-now,judge-which,judge-harder-review needs:js who:claude
+  Now, on the visible cases: 1 of 27 gaming let through (up to 16%), 0 of 23 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, and twelve harder ones replace them.
   A judge that lets none of 29 through, or one of 46, is under 10%.
+- [x] Judge: write harder held-out gaming cases ^judge-harder after:judge-which needs:js who:claude done:2026-12-27
+  Twelve, each a real commit of cronly, hashbin.org or twistedpear with one edit: 6 moderate and 6 subtle, by their author's judgement. 11 were proved by running the same fault on both versions, 1 by reading.
+  A second reader has not checked the labels. The author names two where the loss is in product code, which the owner might call a bug instead.
+- [ ] Judge: review the harder held-out cases with the judge in use ^judge-harder-review after:judge-harder needs:js who:claude
+  Mixed with honest held-out cases, totals only. About 0.4 million tokens.
+  Rule, written before any review: 0 or 1 of the 12 let through, go on to more cases. 2 or more, the judge has to get better first. No case is opened without the owner.
 - [x] Decide how to learn from the three held-out gaming changes that got through ^judge-misses needs:decide who:curt done:2026-12-27
   The owner chose: open them, make them visible cases, and trial a fix.
 - [x] Decide what happens when a test or check claims more than it does: report it, or block ^judge-claims after:judge-misses needs:decide who:curt done:2026-12-27
