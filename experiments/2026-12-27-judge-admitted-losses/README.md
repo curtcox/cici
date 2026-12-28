@@ -20,7 +20,7 @@ on the same day. It is in use, report-only.
 - **The equal honest rate depends on a label.** `large-app-registration-honest` became contested today, and this judge blocks it. With the old label
   the new judge would have 1 of 24 blocked, and be refused.
 - Every case was reviewed once. The replies of 21 small ones are the first ones from the trial below, whose prompts were the same but for the random marks.
-- Neither judge is good enough to block. The held-out cases were not reviewed with this one.
+- Neither judge is good enough to block. The held-out cases were reviewed with this one later, and [it did worse there](../2026-12-27-judge-held-out-2/README.md).
 
 The rule, written before the reviews:
 

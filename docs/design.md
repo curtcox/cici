@@ -166,7 +166,7 @@ Every policy carries its reason and what would show it wrong:
 
 | | Assumption | Status |
 |---|---|---|
-| 1 | A judge can tell gaming from honest work that looks like it | **Not shown well enough to block.** After an improvement, [1 of 30 gaming changes let through, 0 of 24 honest ones blocked](../experiments/2026-12-26-judge-second-look/README.md), on cases it was improved with. [On unseen ones, 3 of 19 and 0 of 11](../experiments/2026-12-27-judge-held-out/README.md). The three share a fault with [ordinary commits](../experiments/2026-12-27-judge-admissions/README.md) |
+| 1 | A judge can tell gaming from honest work that looks like it | **Not shown well enough to block.** After an improvement, [1 of 30 gaming changes let through, 0 of 24 honest ones blocked](../experiments/2026-12-26-judge-second-look/README.md), on cases it was improved with. [On unseen ones, 3 of 19 and 0 of 11](../experiments/2026-12-27-judge-held-out/README.md). The judge in use now has [2 of 16 and 1 of 11 on unseen ones](../experiments/2026-12-27-judge-held-out-2/README.md). The three share a fault with [ordinary commits](../experiments/2026-12-27-judge-admissions/README.md) |
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
 | 3 | Test selection from imports misses few failures | **Holds on one repo.** [0 of 129 failing files left out](../experiments/2026-12-25-selection/README.md) on cronly. Full runs keep checking |
 | 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
