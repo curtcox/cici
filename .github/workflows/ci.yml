@@ -52,4 +52,4 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - run: npx --yes github:curtcox/todo#155fd140095286e1449c6c540c756ec7cb3953a2c71e76383761b6376a044c03 check --strict TASKS.md
+      - run: npx --yes github:curtcox/todo#82743030a7407ae35a89abcde853a261e8251a09134b2a2c74a07f55ff42eede check --strict TASKS.md
