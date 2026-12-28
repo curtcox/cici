@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-28 02:41 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-28 02:46 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -162,6 +162,7 @@ Either the job is flaky, or it depends on something outside the repo.
 | 2026-12-28 | Write 9 gaming and choose 9 honest held-out cases | claude-opus-5-6 | 402,934 | unknown |
 | 2026-12-28 | Review 18 held-out cases | claude-sonnet-5-6 | 455,837 | unknown |
 | 2026-12-28 | Trial a fix for checks that supply their own answer | claude-sonnet-5-6 | 525,063 | unknown |
+| 2026-12-28 | Measure the fix for checks that supply their own answer on 46 small cases | claude-sonnet-5-6 | 794,585 | unknown |
 
 ## Gaps in the evidence
 
