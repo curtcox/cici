@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-28 02:40 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-28 02:41 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -69,7 +69,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 119 | 17.5 s | 19 s | 0% | 53.3 min | 53.3 min |
+| curtcox/cici | 121 | 17.5 s | 19 s | 0% | 54.3 min | 54.3 min |
 | curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -83,7 +83,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 49 of 49 | 0 files | 6% | 35 full runs | 0 times |
+| curtcox/cici | 49 of 49 | 0 files | 6% | 36 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 
 ## Problems that reached the default branch
@@ -99,7 +99,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 59 | 7 | 4 | 4 | 44 | 2 | 0 |
+| curtcox/cici | 60 | 7 | 4 | 4 | 45 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
