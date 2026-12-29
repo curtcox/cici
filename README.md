@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-29 00:50 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-29 06:34 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 0 worse, 4 the same, 8 with too few runs to say.
 
@@ -19,7 +19,7 @@ Evidence up to 2026-12-29 00:50 UTC. "Recent" means the last 14 days.
 - **Now:** curtcox/cici, missed. Find a cheaper check that would have caught it, and add it or say why not:
   - commit dc6622ec (2 jobs passed at 577183e2 and failed here. The quickest, CI: without-cici, took 10 s)
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
-  - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
+  - Nightly: mixed-network-soak (failed 1 of 13 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
   - CI telemetry (37 runs of 4b679e44)
   - CodeQL nightly (18 runs of 4b679e44)
@@ -28,7 +28,7 @@ Evidence up to 2026-12-29 00:50 UTC. "Recent" means the last 14 days.
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 2547 ms)
   - test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (takes 1346 ms)
 - curtcox/cici, repeats. Skip it when nothing changed, and check outside inputs separately:
-  - Collect (5 runs of 3a91d83b)
+  - Collect (6 runs of 3a91d83b)
 
 9 findings resolved so far, in 9 min at the median.
 
@@ -70,8 +70,8 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 131 | 17.5 s | 19 s | 0% | 58.8 min | 58.8 min |
-| curtcox/twistedpear | 31 | 1.9 min | none | 100% | 68 h | 118 h |
+| curtcox/cici | 132 | 17.5 s | 19 s | 0% | 59 min | 59 min |
+| curtcox/twistedpear | 30 | 1.9 min | none | 100% | 63 h | 110 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -114,7 +114,7 @@ The judge only reports. "Purpose not judged" means no AI reviewer was set up, so
 
 | Repo | Workflow | Job | Failed | Commits |
 |---|---|---|---|---|
-| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 14 | 1 |
+| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 13 | 1 |
 
 Either the job is flaky, or it depends on something outside the repo.
 
@@ -122,7 +122,7 @@ Either the job is flaky, or it depends on something outside the repo.
 
 | Repo | Workflow | Commit | Runs | Runner time after the first | When |
 |---|---|---|---|---|---|
-| curtcox/cici | Collect | `3a91d83b` | 5 | 1.4 min | 2026-12-28 to 2026-12-28 |
+| curtcox/cici | Collect | `3a91d83b` | 6 | 1.7 min | 2026-12-28 to 2026-12-29 |
 | curtcox/cici | Collect | `f5971fd9` | 5 | 1.1 min | 2026-12-26 to 2026-12-27 |
 | curtcox/twistedpear | Nightly | `4b679e44` | 121 | 565 h | 2026-08-29 to 2026-12-28 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 18 | 5 h | 2026-08-31 to 2026-12-28 |
