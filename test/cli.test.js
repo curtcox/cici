@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { store } from '../src/store.js';
-import { at, run } from './helpers.js';
+import { apiJob, apiRun, at, run } from './helpers.js';
 import { repository, source, tests } from './fixture.js';
 
 const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url));
@@ -141,4 +142,34 @@ test('respond, tasks, answer and report follow a missed problem to its answer', 
   assert.match(cici('report', '--at', at(1)).out, /No runs in the period/);
   assert.match(cici('report', '--at', 'soon').err, /Not a date/);
   assert.match(cici('policy').out, /^trendDays = 14\n  why: .+\n  wrong if: /m);
+});
+
+test('a scheduled collection goes from GitHub to the evidence branch, and fails only when it could read nothing', async t => {
+  const start = new Date(Date.now() - 3_600_000).toISOString(), end = new Date(Date.now() - 3_540_000).toISOString(), readable = new Set(['o/r']);
+  const answers = [[/\/jobs/, { jobs: [apiJob({ name: 'unit', conclusion: 'failure', start, end })] }], [/\/artifacts/, { artifacts: [] }], [/\/runs\?/, { workflow_runs: [apiRun({ conclusion: 'failure', start, end })] }], [/./, { default_branch: 'main' }]];
+  const server = createServer(({ url }, response) => {
+    const known = readable.has(url.split('/').slice(2, 4).join('/').replace(/\?.*/, ''));
+    response.writeHead(known ? 200 : 404).end(JSON.stringify(known ? answers.find(([path]) => path.test(url))[1] : {}));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const { root, git } = setup(t, undefined, { repos: ['o/r', 'o/gone'] });
+  git('init', '-q', '--bare', '.git/origin.git'); git('remote', 'add', 'origin', join(root, '.git/origin.git'));
+  // Not spawnSync, because this process has to answer the requests.
+  const cici = (...args) => new Promise(resolve => execFile(process.execPath, [CLI, ...args, '--store', '.git/evidence-branch'], { cwd: root, env: { ...process.env, GITHUB_API_URL: `http://127.0.0.1:${server.address().port}` } }, (error, out, err) => resolve({ code: error?.code ?? 0, out, err })));
+
+  assert.match((await cici('open')).out, /Started a new evidence branch/);
+  const collected = await cici('collect');
+  assert.match(collected.out, /o\/r: 1 new runs, \d+ requests\no\/gone: 0 new runs, 1 requests, problems: 404 for/);
+  assert.equal(collected.code, 0, 'one repository of two could be read');
+  for (const command of ['respond', 'report']) assert.equal((await cici(command)).code, 0, command);
+  assert.equal((await cici('publish')).out, 'Published\n');
+  assert.equal((await cici('publish')).out, 'Nothing new\n');
+  const page = git('--git-dir=.git/origin.git', 'show', 'evidence:README.md');
+  assert.match(page, /o\/r, red\. Fix it before other work:\n {2}- CI: unit/);
+  assert.match(page, /o\/gone: 404 for/, 'what could not be read is in the report');
+
+  readable.clear();
+  const nothing = await cici('collect');
+  assert.deepEqual([nothing.code, nothing.err], [1, 'cici: No repository was collected without problems\n']);
 });
