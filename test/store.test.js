@@ -30,6 +30,7 @@ test('test results are packed, and every one comes back as it was', t => {
   assert.equal(text().split('adds 7').length, 2, 'a name is written once for both runs');
   const lines = text().trim().split('\n').map(l => JSON.parse(l));
   assert.ok(new Set(lines.map(l => l.key)).size === lines.length && lines.every(l => l.at.startsWith('2026-01')), 'an older cici replaces lines by key and sorts them by date');
+  assert.ok(lines.every(l => l.kind !== 'result'), 'the results of every suite in an upload are packed, not only the first');
   const before = text();
   assert.equal(s.write(uploaded(2)), 0);
   assert.equal(text(), before, 'the same results again change nothing');

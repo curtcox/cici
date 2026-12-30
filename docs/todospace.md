@@ -63,10 +63,13 @@ to step 1 until it is understood.
 
 All 153 runs since 21 December were read, with no gaps.
 
-- **CI takes 2.4 minutes at the median,** faster than the times above from here: 19 s for `check:arch`, 15 s for the types, 36 s for `pnpm test`, 17 s to install Chromium and
-  23 s for the browser tests. So running parts side by side would save about a minute at most, and leaving out tests less still on average. **Speed is a weak reason to go on.**
+- **CI has become slower every day, because the tests grow.** The job that a deployment waits for took 98 s at the median on 21 December and 250 s on 30 December. That day
+  `pnpm test` took 82 s, the browser tests 58 s, `check:arch` 33 s, the types 24 s and installing Chromium 18 s, one after another. Side by side they would take
+  about half as long. **So speed is a reason to go on, and a growing one.** (The first version of this page gave medians over all ten days, and concluded the opposite.)
 - **11 of 147 runs on `main` failed, 6 of them at the browser tests.** The run's record says only which step failed, not which test, and that is what step 2 would add.
 - `deploy` is new and has run 8 times. The first failed because its secrets weren't set, and passed when run again.
+
+Which steps were skipped isn't recorded for the 153 runs of step 1, because cici learned that an hour later.
 
 ## Step 2, as built
 
@@ -75,5 +78,4 @@ All 153 runs since 21 December were read, with no gaps.
 - **One suite at a time,** because `ci.yml` gives the browser tests the machine to themselves. Side by side they could fail for want of it, and the two would seem to disagree.
 - **A test that fails and then passes when run again still fails cici's job.** `ci.yml` runs it once. So the two can differ over a flaky test, and that is a finding, not a mistake of cici's.
 - When pushes to `main` come quickly, `ci.yml` leaves out all but the newest, and cici's job runs for each. Only commits that both ran are compared.
-
-Which steps were skipped isn't recorded for the 153 runs of step 1, because cici learned that an hour later.
+- **It costs no extra time per test:** its first run there took 154 s for what took `ci.yml` 116 to 159 s that day.

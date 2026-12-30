@@ -17,9 +17,11 @@ const base = (run, kind, job, rest) => makeRecord(kind, { repo: run.repo, at: ru
 /** @param {object} run the run's record @param {string} job the artifact's name @param {object} data run.json */
 export function fromTestRun(run, job, data) {
   if (!Array.isArray(data?.results) || typeof data.selection !== 'object') throw new Error(`${job}/run.json is not a cici test run`);
-  const env = { os: string(data.env?.os, 40), node: string(data.env?.node, 40) }, s = data.selection;
-  const results = list(data.results, 50_000).map((r, i) => ({
-    ...base(run, 'result', job, `/${string(r.suite, 80)}/${i}`), check: string(r.suite, 80), file: string(r.file), test: string(r.test) ?? '(no name)',
+  const env = { os: string(data.env?.os, 40), node: string(data.env?.node, 40) }, s = data.selection, seen = new Map();
+  // Numbered within its suite, from 0 and without gaps: only then are a suite's results packed.
+  const number = suite => { const n = seen.get(suite) ?? 0; seen.set(suite, n + 1); return n; };
+  const results = list(data.results, 50_000).map(r => ({ ...r, suite: string(r.suite, 80) })).map(r => ({
+    ...base(run, 'result', job, `/${r.suite}/${number(r.suite)}`), check: r.suite, file: string(r.file), test: string(r.test) ?? '(no name)',
     outcome: testOutcome(r.outcome), ms: count(r.ms), attempt: run.attempt, digest: digest(r.digest),
     ...(r.reusedFrom && { reusedFrom: string(r.reusedFrom, 40) }), ...(r.quarantined && { quarantined: string(r.quarantined, 80) }), env
   }));
