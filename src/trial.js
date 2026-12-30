@@ -6,7 +6,8 @@ import { mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { commitOf } from './commits.js';
-import { git, withWorktree } from './git.js';
+import { withCheckout } from './checkout.js';
+import { git } from './git.js';
 import { localState } from './local.js';
 import { median } from './median.js';
 import { bad, passed } from './outcomes.js';
@@ -55,7 +56,7 @@ export async function tryChange({ root, commit: ref = 'HEAD', expected, why, pol
   if (!Number.isInteger(pairs) || pairs < FEWEST || pairs > MOST) throw new Error(`--pairs needs a number from ${FEWEST} to ${MOST}`);
   const commit = commitOf(root, ref), base = commitOf(root, `${commit}^`);
   const runs = { before: [], after: [] };
-  await withWorktree(root, base, (old, outside) => withWorktree(root, commit, async changed => {
+  await withCheckout(root, base, (old, outside) => withCheckout(root, commit, async changed => {
     const go = async (side, work) => {
       const state = join(outside, 'state');
       mkdirSync(state, { recursive: true });

@@ -3,7 +3,8 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runFiles } from './adapters.js';
 import { commitOf } from './commits.js';
-import { git, lines, withWorktree } from './git.js';
+import { withCheckout } from './checkout.js';
+import { git, lines } from './git.js';
 import { bad } from './outcomes.js';
 
 /** @returns {Promise<{commit: string, after: string, exact: boolean, subject: string, at: string, checkMs: number, skipped: number}>} */
@@ -15,7 +16,7 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', signal,
   const commits = [from, ...lines(git(root, 'rev-list', '--reverse', '--first-parent', `${from}..${to}`))];
   if (commits.length < 2) throw new Error(`${broken} is not after ${good}`);
   let checkMs = null, skipped = 0;
-  return withWorktree(root, to, async (work, dir) => {
+  return withCheckout(root, to, async (work, dir) => {
     // Today's test on yesterday's code: the test may be newer than the problem. A suite that is only a command has no file.
     const today = join(dir, 'test-file'), hasFile = suite.adapter !== 'command';
     if (hasFile) copyFileSync(join(work, file), today);

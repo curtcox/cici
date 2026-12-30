@@ -44,6 +44,15 @@ test('changed dependencies or settings, and the setup files settings reach, sele
   assert.equal(choose(repo).all, 'setup.js can affect every test');
 });
 
+test("a linter's settings, and what they import, count only for a test that uses them", t => {
+  const repo = repository(t, { ...files, 'eslint.config.js': `import './src/c.js';`, 'lint.test.js': tests({ l: '' }, `import './eslint.config.js';`) });
+  repo.put({ 'eslint.config.js': `import './src/c.js'; //` });
+  assert.deepEqual([names(choose(repo)), choose(repo).all], [['lint.test.js', 'computed.test.js', 'reads.test.js'], null]);
+  repo.git('checkout', '-q', '.');
+  repo.put({ 'src/c.js': 'export default 2;' });
+  assert.ok(!names(choose(repo)).includes('a.test.js'));
+});
+
 test('no change selects nothing, except what failed last time', t => {
   const repo = repository(t, files);
   assert.deepEqual(names(choose(repo)), []);

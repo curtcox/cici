@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { commitOf } from './commits.js';
 import { readJson, replaceFile } from './files.js';
-import { git, withWorktree } from './git.js';
+import { withCheckout } from './checkout.js';
+import { git } from './git.js';
 import { localState, snapshotTree, stateDir } from './local.js';
 import { runTests, summary } from './run.js';
 import { readConfig } from './suites.js';
@@ -57,7 +58,7 @@ async function main([root, id, tree, base, scope, startedAt]) {
   try {
     try { setPriority(10); } catch { /* only a courtesy */ }
     const commit = git(root, '-c', 'user.name=cici', '-c', 'user.email=cici@localhost.invalid', 'commit-tree', tree, '-p', 'HEAD', '-m', 'cici background snapshot');
-    const run = await withWorktree(root, commit, work => runTests({ config: readConfig(work), state: localState(stateDir(root)), base, scope, signal: stop.signal }));
+    const run = await withCheckout(root, commit, work => runTests({ config: readConfig(work), state: localState(stateDir(root)), base, scope, signal: stop.signal }));
     result = { failed: run.failed, summary: summary(run) };
   } catch (error) { result = { error: error.message.slice(0, 500) }; } finally { clearInterval(watch); }
   if (mine()) writeStatus(root, { ...status, finishedAt: new Date().toISOString(), ...result });

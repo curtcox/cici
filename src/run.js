@@ -60,14 +60,14 @@ function logFailures(failing, output, holding, log) {
 }
 
 /**
- * @param {{config: object, state: object, base?: string, scope?: 'selected' | 'full', fresh?: boolean}} options
+ * @param {{config: object, state: object, base?: string | null, scope?: 'selected' | 'full', fresh?: boolean}} options
  *   "full" runs the selected tests first and then the ones left out, which shows what selection would have missed.
  */
 export async function runTests({ config, state, base = config.base, scope = 'selected', fresh = false, commit = null, log = () => {}, signal, now = Date.now() }) {
   const { root, repo, suites, policy } = config, start = performance.now(), at = new Date(now).toISOString();
   const graph = readGraph(root, repo), digest = digester({ root, graph, repo }), past = history(state.read());
   const holding = quarantined(config.quarantine, policy, now);
-  const changed = changedFiles(root, base), choice = select({ changed, suites, graph, repo, history: past.byFile });
+  const changed = base === null ? null : changedFiles(root, base), choice = select({ changed, suites, graph, repo, history: past.byFile });
 
   const wanted = [...choice.selected, ...(scope === 'full' ? choice.left : [])], byName = new Map(suites.map(s => [s.name, s]));
   const digests = new Map(wanted.map(w => [fileKey(w.suite, w.file), digest(byName.get(w.suite), w.file)]));
@@ -101,7 +101,7 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
   return {
     at, commit, base, scope, ms: Math.round(performance.now() - start), firstFailureMs,
     env: { os: process.platform, node: process.versions.node },
-    selection: { changed: changed.length, all: choice.all, selected: choice.selected, left: choice.left.length, missed: failed.filter(r => r.outcome !== 'flaky' && !isChosen(r)).map(r => r.test) },
+    selection: { changed: changed?.length ?? null, all: choice.all, selected: choice.selected, left: choice.left.length, missed: failed.filter(r => r.outcome !== 'flaky' && !isChosen(r)).map(r => r.test) },
     results: results.map(r => ({ ...r, ...(holding.has(r.test) && { quarantined: holding.get(r.test) }) })),
     failed: failed.map(r => r.test), finished: !signal?.aborted
   };

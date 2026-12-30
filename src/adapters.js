@@ -5,12 +5,16 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, posix } from 'node:path';
 import { parseJUnit } from './junit.js';
 import { failed } from './outcomes.js';
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-const local = (root, file) => join(root, 'node_modules', file);
+/** A runner's own file. A package of a workspace can have one of its own, or use one from a folder above. */
+function local(root, folder, file) {
+  for (let f = folder; f && f !== '.'; f = posix.dirname(f)) if (existsSync(join(root, f, 'node_modules', file))) return join(root, f, 'node_modules', file);
+  return join(root, 'node_modules', file);
+}
 /** A pattern for "file > suite > name" without the file, the way a runner joins the rest. */
 const title = (test, joiner) => test.split(' > ').slice(1).map(escape).join(joiner);
 /** Playwright gives nested names in one piece, and matches on the file's name, the titles and the tags, with spaces between. */
@@ -31,16 +35,16 @@ export const ADAPTERS = {
   },
   vitest: {
     canShuffle: true,
-    command: ({ root, files, report, only, seed, parallel }) => ({
-      args: [process.execPath, local(root, 'vitest/vitest.mjs'), 'run', '--retry=0', '--reporter=junit', `--outputFile=${report}`, '--passWithNoTests',
+    command: ({ root, folder, files, report, only, seed, parallel }) => ({
+      args: [process.execPath, local(root, folder, 'vitest/vitest.mjs'), 'run', '--retry=0', '--reporter=junit', `--outputFile=${report}`, '--passWithNoTests',
         ...(parallel === 1 ? ['--no-file-parallelism'] : []), ...(seed == null ? [] : ['--sequence.shuffle.tests', '--sequence.shuffle.files', `--sequence.seed=${seed}`]),
         // Vitest 5 joins names with " > ", and those before it with a space.
         ...(only ? ['-t', `^(${only.map(t => title(t, '( >)? ')).join('|')})$`] : []), ...files]
     })
   },
   playwright: {
-    command: ({ root, files, report, only, parallel }) => ({
-      args: [process.execPath, local(root, '@playwright/test/cli.js'), 'test', '--retries=0', '--reporter=junit', ...(parallel ? [`--workers=${parallel}`] : []),
+    command: ({ root, folder, files, report, only, parallel }) => ({
+      args: [process.execPath, local(root, folder, '@playwright/test/cli.js'), 'test', '--retries=0', '--reporter=junit', ...(parallel ? [`--workers=${parallel}`] : []),
         ...(only ? ['--grep', only.map(playwrightTitle).join('|')] : []), ...files.map(f => `${escape(f)}$`)],
       env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: report }
     })
@@ -58,8 +62,9 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
   if (!adapter) throw new Error(`Suite "${suite.name}" has no adapter called "${suite.adapter}"`);
   const dir = mkdtempSync(join(tmpdir(), 'cici-run-')), report = join(dir, 'junit.xml'), start = performance.now();
   try {
-    const { args, env: extra } = adapter.command({ root, suite, files, only, seed, parallel, report });
-    const { code, output } = await execute(args, { cwd: root, env: { ...clean(process.env), CI: '1', ...extra, ...env }, timeout, signal });
+    const folder = suite.in ?? '', within = files.map(f => (suite.adapter === 'command' ? f : posix.relative(folder, f)));
+    const { args, env: extra } = adapter.command({ root, folder, suite, files: within, only, seed, parallel, report });
+    const { code, output } = await execute(args, { cwd: join(root, folder), env: { ...clean(process.env), CI: '1', ...extra, ...env }, timeout, signal });
     const ms = Math.round(performance.now() - start);
     const found = [report, suite.report && join(root, suite.report)].find(f => f && existsSync(f));
     const tests = found ? parseJUnit(readFileSync(found, 'utf8')) : [];
@@ -67,7 +72,7 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
     const results = tests.map(t => {
       // Some runners put the file first in the name, relative to the repository or to their own folder.
       const [head, ...rest] = t.name.split(' > ');
-      const named = files.find(f => f === head || f.endsWith(`/${head}`));
+      const named = files.find(f => f === head || f === posix.join(folder, head)) ?? files.find(f => f.endsWith(`/${head}`));
       const file = named ?? one, own = named && rest.length ? rest.join(' > ') : t.name;
       return { file, test: `${file ?? suite.name} > ${own}`, outcome: t.outcome, ms: t.ms, ...(t.why && { why: t.why }) };
     // Runners report the tests a name filter left out as skipped.

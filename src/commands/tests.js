@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { backgroundStatus, startBackground } from '../background.js';
 import { bisect as findCommit } from '../bisect.js';
 import { graph as readGraph } from '../graph.js';
+import { git } from '../git.js';
 import { interrupted } from '../interrupt.js';
 import { history, localState, stateDir } from '../local.js';
 import { probe as findDefects } from '../probe.js';
@@ -24,9 +25,15 @@ function explain({ root, tests, state }, base) {
 /** Options that a way of running tests has no use for. */
 const UNUSED = { explain: ['background', 'full', 'fresh', 'out'], background: ['fresh', 'out'] };
 
+/** What to compare with. A full run needs nothing: without a base, as in a checkout of one commit, everything is chosen. */
+function baseFor({ root, tests }, { base, full, background }) {
+  if (base || !full || background) return base ?? tests.base;
+  try { git(root, 'merge-base', '--', tests.base, 'HEAD'); return tests.base; } catch { return null; }
+}
+
 export async function test({ values }) {
   for (const [way, others] of Object.entries(UNUSED)) for (const other of others) if (values[way] && values[other]) throw new Error(`--${way} can't be used with --${other}`);
-  const at = here(), base = values.base ?? at.tests.base, scope = values.full ? 'full' : 'selected';
+  const at = here(), base = baseFor(at, values), scope = values.full ? 'full' : 'selected';
   if (values.explain) return explain(at, base);
   if (values.background) { startBackground(at.root, { base, scope }); return console.log('Testing a snapshot of these files. See: cici status'); }
   const run = await runTests({ config: at.tests, state: at.state, base, scope, fresh: values.fresh, commit: process.env.GITHUB_SHA ?? null, signal: interrupted(), log: console.log });

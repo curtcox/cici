@@ -79,14 +79,14 @@ export function digester({ root, graph, repo }) {
     if (!hashes.has(file)) hashes.set(file, existsSync(join(root, file)) ? createHash('sha256').update(readFileSync(join(root, file))).digest('hex') : 'missing');
     return hashes.get(file);
   };
-  const always = [...shared(graph, repo).keys()];
+  const setup = shared(graph, repo);
   return (suite, file) => {
     const reach = graph.closure(file);
     const setHere = [...reach.env].some(name => name === '*' || (process.env[name] !== undefined && name !== FIXED && !AMBIENT.includes(name)));
     if (suite.always || reach.open || setHere) return null;
     const { files, ...settings } = suite, sum = createHash('sha256');
     sum.update(JSON.stringify([process.version, process.platform, process.arch, settings, AMBIENT.map(name => process.env[name] ?? null)]));
-    for (const f of [...new Set([...always, ...reach.files.keys()])].sort()) sum.update(`${f}\0${hash(f)}\n`);
+    for (const f of [...new Set([...setup(file).files.keys(), ...reach.files.keys()])].sort()) sum.update(`${f}\0${hash(f)}\n`);
     return `sha256:${sum.digest('hex')}`;
   };
 }

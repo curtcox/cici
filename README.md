@@ -27,6 +27,11 @@ which can write JUnit XML to `$CICI_JUNIT`.
 
     "tests": [{ "name": "unit", "adapter": "vitest", "files": ["src/**/*.test.js"] }]
 
+In a workspace, give each package its own suite, and say which folder it is `in`. The runner starts there, and is looked for there
+first. `files` are still written from the top. A change to one package then runs the tests of those that import what changed.
+
+    { "name": "web", "in": "packages/web", "adapter": "vitest", "files": ["packages/web/test/**/*.test.ts"] }
+
 A result that passed earlier on exactly the same inputs is not run again, and is reported as that, not as passed.
 A failure that passes when repeated is reported as flaky and still fails the run.
 

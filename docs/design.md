@@ -111,6 +111,18 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 Raw samples were 249 MB of twistedpear's 343 MB, against 6 MB for compressed run details. cici does not
 collect them.
 
+## Choosing tests
+
+A test file depends on what it imports, on repository files it names in quotes, and on settings. One that reads files, starts programs or imports
+something computed has unknown inputs, and is always chosen.
+
+**In a workspace,** an import of another package leads to what its `exports` allow, whatever the condition. If those files are built and so not in the repository,
+the test depends on the whole package. Settings in a package's folder count for its own tests and for those that need the package, and settings at the top for all.
+
+- A linter's settings count only for a test that uses them. todospace's import its source, so with them nearly every change ran every test.
+- `try`, `bisect` and `--background` check out another version beside the repository. Its packages are linked to each other there, not to the ones being worked on.
+- A name in quotes counts even if the test only writes a file by that name somewhere else. That is safe, and costs some time.
+
 ## Trust
 
 | Role | May do | Must never have |
