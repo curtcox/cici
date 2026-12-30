@@ -94,13 +94,13 @@ const numbers = repos => [
 function tests(repos) {
   const results = ({ repo, a: { tests: t } }) => [text(repo),
     Object.entries(t.latest).map(([k, n]) => `${n} ${k}`).join(', ') || 'no test results uploaded',
-    t.recorded ? t.unstable.map(text).join('<br>') || 'none seen' : 'unknown',
+    t.recorded ? t.unstable.map(u => text(u.test)).join('<br>') || 'none recently' : 'unknown',
     t.slowest.map(x => `${text(x.test)} (${duration(x.ms)})`).join('<br>') || 'unknown'];
   const quality = ({ repo, a: { probe, selection: s } }) => [text(repo),
     probe ? `${probe.independent} of ${probe.probed}` : 'unknown', probe ? plural(probe.left, 'file') : 'all',
     s.runs ? percent(s.left) : 'not used', s.runs ? plural(s.checked, 'full run') : 'not used', s.checked ? plural(s.missed, 'time') : 'unknown'];
   return [
-    ...table(['Repo', 'Latest run', 'Changed result on one commit', 'Slowest'], repos.map(results)),
+    ...table(['Repo', 'Latest run', 'Changed result on one commit, recently', 'Slowest'], repos.map(results)),
     ...table(['Repo', 'Independent tests', 'Not yet probed', 'Test files left out by selection', 'Selection checked', 'Selection missed'], repos.map(quality))
   ];
 }

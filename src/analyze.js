@@ -1,6 +1,6 @@
 /** Turns one repository's evidence into the answers the report gives. */
 import { newestVerdicts } from './commits.js';
-import { decisive, failed, passed } from './outcomes.js';
+import { bad, decisive, failed, passed } from './outcomes.js';
 import { DAY } from './time.js';
 
 const time = iso => Date.parse(iso);
@@ -19,15 +19,15 @@ export function streak(items) {
 
 function redWorkflows(byWorkflow, policy) {
   return byWorkflow.flatMap(runs => {
-    const bad = streak(runs);
-    if (!bad.length) return [];
-    const names = new Set(bad.at(-1).jobs.filter(failed).map(j => j.name));
+    const failures = streak(runs);
+    if (!failures.length) return [];
+    const names = new Set(failures.at(-1).jobs.filter(failed).map(j => j.name));
     const jobs = [...names].map(name => {
       const history = runs.flatMap(r => r.jobs.filter(j => j.name === name).map(j => ({ ...j, at: r.at })));
       const run = streak(history);
       return { name, streak: run.length, since: run[0].at, step: run.at(-1).steps.find(failed)?.name ?? null, always: run.length >= policy.alwaysRedRuns };
     }).sort((a, b) => b.streak - a.streak);
-    return [{ workflow: runs.at(-1).workflow, since: bad[0].at, last: bad.at(-1).at, streak: bad.length, neverPassed: !runs.some(passed), jobs }];
+    return [{ workflow: runs.at(-1).workflow, since: failures[0].at, last: failures.at(-1).at, streak: failures.length, neverPassed: !runs.some(passed), jobs }];
   });
 }
 
@@ -93,11 +93,16 @@ function repeats(byWorkflow, policy) {
   }))).sort((a, b) => b.runnerMs - a.runnerMs);
 }
 
-function testSummary(results) {
+/** Tests that both failed and passed on one commit, since a time. This finds the flakes too rare for a probe to see. */
+function unstableTests(results, from) {
+  const mixed = groups(results, r => `${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
+  return groups(mixed.flat(), r => `${r.check}\n${r.test}`).map(g => ({ test: g[0].test, commits: new Set(g.map(r => r.commit)).size, last: g.findLast(bad).at })).filter(t => time(t.last) >= from);
+}
+
+function testSummary(results, from) {
   const latest = results.length ? results.filter(r => r.source.run === results.at(-1).source.run) : [];
   const count = Object.fromEntries(groups(latest, r => r.outcome).map(g => [g[0].outcome, g.length]));
-  const mixed = groups(results, r => `${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
-  return { recorded: results.length, latest: count, unstable: [...new Set(mixed.map(g => g[0].test))], slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
+  return { recorded: results.length, latest: count, unstable: unstableTests(results, from), slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
 }
 
 /** Findings of the newest probe of each file. A later probe without the finding means it is gone. */
@@ -132,7 +137,7 @@ export function analyze(records, { policy, now = Date.now() }) {
     workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
     redShare: main.length && runs.length ? Math.max(...main.map(w => redMs(w, from, now))) / (now - from) : null,
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),
-    unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result')),
+    unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result'), from),
     runnerMs: recent.reduce((s, r) => s + r.runnerMs, 0), weightedMs: recent.reduce((s, r) => s + r.weightedMs, 0),
     collection: collections.at(-1) ?? null,
     // Collection reads every run from this date on. Anything older was imported, and may be incomplete.

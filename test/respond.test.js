@@ -58,6 +58,14 @@ test('a later probe of the file without the finding closes it; a probe of other 
   assert.deepEqual([count([]), count(probe(2, ['b.test.js'], [])), count(probe(2, ['a.test.js'], [])), count(probe(2, ['b.test.js'], [], 0))], [1, 1, 0, 0]);
 });
 
+test('a test whose result changed on one commit is work, until it has not happened for a while', () => {
+  const tested = (day, commit, outcomes, id = day) => fromTestRun(run(day, {}, { commit, id }), 'c', { results: Object.entries(outcomes).map(([test, outcome]) => ({ suite: 'u', test, outcome })), selection: { selected: [], left: 0, missed: [] }, finished: true });
+  const records = [...tested(1, 'c1', { retried: 'flaky', rerun: 'failed', broken: 'failed' }), ...tested(2, 'c1', { retried: 'passed', rerun: 'passed', broken: 'failed' }, 7), ...tested(3, 'c3', { broken: 'passed' })];
+  const flaky = day => findings(records, ms(day)).map(f => [f.id, f.detail]);
+  assert.deepEqual(flaky(4), [['flaky/retried', 'failed on 1 commit where it also passed, last on 2026-01-01'], ['flaky/rerun', 'failed on 1 commit where it also passed, last on 2026-01-01']]);
+  assert.deepEqual(flaky(1 + policy.trendDays + 1), []);
+});
+
 test('what a pull request uploads opens no work and is not the repository\'s result', () => {
   const upload = event => {
     const from = run(1, { x: 'success' }, { event });
