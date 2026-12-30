@@ -339,7 +339,8 @@ test('catch-up after a saved cooldown keeps the earlier window and collects ever
   assert.deepEqual([first.added, first.left, first.outcome], [1, 2, 'error']);
   clock += 30_000;
   const cooling = await go();
-  assert.deepEqual([cooling.requests, cooling.since], [0, first.since]);
+  assert.deepEqual([cooling.requests, cooling.since, cooling.left], [0, first.since, 2]);
+  assert.ok(cooling.problems.includes('At least 2 runs left for the next collection'));
   paused = false;
   clock = Date.parse(at(2, 5));
   runs.push(apiRun({ id: 4, start: at(2, 4) }));

@@ -113,6 +113,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Check live collection rate limits and protect repositories from one another's backlog ^collection-rate-limits needs:js who:claude done:2026-12-30
   The live collector used 22 requests for all four repositories and published successfully. The preceding hour recorded 454 requests and no throttles. The last response reported 4,694 requests left. [Collection](https://github.com/curtcox/cici/actions/runs/52864400776).
   Simulated GitHub responses reproduced requests made during a shared cooldown, unnecessary retries on permission denials, and a busy repository leaving too little for the next. The collector now shares requests and time, starts with the repositories that have waited longest, and carries the workflow token's cooldown across collections.
+- [x] Check that the live collector catches up after backlogs and cooldowns ^collection-catchup needs:js who:claude done:2026-12-30
+  The live cronly backfill recorded 300 attempts, then the remaining 127. All 427 matched GitHub. A replay of those same run IDs with a simulated cooldown recovered all 427 attempts and sent no requests while paused.
+  Older attempts now get a turn during continuous arrivals, and repeatedly failing attempts yield to other pending work. Oversized scans resume in smaller date ranges. Paused collections retain the last known backlog count until they can list runs again. [Live collection after the scan fix](https://github.com/curtcox/cici/actions/runs/52865967540).
 
 ## For the owner
 

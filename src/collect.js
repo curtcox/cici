@@ -97,14 +97,15 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   const first = before.find(r => r.kind === 'collection');
   const at = new Date(now).toISOString(), backfill = first?.since ?? new Date(now - policy.backfillDays * DAY).toISOString();
   const lookback = last && new Date(Date.parse(last.coveredAt ?? last.at) - policy.lookbackDays * DAY).toISOString();
-  let scan = before.findLast(r => r.kind === 'collection')?.scan, coveredAt;
+  const previous = before.findLast(r => r.kind === 'collection');
+  let scan = previous?.scan, coveredAt;
   const since = scan?.since ?? (lookback && lookback > backfill ? lookback : backfill);
-  let added = 0, left = 0, listing = false, narrow = false;
+  let added = 0, left = previous?.left ?? 0, stage = 'metadata', narrow = false;
   try {
     const { default_branch: defaultBranch } = await api.get(`/repos/${repo}`);
-    listing = true;
+    stage = 'listing';
     const runs = await finishedRuns(api, repo, scan?.from ?? since, scan?.until);
-    listing = false;
+    stage = 'attempts';
     const missing = runs.flatMap(run => Array.from({ length: run.run_attempt ?? 1 }, (_, i) => {
       const attempt = i + 1, key = `run/${repo}/${run.id}/${attempt}`;
       return { run, attempt, key, queuedAt: Math.max(Date.parse(run.created_at), lastTried.get(key) ?? -Infinity) };
@@ -149,20 +150,22 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
     }
   } catch (error) {
     problems.push(error.message);
-    narrow = listing && error.budgetReached;
+    narrow = stage === 'listing' && error.budgetReached;
   }
   if (narrow) scan = narrowScan(scan ?? { since, from: since, until: at, through: at });
-  if (left) problems.push(`${left} runs left for the next collection`);
-  if (scan) problems.push('Workflow history scan will continue in the next collection');
+  const backlog = [];
+  if (left) backlog.push(`${stage === 'attempts' ? '' : 'At least '}${left} runs left for the next collection`);
+  if (scan) backlog.push('Workflow history scan will continue in the next collection');
+  const reported = [...new Set(problems)].slice(0, 20 - backlog.length).concat(backlog);
   const record = makeRecord('collection', { repo, at, id: at }, {
-    outcome: problems.length ? 'error' : 'passed',
-    since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20),
+    outcome: reported.length ? 'error' : 'passed',
+    since, added, left, requests: api.requests - requestsBefore, problems: reported,
     ...(scan && { scan }), ...(coveredAt && { coveredAt }),
     ...(retry.length && { retry }), ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() }),
     ...(rateScope && { rateScope })
   });
   store.write([record]);
-  log(`${repo}: ${added} new runs, ${record.requests} requests${problems.length ? `, problems: ${record.problems.join('; ')}` : ''}`);
+  log(`${repo}: ${added} new runs, ${record.requests} requests${reported.length ? `, problems: ${reported.join('; ')}` : ''}`);
   return record;
 }
 
