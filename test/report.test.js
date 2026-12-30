@@ -17,6 +17,17 @@ test('red means the newest real answer failed; a cancelled run neither breaks no
   assert.deepEqual(look([run(1, { x: 'failure' }), run(2, { x: 'success' })]).red, []);
 });
 
+test('a late retry of an older workflow run cannot change current red status', () => {
+  const older = run(20, { x: 'success' }), broken = run(21, { x: 'failure' });
+  const retry = (r, outcome) => ({ ...run(25, { x: outcome }, { id: r.run, commit: r.commit, attempt: 2 }), createdAt: r.createdAt });
+  const baseline = look([older, broken]);
+  const afterOldPass = look([older, broken, retry(older, 'success')]);
+  assert.deepEqual(afterOldPass.red, baseline.red);
+  assert.equal(afterOldPass.redShare, baseline.redShare);
+  assert.deepEqual(look([older, run(21, { x: 'success' }), retry(older, 'failure')]).red, []);
+  assert.deepEqual(look([older, broken, retry(broken, 'success')]).red, []);
+});
+
 test('an always-red job is told apart from the one that broke today', () => {
   const [red] = look([run(1, { old: 'failure', fresh: 'success' }), run(2, { old: 'failure', fresh: 'success' }), run(3, { old: 'failure', fresh: 'failure' })]).red;
   assert.deepEqual(red.jobs.map(j => [j.name, j.streak, j.always]), [['old', 3, true], ['fresh', 1, false]]);

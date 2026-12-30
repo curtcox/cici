@@ -106,6 +106,10 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   The collection window covers late reruns, which GitHub lists under the original run's creation date.
   Each failed job needs its own flaky upload. Test flake history compares equivalent runs and keeps the latest failure date. Targeted probes keep findings outside their scope and use the latest attempt.
   Time spent red accounts for overlapping runs. Historical reports respect completion and decision dates, and the answered count uses the same missed problems as the rest of its table.
+- [x] Check late reruns and API usage in the live collector ^live-reruns needs:js who:claude done:2026-12-30
+  The first two collections with the wider window each used 20 requests for four repositories. A cici test job retried four days later kept both attempts and both test uploads. Its collection used 24 requests and published the report. [Late rerun](https://github.com/curtcox/cici/actions/runs/51956687171/attempts/2) and [collection](https://github.com/curtcox/cici/actions/runs/52862067010).
+  The retry uncovered three wrong answers: the latest test count moved from 195 to 99, runner time included 28 seconds from jobs that did not rerun, and the original push acquired a four-day latency sample.
+  Those are repaired. A late retry also stays out of current red status once a newer workflow has answered.
 
 ## For the owner
 

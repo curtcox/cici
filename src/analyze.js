@@ -13,6 +13,7 @@ import { failingStep } from './steps.js';
 import { DAY } from './time.js';
 
 const time = iso => Date.parse(iso);
+const createdAt = run => time(run.createdAt ?? run.at);
 const groups = (list, f) => [...Map.groupBy(list, f).values()];
 
 /** The unbroken failures at the end of a time-ordered list. What says nothing about the code neither breaks nor extends it. */
@@ -20,6 +21,20 @@ export function streak(items) {
   const known = items.filter(decisive);
   const lastPass = known.findLastIndex(passed);
   return known.slice(lastPass + 1);
+}
+
+/** Once a newer workflow run has answered, a retry of an older run only tells us about its own commit. */
+function currentAnswers(runs) {
+  if (!runs.some(r => r.attempt > 1)) return runs;
+  const completed = runs.filter(decisive).toSorted((a, b) => time(a.endedAt) - time(b.endedAt) || createdAt(b) - createdAt(a));
+  const superseded = new Set();
+  let newest = -Infinity;
+  for (const run of completed) {
+    const original = createdAt(run);
+    if (run.attempt > 1 && original < newest) superseded.add(run);
+    newest = Math.max(newest, original);
+  }
+  return runs.filter(r => !superseded.has(r));
 }
 
 function redWorkflows(byWorkflow, policy) {
@@ -125,7 +140,7 @@ function unstableTests(results, runs, from) {
 }
 
 function testSummary(results, runs, from) {
-  const created = new Map(runs.map(r => [r.run, time(r.createdAt ?? r.at)]));
+  const created = new Map(runs.map(r => [r.run, createdAt(r)]));
   let newestRun = null, newestAt = -Infinity;
   for (const r of results) {
     const original = created.get(r.source.run) ?? time(r.at);
@@ -179,7 +194,8 @@ export function analyze(records, { policy, now = Date.now() }) {
     return !UPLOADED.has(r.kind) || (r.onDefault !== false && (!pending.size || !pending.has(attemptOfUpload(r))));
   });
   const runs = settled(past);
-  const main = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow).map(proven);
+  const byWorkflow = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow);
+  const main = byWorkflow.map(proven), current = byWorkflow.map(r => proven(currentAnswers(r)));
   const from = now - policy.trendDays * DAY;
   const recent = runs.filter(r => time(r.at) >= from);
   const onMain = recent.filter(r => r.onDefault);
@@ -188,8 +204,8 @@ export function analyze(records, { policy, now = Date.now() }) {
   const missed = new Set(runs.length ? findMisses(runs[0].repo, runs).map(m => m.key) : []);
   return {
     quiet: quiet(started, { policy, now }), recentRuns: recent.length, first: runs[0]?.at ?? null,
-    workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
-    redShare: main.length && runs.length ? Math.max(...main.map(w => redMs(w, from, now))) / (now - from) : null,
+    workflows: main.length, red: redWorkflows(current, policy), trends: trends(main, now, policy),
+    redShare: current.length ? Math.max(...current.map(w => redMs(w, from, now))) / (now - from) : null,
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),
     unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result'), runs, from),
     runnerMs: recent.reduce((s, r) => s + r.runnerMs, 0), weightedMs: recent.reduce((s, r) => s + r.weightedMs, 0),
