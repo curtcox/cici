@@ -1,6 +1,6 @@
 /** A throwaway git repository with its own tests, for running cici on. */
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { localState, stateDir } from '../src/local.js';
@@ -25,17 +25,15 @@ export function repository(t, files) {
   const root = folder(t);
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trim();
   const put = more => { for (const [name, body] of Object.entries(more)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), body); } };
-  const save = message => { git('add', '-A'); git('commit', '-qm', message, '--allow-empty'); };
-  const commit = message => { save(message); return git('rev-parse', 'HEAD'); };
+  const commit = message => { git('add', '-A'); git('commit', '-qm', message, '--allow-empty'); return git('rev-parse', 'HEAD'); };
   git('init', '-q', '-b', 'main');
-  // Written at once, and without the upkeep that git otherwise starts after each commit, because a suite makes hundreds of them.
-  appendFileSync(join(root, '.git/config'), '[user]\n\tname = t\n\temail = t@example.invalid\n[commit]\n\tgpgsign = false\n[maintenance]\n\tauto = false\n');
+  for (const [k, v] of [['user.name', 't'], ['user.email', 't@example.invalid'], ['commit.gpgsign', 'false']]) git('config', k, v);
   put({ 'package.json': '{"type":"module"}', ...files });
-  save('start');
+  commit('start');
   const settings = (extra = {}) => put({ 'cici.json': JSON.stringify({ base: 'HEAD', tests: [{ name: 'unit', adapter: 'node-test', files: ['**/*.test.js'] }], ...extra }) });
   const config = extra => { settings(extra); return readConfig(root); };
-  settings(); save('config');
-  return { root, git, put, save, commit, config, state: () => localState(stateDir(root)) };
+  settings(); commit('config');
+  return { root, git, put, commit, config, state: () => localState(stateDir(root)) };
 }
 /** Source of a test file. */
 export const tests = (bodies, head = '') => `import { test } from 'node:test'; import assert from 'node:assert/strict';\n${head}\n${Object.entries(bodies).map(([n, b]) => `test('${n}', () => { ${b} });`).join('\n')}\n`;
