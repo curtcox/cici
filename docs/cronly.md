@@ -7,17 +7,21 @@ one line in this repository, and nothing in cronly.** Nothing here can block, ch
 
 ## What the first collection showed
 
-2026-12-30: the newest 300 runs, from 2026-12-15 on. Of 98 pushes to `main`, 92 passed CI and were deployed, one deploy was cancelled, and
-**5 passed CI and then failed to deploy:**
+2026-12-30: 427 runs, all since 2026-11-30, without gaps. The deploy ran for 117 pushes to `main`; before that it was switched off. CI passed 116 of
+them, one only when its browser install was repeated. **Of those 116, 110 were deployed, one was cancelled, and 5 failed:**
 
-| Failed at | Pushes | |
+| The deploy failed at | Pushes | |
 |---|---|---|
 | `npm run test:e2e` | `ae0b70a5`, `82ffd9fd` | The same tests had passed in CI on the same commit |
 | `npm run verify:production`, and its browser check | `0efd2347`, `926b83a9` | Only the deploy checks this |
 | `check-deployment-bindings.mjs` | `ba3e4325` | Only the deploy checks this |
 
-**In these two weeks, the deploy's own copy of the tests found nothing that CI hadn't, and stopped two deploys by being flaky.** The commit after
-`82ffd9fd` fixes "a test that failed at :00 seconds". Installing the browser and running both kinds of tests takes about 114 s of a 178 s deploy (medians).
+**The deploy's own copy of the tests found nothing that CI hadn't, and stopped two deploys that CI's copy would have let through.** That looks like
+flaky tests: the commit after `82ffd9fd` fixes "a test that failed at :00 seconds". Installing the browser and running both kinds of tests takes about
+114 s of a 178 s deploy (medians since 15 December).
+
+**The copy can't simply be removed.** The tests really were broken once, at `ef8724f9`, and both copies stopped it. The deploy doesn't wait for CI, so
+without its own tests that commit would have gone live. It would have to wait for CI's answer instead.
 
 The report doesn't put CI and the deploy side by side, so this came from the evidence itself. It lists `ae0b70a5` as a problem that got
 through, although the same tests passed in CI.
