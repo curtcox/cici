@@ -125,8 +125,15 @@ function unstableTests(results, runs, from) {
 }
 
 function testSummary(results, runs, from) {
-  const newest = results.at(-1);
-  const sameRun = newest ? results.filter(r => r.source.run === newest.source.run) : [];
+  const created = new Map(runs.map(r => [r.run, time(r.createdAt ?? r.at)]));
+  let newestRun = null, newestAt = -Infinity;
+  for (const r of results) {
+    const original = created.get(r.source.run) ?? time(r.at);
+    if (original < newestAt) continue;
+    newestRun = r.source.run;
+    newestAt = original;
+  }
+  const sameRun = results.filter(r => r.source.run === newestRun);
   const attempt = sameRun.reduce((last, r) => Math.max(last, r.attempt ?? 1), 0);
   const latest = sameRun.filter(r => (r.attempt ?? 1) === attempt);
   const count = Object.fromEntries(groups(latest, r => r.outcome).map(g => [g[0].outcome, g.length]));

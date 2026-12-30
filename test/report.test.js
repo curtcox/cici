@@ -55,6 +55,19 @@ test('latest test results use only the latest attempt and still show flakes in t
   assert.deepEqual(look(first.map(({ attempt, ...r }) => r)).tests.latest, { failed: 1 }, 'older records can omit the attempt');
 });
 
+test('a late rerun of old code does not replace newer test results', () => {
+  const first = run(19, { x: 'failure' }), newest = run(20, { x: 'success' });
+  const retry = { ...run(25, { x: 'success' }, { id: first.run, commit: first.commit, attempt: 2 }), createdAt: first.createdAt };
+  const upload = (r, results) => [r, ...fromTestRun(r, 'cici-results', { selection: {}, results })];
+  const olderTest = { suite: 'unit', test: 'old', outcome: 'failed', ms: 100 };
+  const records = [...upload(first, [olderTest]), ...upload(newest, [{ suite: 'unit', test: 'current', outcome: 'passed', ms: 20 }]),
+    ...upload(retry, [{ ...olderTest, outcome: 'passed' }])];
+  const a = look(records);
+  assert.deepEqual(a.tests, {
+    recorded: 3, latest: { passed: 1 }, unstable: [{ test: 'old', commits: 1, last: at(19) }], slowest: [{ test: 'current', ms: 20 }]
+  });
+});
+
 test('trends need enough runs, and say which way is better', () => {
   const week = (from, minutes, n = 5) => Array.from({ length: n }, (_, i) => run(from + i, { x: 'success' }, { end: new Date(Date.parse(at(from + i)) + minutes * 60_000).toISOString() }));
   const verdict = records => look(records).trends[0].items[0].verdict;
