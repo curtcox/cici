@@ -1,0 +1,35 @@
+{
+ "at": "2026-12-30T17:17:13.330Z",
+ "commit": "2ba09468c2b98a2fc708b61ef97bb1c3d268ecbea2c8db1be138f65e8ae3b79a",
+ "base": "45ee76beccc04d257f4b23d00cece1d77d24c07e20a9d551df0f5a955bda09e2",
+ "subject": "A full run starts each runner without a first batch",
+ "expected": -0.15,
+ "why": "Each runner starts once less",
+ "measure": "time of all tests",
+ "before": [
+  155185,
+  157141,
+  158095,
+  155503,
+  155850,
+  168031
+ ],
+ "after": [
+  125620,
+  124451,
+  135690,
+  134798,
+  135163,
+  132865
+ ],
+ "missing": [],
+ "failing": [],
+ "change": -0.16647356470693353,
+ "luck": 0.03125,
+ "verdict": "better",
+ "env": {
+  "os": "linux",
+  "node": "22.24.0",
+  "processors": 4
+ }
+}

@@ -32,3 +32,4 @@ results are seen, and a failed experiment is kept like any other.
 | [Are planted bad tests found?](2026-12-25-planted/README.md) | Yes, on both runners |
 | [Can small improvements be seen, and which ones make this suite faster?](2026-12-30-faster-tests/README.md) | Yes, side by side. Three guesses didn't help, and one process for each file instead of two did |
 | [What makes this suite faster now?](2026-12-30-faster-tests-2/README.md) | Nothing by enough. Two changes gained 7% and 9% where they were written, half of that on CI's machine, and were undone |
+| [Is a first batch worth its start in a full run?](2026-12-30-first-batch/README.md) | No. Without it, todospace's tests take 17% less time |
