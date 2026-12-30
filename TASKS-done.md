@@ -103,6 +103,7 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   A failed first collection keeps the original backfill window, so older runs remain in scope when collection resumes.
 - [x] Find and fix lost CI evidence and wrong reports ^debt-6 needs:js who:claude done:2026-12-30
   An incomplete GitHub list is retried. A bad report file keeps its siblings, and expired or unreadable results leave a gap that later collections keep visible.
+  The collection window covers late reruns, which GitHub lists under the original run's creation date.
   Each failed job needs its own flaky upload. Test flake history compares equivalent runs and keeps the latest failure date. Targeted probes keep findings outside their scope and use the latest attempt.
   Time spent red accounts for overlapping runs. Historical reports respect completion and decision dates, and the answered count uses the same missed problems as the rest of its table.
 

@@ -71,6 +71,16 @@ test('a rerun keeps the attempt that failed', async t => {
   assert.deepEqual(s.read('o/r').filter(r => r.kind === 'run').map(r => [r.attempt, r.outcome]).sort(), [[1, 'failed'], [2, 'passed']]);
 });
 
+test('the default collection window still finds a rerun of a weeks-old run', async t => {
+  const first = apiRun({ conclusion: 'failure' }), runs = [first];
+  const { s, go } = setup(t, { runs, jobs: attempt => [attempt === 1 ? apiJob({ conclusion: 'failure' }) : apiJob({ start: at(30), end: at(30, 0, 1) })] });
+  assert.equal((await go(at(2))).added, 1);
+  assert.equal((await go(at(29))).outcome, 'passed');
+  runs[0] = { ...first, conclusion: 'success', run_attempt: 2, run_started_at: at(30) };
+  assert.equal((await go(at(31))).added, 1);
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'run').map(r => [r.attempt, r.outcome]), [[1, 'failed'], [2, 'passed']]);
+});
+
 test('each attempt has its own results, although GitHub lists them together', async t => {
   const start = n => at(1, n), end = n => at(1, n, 1), ended = { 1: 'failure', 2: 'success' };
   const fetch = async url => {
@@ -154,9 +164,9 @@ test('the first backfill keeps its original window across failed collections', a
 
 test('after a long break, collecting goes on where it stopped', async t => {
   const { calls, go } = setup(t, { runs: [] });
-  for (const now of [at(2), at(3), at(80)]) await go(now);
+  for (const now of [at(2), at(40), at(80)]) await go(now);
   const since = calls.filter(c => c.includes('/runs?')).map(c => decodeURIComponent(c).match(/>=([\d-]+)/)[1]);
-  assert.deepEqual(since, ['2025-12-03', '2025-12-30', '2025-12-31']);
+  assert.deepEqual(since, ['2025-12-03', '2025-12-03', '2026-01-05']);
 });
 
 test('an answer that breaks off is asked for again, and one that never comes whole can be later', async () => {

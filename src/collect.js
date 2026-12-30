@@ -75,11 +75,12 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   checkRepo(repo);
   const requestsBefore = api.requests, problems = [];
   const before = store.read(repo), keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
-  // Use the last successful collection, or keep the original backfill boundary until the first one succeeds.
+  // Rescan from the last successful collection's lookback, within the repository's original backfill boundary.
   const last = before.findLast(r => r.kind === 'collection' && passed(r));
   const first = before.find(r => r.kind === 'collection');
-  const since = last ? new Date(Date.parse(last.at) - policy.lookbackDays * DAY).toISOString()
-    : first?.since ?? new Date(now - policy.backfillDays * DAY).toISOString();
+  const backfill = first?.since ?? new Date(now - policy.backfillDays * DAY).toISOString();
+  const lookback = last && new Date(Date.parse(last.at) - policy.lookbackDays * DAY).toISOString();
+  const since = lookback && lookback > backfill ? lookback : backfill;
   let added = 0, left = 0;
   try {
     const { default_branch: defaultBranch } = await api.get(`/repos/${repo}`);

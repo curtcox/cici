@@ -59,6 +59,7 @@ twistedpear's history is converted, not copied. Its one file per run takes 94 MB
   jobs. twistedpear's collector uses `updated_at`, so a late backfill there records runs as lasting months.
 - **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
 - **Result artifacts can expire sooner.** When the collector sees an expired artifact or cannot read part of one, it saves the gap with that run. Later collections can succeed while the earlier gap stays visible.
+- **A rerun keeps the original creation date.** The collector lists runs back 35 days from the last successful collection by default, within the original backfill window, so a late rerun can still be found. Already collected attempts do not need their jobs or artifacts fetched again. [GitHub's rerun window](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) is 30 days.
 
 **Test results are packed in the file.** A run of a big suite says almost the same as the run before it, so each test file's
 names are written once (`names`), and a run refers to them and adds its times (`results`). Reading gives back every `result` as it

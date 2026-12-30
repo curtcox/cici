@@ -9,9 +9,9 @@ export const DEFAULTS = {
     wrongIf: 'Trends in the first report are mostly "too few runs"'
   },
   lookbackDays: {
-    value: 3,
-    why: 'Runs are found by when they started, so this must exceed the longest run. It is counted back from the last collection that worked',
-    wrongIf: 'A run older than this is found by hand and is missing from the store'
+    value: 35,
+    why: 'GitHub lists runs by their original creation date and accepts reruns within 30 days. The extra days allow time to finish and collect them',
+    wrongIf: 'A completed rerun is missing or repeatedly listing the window uses too much of the API allowance'
   },
   maxRunsPerCollection: {
     value: 300,
