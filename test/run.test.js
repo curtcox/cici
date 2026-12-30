@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { runTests, summary } from '../src/run.js';
@@ -101,4 +101,22 @@ test('a suite that is only a command is one test, or as many as it reports', asy
   assert.deepEqual(outcomes(await go(repo, {}, suite(report))), { 'lint > a': 'passed', 'lint > b': 'failed' });
   assert.throws(() => repo.config({ tests: [{ name: 'lint', adapter: 'command' }] }), /suite "lint" needs "run"/);
   assert.throws(() => repo.config({ tests: [{ name: 'x', adapter: 'nose' }] }), /needs an adapter: node-test, vitest/);
+});
+
+test('likely failures get a batch of their own, except in a full run, which starts each runner only for what is chosen and what is left', async t => {
+  // Stands in for Vitest: notes the files of each start.
+  const runner = `import { appendFileSync, writeFileSync } from 'node:fs'; const a = process.argv, files = a.filter(x => x.endsWith('.test.js'));
+    appendFileSync('node_modules/starts', files.join(' ') + '\\n');
+    writeFileSync(a.find(x => x.startsWith('--outputFile=')).slice(13), '<testsuite>' + files.map(f => '<testcase classname="' + f + '" name="t"/>').join('') + '</testsuite>');`;
+  const files = Object.fromEntries(['a', 'b', 'c', 'd'].map(n => [`${n}.test.js`, ''])), repo = repository(t, { '.gitignore': 'node_modules', ...files, 'node_modules/vitest/vitest.mjs': runner });
+  const config = repo.config({ tests: [{ name: 'unit', adapter: 'vitest', files: ['*.test.js'] }], policies: { firstBatchFiles: { value: 1, why: 'small' } } });
+  repo.commit('settings');
+  repo.put({ 'a.test.js': '//', 'b.test.js': '//', 'c.test.js': '//' });
+  const starts = async scope => {
+    rmSync(join(repo.root, 'node_modules/starts'), { force: true });
+    await runTests({ config, state: repo.state(), base: 'HEAD', scope, fresh: true });
+    return readFileSync(join(repo.root, 'node_modules/starts'), 'utf8').trim().split('\n');
+  };
+  assert.deepEqual(await starts('selected'), ['a.test.js', 'b.test.js c.test.js']);
+  assert.deepEqual(await starts('full'), ['a.test.js b.test.js c.test.js', 'd.test.js']);
 });

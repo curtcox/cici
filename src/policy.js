@@ -55,7 +55,7 @@ export const DEFAULTS = {
   },
   firstBatchFiles: {
     value: 10,
-    why: 'Runners that start slowly get one small batch of the likeliest failures before everything else',
+    why: 'Runners that start slowly get one small batch of the likeliest failures before everything else. A full run has none',
     wrongIf: 'Failures usually come from the second batch, or starting twice costs more than it saves'
   },
   confirmRuns: {

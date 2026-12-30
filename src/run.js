@@ -7,14 +7,13 @@ import { pool } from './pool.js';
 import { changedFiles, fileKey, select } from './select.js';
 import { DAY } from './time.js';
 
-/** Groups files into processes: one each for runners that need it, otherwise a small first batch and the rest. */
-export function batches(picked, suites, policy) {
+/** Groups files into processes: one each for runners that need it, otherwise a first batch of some size and the rest. */
+export function batches(picked, suites, firstFiles) {
   return suites.flatMap(suite => {
     const files = picked.filter(p => p.suite === suite.name).map(p => p.file);
     if (!files.length) return [];
     if (ADAPTERS[suite.adapter].oneFileEach || suite.always) return files.map(f => ({ suite, files: [f] }));
-    const first = files.slice(0, policy.firstBatchFiles), rest = files.slice(policy.firstBatchFiles);
-    return [{ suite, files: first }, ...(rest.length ? [{ suite, files: rest }] : [])];
+    return [files.slice(0, firstFiles), files.slice(firstFiles)].filter(list => list.length).map(list => ({ suite, files: list }));
   });
 }
 
@@ -94,8 +93,9 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
     logFailures(failing, output, holding, log);
   };
   const chosen = new Set(choice.selected.map(w => fileKey(w.suite, w.file))), isChosen = x => chosen.has(fileKey(x.suite, x.file));
-  await pool(batches(toRun.filter(isChosen), suites, policy), policy.parallelRuns, runBatch);
-  await pool(batches(toRun.filter(w => !isChosen(w)), suites, policy), policy.parallelRuns, runBatch);
+  // Who wants the full answer waits for all of it, so an early first failure isn't worth starting each runner once more.
+  const firstFiles = scope === 'full' ? 0 : policy.firstBatchFiles;
+  for (const part of [toRun.filter(isChosen), toRun.filter(w => !isChosen(w))]) await pool(batches(part, suites, firstFiles), policy.parallelRuns, runBatch);
 
   const failed = results.filter(r => bad(r) && !holding.has(r.test));
   return {
