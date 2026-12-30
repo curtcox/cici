@@ -21,7 +21,11 @@ function explain({ root, tests, state }, base) {
   console.log(`${choice.selected.length} test files would run, ${choice.left.length} would not.`);
 }
 
+/** Options that a way of running tests has no use for. */
+const UNUSED = { explain: ['background', 'full', 'fresh', 'out'], background: ['fresh', 'out'] };
+
 export async function test({ values }) {
+  for (const [way, others] of Object.entries(UNUSED)) for (const other of others) if (values[way] && values[other]) throw new Error(`--${way} can't be used with --${other}`);
   const at = here(), base = values.base ?? at.tests.base, scope = values.full ? 'full' : 'selected';
   if (values.explain) return explain(at, base);
   if (values.background) { startBackground(at.root, { base, scope }); return console.log('Testing a snapshot of these files. See: cici status'); }

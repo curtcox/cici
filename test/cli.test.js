@@ -11,12 +11,14 @@ import { apiJob, apiRun, at, run } from './helpers.js';
 import { repository, source, tests, until } from './fixture.js';
 
 const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+/** Commands that read or write evidence. */
+const KEEPS = new Set(['decide', 'judge', 'overturn', 'respond', 'tasks', 'answer', 'report', 'cost']);
 /** A repository to run cici in. `cici(...)` gives what it printed and its exit code. */
 function setup(t, files = { 'src/a.js': 'export const a = 1;' }, config = {}) {
   const repo = repository(t, files);
   repo.put({ 'cici.json': JSON.stringify({ repos: ['o/r'], base: 'HEAD', tests: [{ name: 'unit', adapter: 'node-test', files: ['*.test.js'] }], ...config }) });
   repo.commit('Set up');
-  const cici = (...args) => { const r = spawnSync(process.execPath, [CLI, ...args, '--store', '.git/store'], { cwd: repo.root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '' } }); return { code: r.status, out: r.stdout, err: r.stderr }; };
+  const cici = (...args) => { const r = spawnSync(process.execPath, [CLI, ...args, ...(KEEPS.has(args[0]) ? ['--store', '.git/store'] : [])], { cwd: repo.root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '' } }); return { code: r.status, out: r.stdout, err: r.stderr }; };
   return { ...repo, cici, evidence: store(join(repo.root, '.git/store')), read: name => readFileSync(join(repo.root, name), 'utf8') };
 }
 
@@ -28,11 +30,22 @@ test('a wrong command or option is an error in one line, and help lists every co
   for (const name of ['test', 'status', 'probe', 'try', 'decide', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
 });
 
+test('an option or argument that a command has no use for is refused, and nothing runs', t => {
+  const { cici, root } = setup(t, source);
+  for (const [args, message] of [
+    [['test', 'a.test.js'], /cici test doesn't take "a\.test\.js"/], [['test', '--pairs', '9', '--config', 'x'], /cici test doesn't take --pairs or --config/],
+    [['judge', 'HEAD', 'HEAD^'], /cici judge doesn't take "HEAD\^"/], [['test', '--background', '--fresh'], /--background can't be used with --fresh/], [['test', '--explain', '--out', 'x'], /--explain can't be used with --out/]
+  ]) { const { code, out, err } = cici(...args); assert.deepEqual([code, out], [1, ''], args.join(' ')); assert.match(err, message); }
+  assert.ok(!existsSync(join(root, '.git/cici/results.ndjson')));
+});
+
 test('a misspelled or missing configuration is an error, whichever command reads it', t => {
   const { cici, put } = setup(t, source);
   assert.match(cici('policy', '--config', 'nowhere.json').err, /^cici: There is no nowhere\.json\n$/);
   put({ 'cici.json': '{"repos":["o/r"],"polices":{}}' });
   for (const command of ['policy', 'test']) assert.match(cici(command).err, /unknown section "polices"/, command);
+  put({ 'cici.json': '{"tests":[{"name":"unit","adapter":"node-test","files":["*.test.js"],"excpet":["b.test.js"]}]}' });
+  assert.match(cici('test').err, /suite "unit" has an unknown setting "excpet"/);
 });
 
 test('test explains its choice without running, then runs, saves and fails with the tests', t => {
