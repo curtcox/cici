@@ -60,6 +60,7 @@ twistedpear's history is converted, not copied. Its one file per run takes 94 MB
 - **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
 - **Result artifacts can expire sooner.** When the collector sees an expired artifact or cannot read part of one, it saves the gap with that run. Later collections can succeed while the earlier gap stays visible.
 - **A rerun keeps the original creation date.** The collector lists runs back 35 days from the last successful collection by default, within the original backfill window, so a late rerun can still be found. Already collected attempts do not need their jobs or artifacts fetched again. [GitHub's rerun window](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) is 30 days.
+- **Repositories share collection time and requests.** Each one gets a share of the remaining GitHub allowance and the 15-minute collection window. Unused capacity is available to the repositories that follow. An attempt interrupted before its artifacts are read stays eligible for the next collection.
 - **A partial rerun carries over other jobs.** Their conclusions are still part of the workflow outcome. Jobs that finished before the attempt started add neither runner time nor another observation to the job history.
 - **Late reruns stay in the history of their own commit.** The latest test summary uses the original run's creation time, and a retry cannot change current red status once a newer workflow run has answered. Time to a full answer uses first attempts.
 

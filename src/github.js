@@ -20,22 +20,45 @@ function retryAfter(headers, now) {
 }
 
 export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN, fetch = globalThis.fetch, wait = sleep, retries = 3, now = Date.now } = {}) {
+  let budget;
+  function setRepositoryBudget(repositories, deadline) {
+    budget = { repositories, deadline, firstRequest: client.requests };
+  }
+  function checkBudget(waitMs = 0) {
+    if (!budget) return;
+    const at = now(), timedOut = at + waitMs >= budget.deadline;
+    const spent = client.requests - budget.firstRequest;
+    const rate = client.rateLimit;
+    const remaining = rate && (rate.resetAt === null || rate.resetAt > at) ? rate.remaining : Infinity;
+    if (timedOut || (spent + 1) * budget.repositories > spent + remaining) {
+      const kind = timedOut ? 'time' : 'request';
+      throw Object.assign(new Error(`Reached the repository's collection ${kind} budget`), { later: true, budgetReached: true });
+    }
+  }
+
   /** @param {(response: Response) => Promise<any>} read gets the body, which can break off like any other part of the answer */
   async function request(route, read) {
     let last, delay = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
-      if (attempt) await wait(Math.max(delay, 1000 * 2 ** attempt));
+      if (attempt) {
+        const backoff = Math.max(delay, 1000 * 2 ** attempt);
+        checkBudget(backoff);
+        await wait(backoff);
+      }
       if (client.retryAt > now()) {
         throw Object.assign(new Error(`GitHub rate limited until ${new Date(client.retryAt).toISOString()} for ${route}`), {
           later: true, rateLimited: true, retryAt: client.retryAt
         });
       }
+      checkBudget();
       delay = 0;
       client.requests++;
+      const rate = client.rateLimit;
+      if (rate && (rate.resetAt === null || rate.resetAt > now())) client.rateLimit = { ...rate, remaining: Math.max(0, rate.remaining - 1) };
       let response;
       try {
         response = await fetch(`${API}${route}`, {
-          signal: AbortSignal.timeout(30_000),
+          signal: AbortSignal.timeout(budget ? Math.max(1, Math.min(30_000, budget.deadline - now())) : 30_000),
           headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'cici', ...(token && { authorization: `Bearer ${token}` }) }
         });
         const remaining = numberHeader(response.headers, 'x-ratelimit-remaining');
@@ -84,6 +107,6 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
     }
     return items.slice(0, max);
   }
-  const client = { requests: 0, rateLimit: null, retryAt: 0, get, bytes, all };
+  const client = { requests: 0, rateLimit: null, retryAt: 0, setRepositoryBudget, get, bytes, all };
   return client;
 }

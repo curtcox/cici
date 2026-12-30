@@ -89,9 +89,9 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
       .filter(({ run, attempt }) => !keys.has(`run/${repo}/${run.id}/${attempt}`))
       .sort((a, b) => (a.run.created_at < b.run.created_at ? -1 : 1));
     left = Math.max(0, missing.length - policy.maxRunsPerCollection);
-    if (left) problems.push(`${left} runs left for the next collection`);
     // Newest first when there are too many: recent evidence matters most.
-    for (const { run, attempt } of missing.slice(left)) {
+    const work = missing.slice(left);
+    for (const [index, { run, attempt }] of work.entries()) {
       try {
         const latest = attempt === (run.run_attempt ?? 1);
         const details = latest ? run : await api.get(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}`);
@@ -105,12 +105,16 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         added++;
       } catch (error) {
         problems.push(`run ${run.id}: ${error.message}`);
-        if (error.rateLimited) break;
+        if (error.rateLimited || error.budgetReached) {
+          left += work.length - index;
+          break;
+        }
       }
     }
   } catch (error) {
     problems.push(error.message);
   }
+  if (left) problems.push(`${left} runs left for the next collection`);
   const at = new Date(now).toISOString();
   const record = makeRecord('collection', { repo, at, id: at }, {
     outcome: problems.length ? 'error' : 'passed',
@@ -120,4 +124,15 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   store.write([record]);
   log(`${repo}: ${added} new runs, ${record.requests} requests${problems.length ? `, problems: ${record.problems.join('; ')}` : ''}`);
   return record;
+}
+
+/** Gives each repository a share of the time and requests still available. Leave time for publishing in the 20-minute workflow. */
+export async function collectRepos({ api, store, repos, policy, log, now = Date.now, durationMs = 15 * 60_000 }) {
+  const end = now() + durationMs, records = [];
+  for (const [index, repo] of repos.entries()) {
+    const at = now(), remaining = repos.length - index;
+    api.setRepositoryBudget(remaining, at + Math.floor((end - at) / remaining));
+    records.push(await collect({ api, store, repo, policy, now: at, log }));
+  }
+  return records;
 }

@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyze } from '../analyze.js';
 import { onePerCause } from '../causes.js';
-import { collect as collectRepo } from '../collect.js';
+import { collectRepos } from '../collect.js';
 import { measured } from '../config.js';
 import { settled } from '../flakes.js';
 import { github } from '../github.js';
@@ -66,10 +66,9 @@ export function open({ values }) {
 
 export async function collect({ config, store }) {
   const { repos, policy } = config(), api = github(), evidence = store();
-  let read = 0;
-  for (const repo of repos) if (passed(await collectRepo({ api, store: evidence, repo, policy, log: console.log }))) read++;
+  const records = await collectRepos({ api, store: evidence, repos, policy, log: console.log });
   // Problems are in the evidence and the report. Fail only when nothing could be read.
-  if (!read) throw new Error('No repository was collected without problems');
+  if (!records.some(passed)) throw new Error('No repository was collected without problems');
 }
 
 export function report({ values, config, store }) {

@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
-import { collect, unzip } from '../src/collect.js';
+import { collect, collectRepos, unzip } from '../src/collect.js';
 import { github } from '../src/github.js';
 import { report } from '../src/report.js';
 import { store } from '../src/store.js';
@@ -245,6 +245,26 @@ test('an ordinary permission denial is neither retried nor shared with other rep
   await assert.rejects(api.get('/repos/o/denied'), { status: 403, later: false });
   assert.deepEqual(await api.get('/repos/o/quiet'), { ok: true });
   assert.deepEqual([api.requests, waits], [2, []]);
+});
+
+test('a busy repository leaves enough requests and time for the next one', async t => {
+  for (const limit of ['requests', 'time']) await t.test(limit, async t => {
+    let remaining = limit === 'requests' ? 10 : 100, clock = Date.parse(at(2));
+    const s = store(folder(t)), fetch = async url => {
+      const path = new URL(url).pathname, busy = path.startsWith('/repos/o/busy');
+      clock += 10;
+      if (!remaining) return Response.json({}, { status: 403, headers: { 'x-ratelimit-remaining': '0' } });
+      const payload = path.endsWith('/runs') ? { workflow_runs: Array.from({ length: busy ? 6 : 1 }, (_, i) => apiRun({ id: i + 1, start: at(1, 0, i) })) }
+        : path.endsWith('/jobs') ? { jobs: [apiJob()] } : path.endsWith('/artifacts') ? { artifacts: [] } : { default_branch: 'main' };
+      return Response.json(payload, { headers: { 'x-ratelimit-remaining': String(--remaining) } });
+    };
+    const api = github({ fetch, token: 'x', now: () => clock });
+    const records = await collectRepos({ api, store: s, repos: ['o/busy', 'o/quiet'], policy, now: () => clock, durationMs: limit === 'time' ? 100 : 1000 });
+    assert.deepEqual(records.map(c => [c.repo, c.added, c.left, c.requests]), [['o/busy', 1, 5, 5], ['o/quiet', 1, 0, 4]]);
+    assert.match(records[0].problems.join(' '), /collection (request|time) budget/);
+    assert.equal(records[1].outcome, 'passed');
+    assert.equal(s.read('o/busy').filter(r => r.kind === 'run').length, 1, 'do not store the attempt whose artifacts were deferred');
+  });
 });
 
 test('a run is read again later when GitHub only asks to slow down', async t => {
