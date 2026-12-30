@@ -35,10 +35,10 @@ Each is a decision of its own, and each can be undone by itself.
 3. **Let cici run the tests.** After two weeks in which both agreed on every run, `deploy` waits for the cici job, and `pnpm test` and `pnpm run e2e` leave
    the old one. The other checks stay as they are.
 
-Step 2's `cici.json` has one entry like this for each of `spec`, `cli`, `ui`, `scripts`, `actions` and `worker`, one for the Python SDK, and one for the browser tests:
+`cici.json` has one entry like this for each of `spec`, `cli`, `ui`, `scripts`, `actions` and `worker`, one for the Python SDK, and one for the browser tests:
 
 ```json
-{ "name": "worker", "adapter": "command", "run": "pnpm --filter @todospace/worker exec vitest run --reporter=junit --outputFile=$CICI_JUNIT" }
+{ "name": "worker", "in": "worker", "adapter": "vitest", "files": ["worker/**/*.{test,spec}.{ts,tsx}"] }
 ```
 
 ## What it would give, and what not yet
