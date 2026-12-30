@@ -71,4 +71,4 @@ try {
   if (values.help || !command) console.log(HELP);
   else if (!Object.hasOwn(commands, command)) { console.error(`Unknown command: ${command}\n\n${HELP}`); process.exitCode = 2; }
   else await commands[command]({ values, argument, config: () => readSettings(values.config), store: () => store(values.store) });
-} catch (error) { console.error(`cici: ${error.message}`); process.exitCode = 1; }
+} catch (error) { console.error(`cici: ${error.message}`); process.exitCode ||= 1; }

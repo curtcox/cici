@@ -83,11 +83,15 @@ function findings(log) {
 }
 
 /** @returns {Promise<{at: string, probed: number, independent: number, files: string[], left: number, findings: object[]}>} */
-export async function probe({ config, state, minutes = config.policy.probeMinutes, files: onlyFiles, log = () => {}, now = Date.now() }) {
+export async function probe({ config, state, minutes = config.policy.probeMinutes, files: onlyFiles, signal, log = () => {}, now = Date.now() }) {
   if (!(minutes >= 0)) throw new Error('--minutes needs a number');
   const { root, policy } = config, suites = config.suites.filter(s => !s.always), end = performance.now() + minutes * 60_000;
   const memory = join(state.dir, 'probed.json'), last = readJson(memory) ?? {}, at = new Date(now).toISOString(), found = findings(log);
-  const run = async (suite, files, options) => (await runFiles({ root, suite, files, timeout: policy.fileTimeoutMs, ...options })).results;
+  const run = async (suite, files, options) => {
+    const { results } = await runFiles({ root, suite, files, timeout: policy.fileTimeoutMs, signal, ...options });
+    signal?.throwIfAborted();
+    return results;
+  };
   const all = suites.flatMap(suite => suite.files.map(file => ({ suite, file, key: fileKey(suite.name, file) })))
     .filter(x => !onlyFiles || onlyFiles.includes(x.file)).sort((a, b) => ((last[a.key] ?? '') < (last[b.key] ?? '') ? -1 : 1));
   if (onlyFiles && !all.length) throw new Error(`No suite has the file ${onlyFiles.join(', ')}`);

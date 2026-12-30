@@ -7,7 +7,7 @@ import { git, lines, withWorktree } from './git.js';
 import { bad } from './outcomes.js';
 
 /** @returns {Promise<{commit: string, after: string, exact: boolean, subject: string, at: string, checkMs: number, skipped: number}>} */
-export async function bisect({ config, test, good, bad: broken = 'HEAD', log = () => {} }) {
+export async function bisect({ config, test, good, bad: broken = 'HEAD', signal, log = () => {} }) {
   const { root, suites, policy } = config, file = test.split(' > ')[0], named = test.includes(' > ');
   const suite = suites.find(s => s.files.includes(file));
   if (!suite) throw new Error(`No suite has the file ${file}`);
@@ -25,7 +25,8 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', log = (
         mkdirSync(dirname(join(work, file)), { recursive: true });
         copyFileSync(today, join(work, file));
       }
-      const { results, ms } = await runFiles({ root: work, suite, files: [file], timeout: policy.fileTimeoutMs, parallel: 1 });
+      const { results, ms } = await runFiles({ root: work, suite, files: [file], timeout: policy.fileTimeoutMs, parallel: 1, signal });
+      signal?.throwIfAborted();
       const mine = named ? results.filter(r => r.test === test) : results;
       // The test could not run at all here, so this commit says nothing.
       const answer = !mine.length || mine.every(r => r.outcome === 'error' || r.outcome === 'skipped') ? null : mine.some(bad);

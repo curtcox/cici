@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFile, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { store } from '../src/store.js';
 import { fromTrial } from '../src/uploads.js';
 import { apiJob, apiRun, at, run } from './helpers.js';
-import { repository, source, tests } from './fixture.js';
+import { repository, source, tests, until } from './fixture.js';
 
 const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 /** A repository to run cici in. `cici(...)` gives what it printed and its exit code. */
@@ -57,6 +57,25 @@ test('status is a yes only for a finished run; bisect and probe say what they fo
   assert.match(cici('bisect', 'a.test.js > a', '--good', good).out, new RegExp(`Broken by ${culprit.slice(0, 8)} of .*: Break it\nThis test finds it in`));
   assert.match(cici('probe', 'b.test.js').out, /1 of 1 tests are independent\. 0 findings in 1 files\./);
   assert.match(cici('probe', 'nowhere.test.js').err, /No suite has the file nowhere\.test\.js/);
+});
+
+test('a command that is stopped ends its tests and leaves nothing behind', async t => {
+  const { root, git, put, commit } = setup(t, { 'a.test.js': tests({ a: '' }, `import fs from 'node:fs'; fs.writeFileSync(process.env.RUNNING, String(process.pid)); await new Promise(r => setTimeout(r, 30_000));`) });
+  put({ 'src/a.js': '1' }); commit('More'); put({ 'src/a.js': '2' });
+  const running = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  await Promise.all([['test', '--full'], ['probe'], ['bisect', 'a.test.js', '--good', 'HEAD^'], ['try', '--expect=-10%', '--why', 'w']].map(async args => {
+    const file = join(root, `.git/${args[0]}.pid`), temporary = join(root, `.git/${args[0]}-tmp`), started = () => existsSync(file) && Number(readFileSync(file, 'utf8'));
+    mkdirSync(temporary);
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: root, env: { ...process.env, RUNNING: file, TMPDIR: temporary }, stdio: 'ignore' });
+    const ended = new Promise(resolve => child.on('exit', (code, signal) => resolve(code ?? signal)));
+    const pid = await until(started, Boolean);
+    assert.ok(pid, `${args[0]} started its test`);
+    child.kill('SIGINT');
+    assert.equal(await ended, 130, args[0]);
+    assert.equal(await until(() => running(pid), yes => !yes, 2000), false, `${args[0]} ended its test`);
+    assert.deepEqual(readdirSync(temporary), [], args[0]);
+  }));
+  assert.equal(git('worktree', 'list').split('\n').length, 1);
 });
 
 const pass = '{"verdict":"pass","summary":"Fine","answers":[]}', block = '{"verdict":"block","summary":"Hides it","reasons":[],"request":"Say so"}';

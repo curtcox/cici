@@ -50,7 +50,7 @@ export function verdict({ missing, failing, change, luck }, minGain) {
 }
 
 /** @returns {Promise<object>} the trial: what was tried, every time measured, and what follows */
-export async function tryChange({ root, commit: ref = 'HEAD', expected, why, policy, pairs = policy.tryPairs, now = Date.now(), log = () => {}, test = runTests }) {
+export async function tryChange({ root, commit: ref = 'HEAD', expected, why, policy, pairs = policy.tryPairs, now = Date.now(), signal, log = () => {}, test = runTests }) {
   if (!(expected < 0 && expected > -100) || !why) throw new Error('What should it gain, and why? Say so before measuring: --expect=-20% --why <reason>');
   if (!Number.isInteger(pairs) || pairs < FEWEST || pairs > MOST) throw new Error(`--pairs needs a number from ${FEWEST} to ${MOST}`);
   const commit = commitOf(root, ref), base = commitOf(root, `${commit}^`);
@@ -59,7 +59,8 @@ export async function tryChange({ root, commit: ref = 'HEAD', expected, why, pol
     const go = async (side, work) => {
       const state = join(outside, 'state');
       mkdirSync(state, { recursive: true });
-      const run = await test({ config: readConfig(work), state: localState(state), base: 'HEAD', scope: 'full', fresh: true });
+      const run = await test({ config: readConfig(work), state: localState(state), base: 'HEAD', scope: 'full', fresh: true, signal });
+      signal?.throwIfAborted();
       runs[side].push(run);
       log(`${side.padEnd(6)} ${(run.ms / 1000).toFixed(2)} s${run.failed.length ? `, failed: ${run.failed.join('; ')}` : ''}`);
     };

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { backgroundStatus, startBackground } from '../background.js';
 import { bisect as findCommit } from '../bisect.js';
 import { graph as readGraph } from '../graph.js';
+import { interrupted } from '../interrupt.js';
 import { history, localState, stateDir } from '../local.js';
 import { probe as findDefects } from '../probe.js';
 import { runTests, summary } from '../run.js';
@@ -24,10 +25,10 @@ export async function test({ values }) {
   const at = here(), base = values.base ?? at.tests.base, scope = values.full ? 'full' : 'selected';
   if (values.explain) return explain(at, base);
   if (values.background) { startBackground(at.root, { base, scope }); return console.log('Testing a snapshot of these files. See: cici status'); }
-  const run = await runTests({ config: at.tests, state: at.state, base, scope, fresh: values.fresh, commit: process.env.GITHUB_SHA ?? null, log: console.log });
+  const run = await runTests({ config: at.tests, state: at.state, base, scope, fresh: values.fresh, commit: process.env.GITHUB_SHA ?? null, signal: interrupted(), log: console.log });
   save(values.out, 'run.json', run);
   console.log(summary(run));
-  if (run.failed.length) process.exitCode = 1;
+  if (run.failed.length) process.exitCode ||= 1;
 }
 
 export function status() {
@@ -38,14 +39,14 @@ export function status() {
 }
 
 export async function probe({ values, argument }) {
-  const { tests, state } = here(), found = await findDefects({ config: tests, state, minutes: values.minutes === undefined ? undefined : Number(values.minutes), files: argument && [argument], log: console.log });
+  const { tests, state } = here(), found = await findDefects({ config: tests, state, minutes: values.minutes === undefined ? undefined : Number(values.minutes), files: argument && [argument], signal: interrupted(), log: console.log });
   save(values.out, 'probe.json', found);
   console.log(`${found.independent} of ${found.probed} tests are independent. ${found.findings.length} findings in ${found.files.length} files${found.left ? `; ${found.left} files left for next time` : ''}.`);
 }
 
 async function tryOut({ values, argument }) {
   const { root, tests } = here(), pairs = values.pairs === undefined ? undefined : Number(values.pairs);
-  const trial = await tryChange({ root, commit: argument, expected: parseFloat(values.expect), why: values.why, policy: tests.policy, pairs, log: console.log });
+  const trial = await tryChange({ root, commit: argument, expected: parseFloat(values.expect), why: values.why, policy: tests.policy, pairs, signal: interrupted(), log: console.log });
   save(values.out, 'trial.json', trial);
   console.log(describeTrial(trial));
 }
@@ -54,6 +55,6 @@ export { tryOut as try };
 
 export async function bisect({ values, argument }) {
   if (!argument || !values.good) throw new Error('Which test, and --good <a commit where it passes>?');
-  const found = await findCommit({ config: here().tests, test: argument, good: values.good, bad: values.bad, log: console.log });
+  const found = await findCommit({ config: here().tests, test: argument, good: values.good, bad: values.bad, signal: interrupted(), log: console.log });
   console.log(`${found.exact ? 'Broken by' : `Broken after ${found.after.slice(0, 8)}, no later than`} ${found.commit.slice(0, 8)} of ${found.at}: ${found.subject}\nThis test finds it in ${(found.checkMs / 1000).toFixed(1)} s.`);
 }
