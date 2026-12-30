@@ -1,7 +1,8 @@
-/** Evidence on disk: evidence/<owner>/<repo>/<yyyy-mm>.ndjson, one JSON record per line, in time order. */
+/** Evidence on disk: evidence/<owner>/<repo>/<yyyy-mm>.ndjson, one JSON record per line, in time order. Test results are packed. */
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readRecords, recordLines, replaceFile } from './files.js';
+import { pack, reportOf, unpack } from './pack.js';
 
 const REPO = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.+$)[A-Za-z0-9._-]+$/;
 export function checkRepo(repo) {
@@ -14,12 +15,19 @@ export function store(root) {
   const parse = file => readRecords(file).map((line, i) => {
     try { return JSON.parse(line); } catch { throw new Error(`${file}:${i + 1} is not valid JSON`); }
   });
+  const open = file => {
+    const lines = parse(file), names = new Map(lines.filter(r => r.kind === 'names').map(r => [r.id, r]));
+    return { names, records: lines.filter(r => r.kind !== 'names') };
+  };
   return {
     root,
     /** Every record of a repository, oldest first. */
     read(repo) {
       if (!existsSync(base(repo))) return [];
-      return readdirSync(base(repo)).filter(f => f.endsWith('.ndjson')).sort().flatMap(f => parse(join(base(repo), f)));
+      return readdirSync(base(repo)).filter(f => f.endsWith('.ndjson')).sort().flatMap(f => {
+        const { names, records } = open(join(base(repo), f));
+        return records.flatMap(r => (r.kind === 'results' ? unpack(r, names) : [r]));
+      });
     },
     /** Adds records, replacing any with the same key. Returns how many were new. */
     write(records) {
@@ -29,9 +37,12 @@ export function store(root) {
       });
       let added = 0;
       for (const [file, incoming] of files) {
-        const byKey = new Map(parse(file).map(r => [r.key, r]));
+        // Only reports that get new results are unpacked. The rest of a month stays as it is.
+        const { names, records: old } = open(file), touched = new Set(incoming.map(reportOf));
+        const byKey = new Map(old.flatMap(r => (r.kind === 'results' && touched.has(r.key) ? unpack(r, names) : [r])).map(r => [r.key, r]));
         for (const r of incoming) { if (!byKey.has(r.key)) added++; byKey.set(r.key, r); }
-        const sorted = [...byKey.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.key < b.key ? -1 : 1));
+        const packed = pack([...byKey.values()], names), used = new Set(packed.flatMap(r => (r.kind === 'results' ? r.files.map(f => f.names) : [])));
+        const sorted = [...[...names.values()].filter(n => used.has(n.id)), ...packed].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.key < b.key ? -1 : 1));
         mkdirSync(dirname(file), { recursive: true });
         replaceFile(file, recordLines(sorted));
       }

@@ -6,14 +6,40 @@ import { test } from 'node:test';
 import { localState } from '../src/local.js';
 import { openStore, publishStore } from '../src/publish.js';
 import { store } from '../src/store.js';
+import { fromArtifact, fromTestRun } from '../src/uploads.js';
 import { folder } from './fixture.js';
-import { run } from './helpers.js';
+import { at, run } from './helpers.js';
 
 test('writing the same evidence twice changes nothing, and reading is in time order', t => {
   const s = store(folder(t)), a = run(1, { x: 'success' }), b = run(40, { x: 'success' });
   assert.equal(s.write([b, a]), 2);
   assert.equal(s.write([a]), 0);
   assert.deepEqual(s.read('o/r').map(r => r.commit), ['c1', 'c40']);
+});
+
+test('test results are packed, and every one comes back as it was', t => {
+  const dir = folder(t), s = store(dir), file = join(dir, 'evidence/o/r/2026-01.ndjson'), text = () => readFileSync(file, 'utf8'), digest = c => `sha256:${c.repeat(64)}`;
+  const xml = n => `<testsuites><testsuite>${Array.from({ length: 12 }, (_, i) => `<testcase classname="a.test.js" name="a.test.js &gt; adds ${i}" time="${(n + i) / 1000}"/>`).join('')}<testcase name="alone"><failure/></testcase></testsuite></testsuites>`;
+  const uploaded = n => fromArtifact(run(n, {}), 'cici-results', [{ name: 'vitest.xml', text: xml(n) }]);
+  const own = fromTestRun(run(3, {}), 'cici-results', { finished: true, selection: { selected: [], left: 0 }, results: [
+    { suite: 'u', file: 'a.test.js', test: 'a.test.js > one', outcome: 'passed', ms: 4, digest: digest('1') }, { suite: 'u', file: 'a.test.js', test: 'a.test.js > two', outcome: 'reused', reusedFrom: at(1), digest: digest('1') },
+    { suite: 'u', file: 'b.test.js', test: 'b.test.js > one', outcome: 'failed', quarantined: '^x', ms: 5 }, { suite: 'other', file: 'b.test.js', test: 'b.test.js > one', outcome: 'flaky', ms: 5 }] });
+  const all = [...uploaded(1), ...uploaded(2), ...own], ordered = all.toSorted((a, b) => (a.at < b.at || (a.at === b.at && a.key < b.key) ? -1 : 1));
+  assert.equal(s.write(all), all.length);
+  assert.deepEqual(s.read('o/r'), ordered);
+  assert.equal(text().split('adds 7').length, 2, 'a name is written once for both runs');
+  const lines = text().trim().split('\n').map(l => JSON.parse(l));
+  assert.ok(new Set(lines.map(l => l.key)).size === lines.length && lines.every(l => l.at.startsWith('2026-01')), 'an older cici replaces lines by key and sorts them by date');
+  const before = text();
+  assert.equal(s.write(uploaded(2)), 0);
+  assert.equal(text(), before, 'the same results again change nothing');
+  s.write([{ ...ordered[0], outcome: 'error' }]);
+  assert.deepEqual(s.read('o/r'), [{ ...ordered[0], outcome: 'error' }, ...ordered.slice(1)], 'one result can still be replaced');
+  const gaps = store(folder(t));
+  gaps.write([ordered[0], ordered[2]]);
+  assert.deepEqual(gaps.read('o/r'), [ordered[0], ordered[2]], 'part of a report is kept as it is');
+  writeFileSync(file, before.split('\n').filter(l => !l.includes('adds 7')).join('\n'));
+  assert.throws(() => s.read('o/r'), /names of the tests in .* are missing/);
 });
 
 test('a damaged file is an error, not less evidence', t => {

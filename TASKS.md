@@ -26,8 +26,8 @@ Design: [docs/design.md](docs/design.md).
   cronly: docs/cronly.md. It starts with one line here, and nothing in cronly.
 - [ ] Measure cronly's runs, and look after four weeks whether it was worth it ^cronly-runs after:cronly-decide needs:js who:claude start:2027-01-27
   Started on 2026-12-30. The rule for keeping it: docs/cronly.md, When to stop.
-- [ ] Store tests that passed in less space ^compact-results needs:js who:claude
-  One run of cronly would add 730 KB, about 120 MB a month in one file. GitHub refuses more than 100 MB, and then no repository's evidence is kept. Needed before cronly uploads its tests.
+- [x] Store tests that passed in less space ^compact-results needs:js who:claude done:2026-12-30
+  Packed in the store, without losing anything: a simulated month of cronly takes 4 MB, not 132 MB. src/pack.js
 
 ## For the owner
 

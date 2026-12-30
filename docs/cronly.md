@@ -23,8 +23,8 @@ flaky tests: the commit after `82ffd9fd` fixes "a test that failed at :00 second
 **The copy can't simply be removed.** The tests really were broken once, at `ef8724f9`, and both copies stopped it. The deploy doesn't wait for CI, so
 without its own tests that commit would have gone live. It would have to wait for CI's answer instead.
 
-The report doesn't put CI and the deploy side by side, so this came from the evidence itself. It lists `ae0b70a5` as a problem that got
-through, although the same tests passed in CI.
+The report doesn't put CI and the deploy side by side, so this came from the evidence itself. At first it listed `ae0b70a5` as a problem that
+got through. Since 2026-12-30 it calls such a failure flaky.
 
 ## Why cronly
 
@@ -75,9 +75,8 @@ Step 1 sees jobs, not tests. For those, CI would upload the reports its test run
 Tried on a copy of cronly at `5691aff`: cici read all 1,590 unit tests and 48 browser tests, and a test broken on purpose came through as
 failed. The unit tests took 26.1 s instead of 25.1 s, once each.
 
-**cici isn't ready for it.** It writes a line for every test, 730 KB for each run. At about 165 pushes a month, a guess from commit times, that
-is 120 MB in one file. GitHub refuses files over 100 MB, and then the evidence of every repository would stop. So cici first has to store
-tests that passed in less space (`^compact-results`). Then this is a decision of its own, because it changes cronly.
+**cici is ready for it since 2026-12-30.** A simulated month, 165 pushes with new tests in most of them, takes 4 MB. Before, it would have been over
+120 MB in one file, and GitHub refuses more than 100 MB. This is still a decision of its own, because it changes cronly.
 
 ## Not proposed
 

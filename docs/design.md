@@ -59,6 +59,11 @@ twistedpear's history is converted, not copied. Its one file per run takes 94 MB
   jobs. twistedpear's collector uses `updated_at`, so a late backfill there records runs as lasting months.
 - **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
 
+**Test results are packed in the file.** A run of a big suite says almost the same as the run before it, so each test file's
+names are written once (`names`), and a run refers to them and adds its times (`results`). Reading gives back every `result` as it
+was. cici's own evidence went from 4.4 MB to 0.5 MB, and a simulated month of cronly, 165 pushes of about 1,700 tests, from 132 MB
+to 4 MB. GitHub refuses a file over 100 MB. **A cici from before 2026-12-30 doesn't see packed results,** but keeps them when it writes.
+
 Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording something twice changes nothing. The kinds:
 
 | Kind | Holds |
@@ -69,7 +74,7 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 | `selection` | What was chosen, what was left out, and why |
 | `finding`, `probe` | A flaky, order-dependent, colliding or slow test and its suspected shared state; what was probed |
 | `response` | Finding, action taken, time taken, what happened next |
-| `miss` | Last good commit, failing commit, time unnoticed, quickest check that failed, and the answer given |
+| `miss` | Last good commit, failing commit, time unnoticed, quickest check that failed, and the answer given. The report leaves it out once a later run shows that it was a flake |
 | `verdict` | Judge version, decision, cited lines, and any later overturn |
 | `experiment` | A tried change: expected effect, times before and after, what it stopped checking, kept or undone |
 | `cost` | Runner time, and AI model, tokens and price |
@@ -84,7 +89,9 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
   `not-run` or `reused`. A `reused` result names the original in `reusedFrom`. The report never folds these into "passed".
 - Not built: a list of what a check reads beyond the repository, such as an advisory database. With it, a check on
   unchanged code and data need not run again, which would have stopped the 118 repeats.
-- A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable.
+- A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable. So is a job that failed
+  at a command that passed on the same commit and system in another workflow. Only steps that GitHub named after their command
+  count, because two steps called "Test" can do different things. A real difference between the two workflows looks the same.
 - cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version,
   platform, time zone and language. It is null when the inputs can't be known, and such a result is never reused. That
   includes a test whose code names an environment variable that is set: a digest is public, and the value could be a secret.
