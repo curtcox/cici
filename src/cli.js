@@ -18,6 +18,12 @@ const HELP = `cici: continuous improvement for continuous integration
   cici status                    what the last background run found
   cici probe [--minutes <n>]     look for flaky, order-dependent and slow tests
 
+  cici try [<commit>] --expect=-<n>% --why <reason>
+                                 time all tests with a change and without it, taking turns, and say whether it helped
+    --pairs <n> --out <dir>      how many times each, and where to write the result for the collector
+  cici decide <commit> --to <kept|undone> --why <reason>
+                                 record what became of a tried change. Only one that helped can be kept
+
   cici bisect <test> --good <ref> [--bad <ref>]
                                  find the commit that broke a test
 
@@ -55,7 +61,7 @@ const options = {
   help: flag, store: { ...text, default: '.cici' }, config: { ...text, default: 'cici.json' }, repo: text, at: text, model: text, out: text, base: text,
   full: flag, fresh: flag, explain: flag, background: flag, minutes: text, good: text, bad: text,
   root: { ...text, default: '.' }, prompt: text, reply: text, unjudged: flag, to: text, why: text, cases: text, replies: text, prompts: text, transcripts: text, totals: flag, save: text,
-  check: text, 'why-not': text, tokens: text, usd: text
+  expect: text, pairs: text, check: text, 'why-not': text, tokens: text, usd: text
 };
 
 const commands = { ...testCommands, ...judgeCommands, ...evidenceCommands };

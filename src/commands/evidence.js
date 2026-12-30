@@ -41,6 +41,17 @@ export function answer({ values, argument, config, store }) {
   console.log(`Answered ${mine.length}`);
 }
 
+/** Records what became of a tried change. Only one that helped can be kept. */
+export function decide({ values, argument, config, store }) {
+  if (!argument || !['kept', 'undone'].includes(values.to) || !values.why) throw new Error('Which commit, --to kept or undone, and --why?');
+  const evidence = store(), mine = config().repos.flatMap(repo => analyze(evidence.read(repo), { policy: config().policy }).experiments).filter(e => e.tried.startsWith(argument));
+  if (argument.length < 7 || mine.length !== 1) throw new Error(`Not one tried change: ${argument}`);
+  const [e] = mine;
+  if (values.to === 'kept' && e.verdict !== 'better') throw new Error(`Its trial says "${e.verdict}", so it can't be kept. Undo it, or try it again`);
+  evidence.write([{ ...e, decision: { to: values.to, why: values.why, at: new Date().toISOString() } }]);
+  console.log(`Recorded: ${values.to}`);
+}
+
 export function open({ values }) {
   console.log(openStore(values.store) ? 'Opened the evidence branch' : 'Started a new evidence branch');
 }

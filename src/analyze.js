@@ -119,7 +119,7 @@ function selections(past, from) {
   return { runs: recent.length, checked: checked.length, missed: checked.filter(r => r.missed.length).length, left: median(recent.map(r => r.left / ((r.left + r.selected) || 1))) };
 }
 
-const UPLOADED = new Set(['result', 'selection', 'finding', 'probe']);
+const UPLOADED = new Set(['result', 'selection', 'finding', 'probe', 'experiment']);
 
 /** @param {object[]} records one repository's evidence, oldest first */
 export function analyze(records, { policy, now = Date.now() }) {
@@ -145,6 +145,8 @@ export function analyze(records, { policy, now = Date.now() }) {
     costs: past.filter(r => r.kind === 'cost'),
     selection: selections(past, from), testFindings: testFindings(past), probe: past.findLast(r => r.kind === 'probe') ?? null,
     misses: past.filter(r => r.kind === 'miss').map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${m.jobs.length} jobs passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
+    // The newest trial of each change.
+    experiments: groups(past.filter(r => r.kind === 'experiment'), r => r.tried).map(g => g.at(-1)),
     responses: past.filter(r => r.kind === 'response'), verdicts: newestVerdicts(past)
   };
 }

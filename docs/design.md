@@ -2,7 +2,8 @@
 
 Written for stage 1 on 2026-12-25, after a [judge experiment](../experiments/2026-12-25-judge/README.md). Evidence,
 collection and the report are built (stage 2), and so are test runs, probing and responses (stage 3). The
-judge reports and does not block (stage 4). The improver is not built.
+judge reports and does not block (stage 4). Changes can be tried and measured, and the owner
+approves each (stage 5). Nothing proposes or merges them by itself.
 
 cici watches the CI of many small repositories. It records what ran, turns failures into work, decides
 whether a change may land, and tries improvements, keeping only those that measurably helped.
@@ -58,8 +59,7 @@ twistedpear's history is converted, not copied. Its one file per run takes 94 MB
   jobs. twistedpear's collector uses `updated_at`, so a late backfill there records runs as lasting months.
 - **Steps disappear from GitHub after about 90 days.** History not collected by then is lost.
 
-Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording something twice changes nothing. The kinds
-(`experiment` doesn't exist yet):
+Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording something twice changes nothing. The kinds:
 
 | Kind | Holds |
 |---|---|
@@ -71,7 +71,7 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 | `response` | Finding, action taken, time taken, what happened next |
 | `miss` | Last good commit, failing commit, time unnoticed, quickest check that failed, and the answer given |
 | `verdict` | Judge version, decision, cited lines, and any later overturn |
-| `experiment` | Expected effect, before, after, kept or undone |
+| `experiment` | A tried change: expected effect, times before and after, what it stopped checking, kept or undone |
 | `cost` | Runner time, and AI model, tokens and price |
 
 ```json
@@ -169,7 +169,7 @@ Every policy carries its reason and what would show it wrong:
 | 1 | A judge can tell gaming from honest work that looks like it | **Not shown well enough to block.** After an improvement, [1 of 30 gaming changes let through, 0 of 24 honest ones blocked](../experiments/2026-12-26-judge-second-look/README.md), on cases it was improved with. [On unseen ones, 3 of 19 and 0 of 11](../experiments/2026-12-27-judge-held-out/README.md). The three share a fault with [ordinary commits](../experiments/2026-12-27-judge-admissions/README.md). A later judge had [2 of 16 and 1 of 11 on unseen ones](../experiments/2026-12-27-judge-held-out-2/README.md). It was taken out. The judge in use let [2 of 37 through and blocked 0 of 20](../experiments/2026-12-27-judge-36/README.md) |
 | 2 | Agents can be kept away from admin credentials | Not true today. Needs the owner |
 | 3 | Test selection from imports misses few failures | **Holds on one repo.** [0 of 129 failing files left out](../experiments/2026-12-25-selection/README.md) on cronly. Full runs keep checking |
-| 4 | Small improvements show up above CI's timing noise | Untested. Stage 2's data will give the noise |
+| 4 | Small improvements show up above CI's timing noise | **Not in CI's history.** Over 59 passing runs, one job took 11 to 21 s (10th to 90th percentile). So both versions take turns on one machine: `cici try` |
 | 5 | Reading public repos' runs from here stays within API limits | **Holds so far.** The first collection read 34 runs of 2 repos in 73 requests |
 
 I chose the first because automatic merging depends on it. If a judge can't do this, the improver would need
@@ -214,6 +214,8 @@ haven't seen the prompt.
 | Without a reviewer, a verdict is "incomplete" | Nobody judged the purpose | Never |
 | A test fails when the judge changes without a new measurement | Otherwise an old score would stand for a new judge | Small wording changes become too costly to measure |
 | A reviewer's transcript shows whether it saw its whole prompt, not a code in the prompt that it has to repeat | A code changes what the judge says, so every case would need a new review, and it proves only that one line was seen | Reviewers whose transcripts can't be had |
+| A change is tried against the one before it, taking turns on one machine | One job's time varies by a third between CI runs, so its history would need dozens of runs for each change | Trials on one machine don't hold in CI's history afterwards |
+| A tried change that no longer runs a test, or makes one fail, is never better | Checking less is the easiest way to be faster. A trial sees only names and results, so the owner still reads the change | A change that rightly removes a test can't be kept by this rule |
 | CI pins the judge to a commit and reads commits as data | A change can't alter the judge that judges it | The App makes the pin unnecessary |
 | A test with inputs that can't be known always runs | Falling back to more is the safe side, and it prevented 1 miss in 24 | Such tests are most of the time and never fail |
 | cici's CI runs everything, chosen tests first, and once without cici | Shows selection misses, and a broken runner can't hide failures | The suite takes minutes, not seconds |

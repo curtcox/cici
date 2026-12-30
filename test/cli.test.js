@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { store } from '../src/store.js';
+import { fromTrial } from '../src/uploads.js';
 import { apiJob, apiRun, at, run } from './helpers.js';
 import { repository, source, tests } from './fixture.js';
 
@@ -24,7 +25,7 @@ test('a wrong command or option is an error in one line, and help lists every co
   assert.deepEqual([cici('--nope').code, cici('nope').code, cici('constructor').code], [1, 2, 2]);
   assert.match(cici('--nope').err, /^cici: Unknown option '--nope'[^\n]*\n$/);
   const help = cici('--help').out;
-  for (const name of ['test', 'status', 'probe', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
+  for (const name of ['test', 'status', 'probe', 'try', 'decide', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
 });
 
 test('a misspelled or missing configuration is an error, whichever command reads it', t => {
@@ -142,6 +143,19 @@ test('respond, tasks, answer and report follow a missed problem to its answer', 
   assert.match(cici('report', '--at', at(1)).out, /No runs in the period/);
   assert.match(cici('report', '--at', 'soon').err, /Not a date/);
   assert.match(cici('policy').out, /^trendDays = 14\n  why: .+\n  wrong if: /m);
+});
+
+test('a tried change is kept only if it helped, and the report says what became of it', t => {
+  const { cici, evidence, read } = setup(t), tried = c => c.repeat(40);
+  const trial = (c, verdict, change) => fromTrial(run(1, {}, { start: new Date().toISOString() }), 'c', { commit: tried(c), base: tried('0'), subject: `Change ${c}`, why: 'w', measure: 'time of all tests', expected: -0.2, change, luck: 0.01, before: [1000], after: [900], missing: [], failing: [], verdict });
+  evidence.write([...trial('a', 'better', -0.1), ...trial('b', 'too small', -0.01)]);
+  const decide = (...args) => cici('decide', ...args, '--why', 'its trial');
+  assert.match(cici('decide', tried('a'), '--to', 'kept').err, /and --why/);
+  assert.match(decide('aaaa', '--to', 'kept').err, /Not one tried change/);
+  assert.match(decide(tried('b'), '--to', 'kept').err, /says "too small", so it can't be kept/);
+  assert.deepEqual([decide(tried('a'), '--to', 'kept').code, decide(tried('b').slice(0, 8), '--to', 'undone').code], [0, 0]);
+  cici('report');
+  assert.match(read('.git/store/README.md'), /Change a \| time of all tests \| -20% \| -10% \| 1 s \| 0\.9 s \| better \| \*\*kept\*\*: its trial \|\n[^\n]*Change b [^\n]*\*\*undone\*\*/);
 });
 
 test('a scheduled collection goes from GitHub to the evidence branch, and fails only when it could read nothing', async t => {

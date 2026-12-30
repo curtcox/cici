@@ -1,0 +1,39 @@
+name: Try
+# Times all tests with a change and without it, on the kind of machine CI uses. The change is already on main, so its code
+# has run here before. The collector records the result, and someone then keeps the change or undoes it.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The change to try, compared with the commit before it
+        required: true
+      expect:
+        description: What it should gain, such as -20%
+        required: true
+      why:
+        description: Why it should
+        required: true
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: node src/cli.js try "$COMMIT" --expect="$EXPECT" --why="$WHY" --out cici-results
+        env:
+          COMMIT: ${{ inputs.commit }}
+          EXPECT: ${{ inputs.expect }}
+          WHY: ${{ inputs.why }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cici-results
+          path: cici-results/
+          retention-days: 14

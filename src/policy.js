@@ -133,6 +133,16 @@ export const DEFAULTS = {
     why: 'Catches up after a few missed collections without one run costing much',
     wrongIf: 'Commits reach main faster than they are judged'
   },
+  tryPairs: {
+    value: 10,
+    why: 'Shows a gain of a few percent on one machine, in a few minutes for a suite of ten seconds',
+    wrongIf: 'Trials often end without a difference that a longer one then shows'
+  },
+  tryMinGain: {
+    value: 0.05,
+    why: 'A smaller gain is not worth a change someone has to read and keep working',
+    wrongIf: 'Many changes are undone for gains that together would have mattered'
+  },
   responseDays: {
     value: 7,
     why: 'A finding with no result after a week means its response is not working',

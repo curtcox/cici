@@ -16,7 +16,7 @@ Design: [docs/design.md](docs/design.md).
   Next to try then: the fix for checks that supply their own answer, together with the wording for admitted losses.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-cases,agent-account,judge-app,judge-key needs:js who:claude
-- [ ] Improve: try changes here with the owner approving each, and measure them, with one kept and one undone ^S5 needs:js who:claude
+- [/] Improve: try changes here with the owner approving each, and measure them, with one kept and one undone ^S5 needs:js who:claude
   Doesn't wait for the judge any more: the owner decided that on 2026-12-30. Nothing merges by itself.
 - [ ] Improve: merge such changes automatically ^auto-merge after:S5,judge-block needs:js who:claude
 - [ ] Propose the first outside repo, report-only ^S6 after:S5 needs:docs who:claude

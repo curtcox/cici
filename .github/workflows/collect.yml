@@ -3,7 +3,7 @@ name: Collect
 # when it breaks, the only loss is evidence: the next collection fills the gap from GitHub's own history.
 on:
   workflow_run:
-    workflows: [CI, Probe]
+    workflows: [CI, Probe, Try]
     types: [completed]
   schedule:
     - cron: '23 */6 * * *'

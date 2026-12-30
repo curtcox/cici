@@ -44,7 +44,13 @@ function changes(repos, days) {
   ];
 }
 
-const NOT_YET = [['What cici changed, and whether it helped', 'stage 5']];
+function tried(repos) {
+  const signed = x => (x == null ? 'unknown' : `${x > 0 ? '+' : ''}${Math.round(x * 1000) / 10}%`);
+  const rows = repos.flatMap(({ repo, a }) => a.experiments.map(e => [
+    text(repo), `\`${e.tried.slice(0, 8)}\` ${text(e.subject)}`, text(e.measure), signed(e.expected), signed(e.change), duration(median(e.before)), duration(median(e.after)), text(e.verdict), e.decision ? `**${text(e.decision.to)}**: ${text(e.decision.why)}` : 'not decided']));
+  if (!rows.length) return ['No change has been tried.', ''];
+  return [...table(['Repo', 'Change', 'Measure', 'Expected', 'Measured', 'Before', 'After', 'Trial', 'Outcome'], rows), 'Both versions took turns on one machine. Only a change that is better, and checks no less, is kept.', ''];
+}
 
 function judged(repos) {
   const rows = repos.filter(({ a }) => a.verdicts.length).map(({ repo, a }) => {
@@ -147,13 +153,13 @@ export function report(repos, { policy, now, responses = responsePolicy() }) {
     'What to do': [...todo(repos, responses), ...notWorking(repos, policy, now)],
     'What is red': red(repos),
     'What is getting better or worse': changes(repos, days),
+    'What was tried, and whether it helped': tried(repos),
     'The numbers': numbers(repos),
     'Tests': tests(repos),
     'Problems that reached the default branch': missed(repos, days, now),
     'The judge': judged(repos),
     'Jobs that both passed and failed on the same commit, recently': unstable(repos),
     'Runs that repeated a known answer': repeated(repos),
-    'Not measured yet': [...NOT_YET.map(([what, when]) => `- ${what}: ${when}`), ''],
     'AI use': aiUse(repos),
     'Gaps in the evidence': gaps(repos)
   };

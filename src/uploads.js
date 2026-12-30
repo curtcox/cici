@@ -7,6 +7,9 @@ const FINDINGS = new Set(['flaky', 'order-dependent', 'collides', 'slow']);
 const string = (x, max = 500) => (typeof x === 'string' ? x.slice(0, max) : null);
 const count = x => (Number.isFinite(x) && x >= 0 ? Math.round(x) : null);
 const list = (x, max) => (Array.isArray(x) ? x.slice(0, max) : []);
+const VERDICTS = new Set(['better', 'worse', 'too small', 'no difference seen', 'checks less']);
+const sha = x => (/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(x) ? x : null);
+const share = x => (Number.isFinite(x) ? x : null);
 const digest = x => (/^sha256:[0-9a-f]{64}$/.test(x) ? x : null);
 
 const base = (run, kind, job, rest) => makeRecord(kind, { repo: run.repo, at: run.at, id: `${run.run}/${run.attempt}/${job}${rest}` }, { commit: run.commit, onDefault: run.onDefault, source: { run: run.run } });
@@ -38,6 +41,19 @@ export function fromProbe(run, job, data) {
   ];
 }
 
+/** @param {object} data trial.json. `tried` is the change; `commit` is only what the workflow ran on. */
+export function fromTrial(run, job, data) {
+  const [tried, against] = [sha(data?.commit), sha(data?.base)], times = x => list(x, 100).map(count);
+  if (!tried || !against || !VERDICTS.has(data.verdict)) throw new Error(`${job}/trial.json is not a cici trial`);
+  const names = x => list(x, 50).map(n => string(n)).filter(Boolean), e = data.env;
+  return [{
+    ...base(run, 'experiment', job, `/${tried}`), tried, against, subject: string(data.subject, 200), why: string(data.why), measure: string(data.measure, 80),
+    expected: share(data.expected), change: share(data.change), luck: share(data.luck), before: times(data.before), after: times(data.after),
+    missing: names(data.missing), failing: names(data.failing), verdict: data.verdict, decision: null,
+    env: { os: string(e?.os, 40), node: string(e?.node, 40), processors: count(e?.processors) }
+  }];
+}
+
 /** @param {string} check the report's name @param {string} xml JUnit, from any test runner @param {object | null} env */
 function fromJUnit(run, job, check, xml, env) {
   return parseJUnit(xml).slice(0, 50_000).map((test, i) => ({
@@ -49,11 +65,11 @@ function fromJUnit(run, job, check, xml, env) {
 /** Everything one uploaded artifact says. @param {{name: string, text: string}[]} files */
 export function fromArtifact(run, job, files) {
   const json = name => { const f = files.find(x => x.name === name); return f && JSON.parse(f.text); };
-  const tested = json('run.json'), probed = json('probe.json');
+  const tested = json('run.json'), probed = json('probe.json'), tried = json('trial.json');
   let env = null;
   try { env = json('env.json') ?? null; } catch { /* recorded as unknown */ }
   return [
-    ...(tested ? fromTestRun(run, job, tested) : []), ...(probed ? fromProbe(run, job, probed) : []),
+    ...(tested ? fromTestRun(run, job, tested) : []), ...(probed ? fromProbe(run, job, probed) : []), ...(tried ? fromTrial(run, job, tried) : []),
     ...files.filter(f => f.name.endsWith('.xml')).flatMap(f => fromJUnit(run, job, f.name.replace(/\.xml$/, ''), f.text, env))
   ];
 }

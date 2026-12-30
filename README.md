@@ -4,7 +4,7 @@ Continuous improvement for continuous integration.
 
 A tool that makes the CI of many small repositories better over time and shows that it did. So far it
 measures, runs tests, and says what to do about what it finds. A judge reports whether changes serve their
-purpose. Nothing is changed or blocked yet.
+purpose, and changes meant to make CI faster can be tried and measured. Nothing is changed or blocked by itself.
 
 - [**Report**](https://github.com/curtcox/cici/tree/evidence#readme): what is red, what is changing, and what is unknown
 - [Design](docs/design.md)
@@ -27,6 +27,15 @@ which can write JUnit XML to `$CICI_JUNIT`.
 
 A result that passed earlier on exactly the same inputs is not run again, and is reported as that, not as passed.
 A failure that passes when repeated is reported as flaky and still fails the run.
+
+## Improve
+
+    node src/cli.js try <commit> --expect=-20% --why "..."      # all tests with it and without it, taking turns
+    node src/cli.js decide <commit> --to kept --why "..."       # or undone. Only one that helped can be kept
+
+What a change should gain is said before it is measured. The trial then says "better", "worse", "too small", "no difference
+seen", or "checks less" when a test is missing or fails. [Try](.github/workflows/try.yml) does the same on the machines CI uses, started
+by hand, and the report lists what came of each. The owner approves every change that is tried this way.
 
 ## Judge
 

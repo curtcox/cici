@@ -9,6 +9,7 @@ import { probe as findDefects } from '../probe.js';
 import { runTests, summary } from '../run.js';
 import { changedFiles, select } from '../select.js';
 import { readConfig } from '../suites.js';
+import { describeTrial, tryChange } from '../trial.js';
 
 const here = () => { const root = process.cwd(), tests = readConfig(root); return { root, tests, state: localState(stateDir(root)) }; };
 const save = (dir, name, value) => { if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, name), JSON.stringify(value)); } };
@@ -41,6 +42,15 @@ export async function probe({ values, argument }) {
   save(values.out, 'probe.json', found);
   console.log(`${found.independent} of ${found.probed} tests are independent. ${found.findings.length} findings in ${found.files.length} files${found.left ? `; ${found.left} files left for next time` : ''}.`);
 }
+
+async function tryOut({ values, argument }) {
+  const { root, tests } = here(), pairs = values.pairs === undefined ? undefined : Number(values.pairs);
+  const trial = await tryChange({ root, commit: argument, expected: parseFloat(values.expect), why: values.why, policy: tests.policy, pairs, log: console.log });
+  save(values.out, 'trial.json', trial);
+  console.log(describeTrial(trial));
+}
+// "try" is a word of the language, so no function can have that name.
+export { tryOut as try };
 
 export async function bisect({ values, argument }) {
   if (!argument || !values.good) throw new Error('Which test, and --good <a commit where it passes>?');
