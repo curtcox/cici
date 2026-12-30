@@ -39,6 +39,21 @@ test('a job stays failed when a flaky test may not be the reason', () => {
   assert.deepEqual(outcome([run(2, { t: 'failure' })]), ['failed'], 'nothing was uploaded');
 });
 
+test('each failed job needs its own matching flaky upload and one known failing step', () => {
+  const records = tested(2, { a: 'failure', b: 'failure' }, [{ x: 'flaky' }, { y: 'flaky' }]);
+  const [r] = records, [, long] = records.filter(e => e.kind === 'selection');
+  long.ms = 90_000;
+  assert.deepEqual(outcome(records), ['failed', 'failed'], 'both jobs fit the short upload, but neither fits the long one');
+  r.jobs[0].steps[0].ms = 90_000;
+  assert.deepEqual(outcome(records), ['flaky', 'flaky']);
+  r.jobs[0].steps.push({ name: 'Run another check', outcome: 'failed', ms: 100 });
+  assert.deepEqual(outcome(records), ['failed', 'failed'], 'there is another failed step');
+  r.jobs[0].steps.pop();
+  r.jobs[0].steps[0].ms = null;
+  long.ms = null;
+  assert.deepEqual(outcome(records), ['failed', 'failed'], 'unknown durations cannot match');
+});
+
 test('a broken job stays red through a flaky run, until it passes', () => {
   const broken = run(1, { t: 'failure' }), flaky = tested(2, { t: 'failure' }, [{ a: 'flaky' }]);
   assert.ok(found([broken, ...flaky]).includes('red/CI: t'));

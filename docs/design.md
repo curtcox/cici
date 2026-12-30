@@ -115,8 +115,8 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
   One limit: when a quick step such as a lint failed first in an old record, the later step is taken to have passed, and its date can be too late.
 - **A job that failed only because of a flaky test is `flaky`, not red.** The test is listed as work to do, and the job answers neither way: it isn't
   "fix before other work", nor a missed problem. This is read from what the job uploaded: a finished cici run in which every test that failed passed again. An upload
-  doesn't name its job, so the failing step must have lasted at least as long as the tests, and there must be as many such uploads as failed
-  jobs. Otherwise the job stays red. One limit: a job that really was broken stays red until it passes without a flake.
+  doesn't name its job, so each failed job needs exactly one failing step and a separate upload whose tests fit in that step's duration.
+  Otherwise the job stays red. One limit: a job that really was broken stays red until it passes without a flake.
 - cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version,
   platform, time zone and language. It is null when the inputs can't be known, and such a result is never reused. That
   includes a test whose code names an environment variable that is set: a digest is public, and the value could be a secret.
