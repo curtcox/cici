@@ -14,8 +14,6 @@ Design: [docs/design.md](docs/design.md).
   A judge that lets none of 29 through, or one of 46, is under 10%.
 - [ ] Decide how to go on: trial that fix with the wording for admitted losses, or leave the judge as it is and start stage 5 ^judge-both-fixes needs:decide who:curt
   Both wordings make the judge stricter. The second made another judge block copied-script-excluded 5 of 5 times.
-- [ ] Judge: check that a reviewer was shown the whole prompt before its reply counts ^judge-read-all needs:js who:claude
-  One reviewer of 117 was shown 30% of a long prompt and replied anyway. A review in CI has the prompt in its input, so this matters for agents that open it as a file.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [ ] Improve: automatic merging here, with one kept and one undone ^S5 after:judge-block needs:js who:claude

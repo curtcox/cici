@@ -79,6 +79,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   One place each for configuration, uploads and state files; the probe, test run and report in parts. It turned up three bugs, now fixed: replaced background runs went on, two suites sharing a file mixed their findings, and a changed size limit kept the judge's old score.
 - [x] Pay down more technical debt, in and outside the judge ^debt-2 needs:js who:claude done:2026-12-26
   The judge's code has one folder, src/judge, and a test shows that its fingerprint covers all of it. Records and outcomes are each defined once, and the judge's tests are split by subject. It turned up four bugs, now fixed: a brief GitHub failure lost a run's test results, two runs at once overwrote each other's local results, a stopped probe could break the next one, and `bisect` failed on suites that are only a command.
+- [x] Judge: check that a reviewer was shown the whole prompt before its reply counts ^judge-read-all needs:js who:claude done:2026-12-30
+  One reviewer of 117 was shown 30% of a long prompt and replied anyway. A review in CI has the prompt in its input, so this matters for agents that open it as a file.
+  Read from its transcript: cici cases score --prompts --transcripts. The judge is unchanged, so its measurement still holds.
 
 ## For the owner
 

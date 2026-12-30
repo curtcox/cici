@@ -3,11 +3,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describeScore, measurement, readCases, replyName, reviewOf, scoreCases, worseThan } from '../cases.js';
 import { newestVerdicts, recentCommits, testsGone, unprovenChecks } from '../commits.js';
+import { readJson } from '../files.js';
 import { readChange } from '../judge/change.js';
 import { judge as decideOn } from '../judge/judge.js';
 import { progress } from '../judge/progress.js';
 import { examine } from '../judge/rules.js';
 import { costRecord, verdictRecord } from '../records.js';
+import { shownBy } from '../shown.js';
 import { judgeVersion } from '../version.js';
 
 const readIf = file => (existsSync(file) ? readFileSync(file, 'utf8') : null);
@@ -66,22 +68,38 @@ function prepare(list, reply, { policy, out }) {
   console.log(`Wrote ${waiting.length} prompts`);
 }
 
-function score(list, reply, { policy, save, model, totals }) {
+function score(list, reply, { policy, save, model, totals, transcripts }) {
   if (save && !model) throw new Error('Which --model replied?');
   const result = scoreCases(list, reply, policy);
   if (!totals) for (const w of result.wrong) console.log(`${w.label.padEnd(9)} ${w.decision.padEnd(10)} ${w.name}: ${w.why}`);
   console.log(describeScore(result, policy));
   if (!save) return;
-  const now = measurement({ score: result, policy, model, at: new Date().toISOString(), hideCases: totals });
-  const worse = existsSync(save) ? worseThan(now, JSON.parse(readFileSync(save, 'utf8'))) : [];
-  if (worse.length) throw new Error(`Not saved, because it is worse than before: ${worse.join('; ')}`);
+  const now = measurement({ score: result, policy, model, at: new Date().toISOString(), hideCases: totals, shown: Boolean(transcripts) });
+  const worse = worseThan(now, readJson(save));
+  if (worse.length) throw new Error(`Not saved: ${worse.join('; ')}`);
   writeFileSync(save, `${JSON.stringify(now, null, 1)}\n`);
   console.log(`Saved ${save}`);
 }
 
+/** The replies in a folder. With transcripts, one whose reviewer wasn't shown its whole prompt is left out, as if it had never come. */
+function repliesIn({ replies: dir, prompts, transcripts }) {
+  if (Boolean(prompts) !== Boolean(transcripts)) throw new Error('--prompts and --transcripts go together');
+  const shown = transcripts ? shownBy(prompts, transcripts) : () => 1, refused = new Map();
+  const reply = name => {
+    const text = dir ? readIf(join(dir, `${name}.json`)) : null, part = text == null ? 1 : shown(name);
+    if (part === 1) return text;
+    refused.set(name, part);
+    return null;
+  };
+  return { reply, refused };
+}
+
 export function cases({ values, argument, config }) {
-  const { policy } = config(), reply = name => (values.replies ? readIf(join(values.replies, `${name}.json`)) : null);
-  if (argument === 'prepare') return prepare(readCases(values.cases), reply, { policy, ...values });
-  if (argument === 'score' && values.replies) return score(readCases(values.cases), reply, { policy, ...values });
-  throw new Error('cases prepare --out <dir>, or cases score --replies <dir>');
+  const { policy } = config(), run = { prepare, score: values.replies && score }[argument];
+  if (!run) throw new Error('cases prepare --out <dir>, or cases score --replies <dir>');
+  const { reply, refused } = repliesIn(values);
+  try { run(readCases(values.cases), reply, { policy, ...values }); } finally {
+    // Rounded down, so that nearly all of a prompt is never called all of it.
+    for (const [name, part] of refused) console.log(`Not counted: the reviewer of ${name} was shown ${Math.floor(part * 100)}% of its prompt`);
+  }
 }

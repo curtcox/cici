@@ -212,6 +212,7 @@ haven't seen the prompt.
 | Generated files aren't read if a CI job rebuilds and compares them, and no pass without that job's pass | 16 of twistedpear's recent commits change two bundles of up to 22 MB. 11 of them now fit. That job failed in 54 of 85 recorded runs, so many will stay "incomplete" until it is reliably green | A generated file hides something the job missed |
 | Without a reviewer, a verdict is "incomplete" | Nobody judged the purpose | Never |
 | A test fails when the judge changes without a new measurement | Otherwise an old score would stand for a new judge | Small wording changes become too costly to measure |
+| A reviewer's transcript shows whether it saw its whole prompt, not a code in the prompt that it has to repeat | A code changes what the judge says, so every case would need a new review, and it proves only that one line was seen | Reviewers whose transcripts can't be had |
 | CI pins the judge to a commit and reads commits as data | A change can't alter the judge that judges it | The App makes the pin unnecessary |
 | A test with inputs that can't be known always runs | Falling back to more is the safe side, and it prevented 1 miss in 24 | Such tests are most of the time and never fail |
 | cici's CI runs everything, chosen tests first, and once without cici | Shows selection misses, and a broken runner can't hide failures | The suite takes minutes, not seconds |

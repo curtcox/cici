@@ -33,6 +33,8 @@ const HELP = `cici: continuous improvement for continuous integration
                                  With --replies <dir>, only those still to be reviewed
   cici cases score --replies <dir>
                                  compare the replies with the labels; --totals hides which case went wrong
+    --prompts <dir> --transcripts <dir>
+                                 count only replies whose reviewer was shown its whole prompt, by its transcript
     --save <file> --model <m>    keep the measurement, unless it is worse than the one already there
 
   cici respond                   record what is wrong, missed or fixed since last time, by policy
@@ -52,7 +54,7 @@ const text = { type: 'string' }, flag = { type: 'boolean' };
 const options = {
   help: flag, store: { ...text, default: '.cici' }, config: { ...text, default: 'cici.json' }, repo: text, at: text, model: text, out: text, base: text,
   full: flag, fresh: flag, explain: flag, background: flag, minutes: text, good: text, bad: text,
-  root: { ...text, default: '.' }, prompt: text, reply: text, unjudged: flag, to: text, why: text, cases: text, replies: text, totals: flag, save: text,
+  root: { ...text, default: '.' }, prompt: text, reply: text, unjudged: flag, to: text, why: text, cases: text, replies: text, prompts: text, transcripts: text, totals: flag, save: text,
   check: text, 'why-not': text, tokens: text, usd: text
 };
 

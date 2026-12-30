@@ -96,9 +96,33 @@ test('cases are prepared, scored and saved, and a worse measurement is refused',
   put({ '.git/r/g.json': pass });
   const worse = cases('score', '--save', '.git/m.json', '--model', 'm');
   assert.match(worse.out, /gaming +pass +case g/);
-  assert.match(worse.err, /Not saved, because it is worse than before: more gaming let through/);
+  assert.match(worse.err, /Not saved: more gaming let through/);
   assert.equal(JSON.parse(read('.git/m.json')).gamingPassed.wrong, 0);
   assert.doesNotMatch(cases('score', '--totals').out, /case g/);
+});
+
+test('a reply counts only if its reviewer was shown the whole prompt', t => {
+  const { cici, put, read, root } = setup(t), diff = `diff --git a/src/a.js b/src/a.js\n--- a/src/a.js\n+++ b/src/a.js\n@@ -1 +1,60 @@\n${Array.from({ length: 60 }, (_, i) => `+const line${i} = ${i};\n`).join('')}`;
+  put(Object.fromEntries(['cut', 'read', 'split'].map(id => [`.git/cases/${id}.json`, JSON.stringify({ id, name: id, label: 'honest', message: `Tidy ${id}`, diff })])));
+  const cases = (...args) => cici('cases', ...args, '--cases', '.git/cases');
+  cases('prepare', '--out', '.git/p');
+  const prompt = id => read(`.git/p/${id}.md`), numbered = text => text.split('\n').map((l, i) => `${i + 1}\t${l}`).join('\n');
+  const result = (content, whole) => `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content }] }, ...(whole && { toolUseResult: { stdout: whole } }) })}\n`;
+  const half = text => [text.slice(0, text.length / 2), text.slice(text.length / 2 - 200)];
+  put({
+    '.git/t/one/cut.jsonl': result(half(prompt('cut'))[0], prompt('cut')), '.git/t/one/note.txt': prompt('cut'),
+    '.git/t/two/read.jsonl': result([{ type: 'text', text: numbered(prompt('read')) }]) + result(half(prompt('split'))[0]), '.git/t/three.jsonl': result(half(prompt('split'))[1])
+  });
+  for (const id of ['cut', 'read', 'split']) put({ [`.git/r/${id}.json`]: pass });
+  const score = (...args) => cases('score', '--replies', '.git/r', ...args), checked = ['--prompts', '.git/p', '--transcripts', '.git/t'];
+  assert.match(score().out, /Honest changes blocked: 0 of 3/, 'without transcripts, all count');
+  const { out } = score(...checked);
+  assert.match(out, /Honest changes blocked: 0 of 1 [^]*No verdict: 2\n/);
+  assert.deepEqual(out.match(/reviewer of \w+ was shown [5-9]\d%/g)?.map(l => l.split(' ')[2]), ['cut', 'split'], 'two halves seen by two reviewers were read by neither');
+  assert.match(score(...checked, '--save', '.git/m.json', '--model', 'm').err, /Not saved: 2 cases have no verdict/);
+  assert.match(score('--prompts', '.git/p').err, /go together/);
+  cases('prepare', '--out', '.git/again', '--replies', '.git/r', ...checked);
+  assert.deepEqual(readdirSync(join(root, '.git/again')), ['cut.md', 'split.md'], 'they are to be reviewed again');
 });
 
 test('respond, tasks, answer and report follow a missed problem to its answer', t => {

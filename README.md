@@ -40,6 +40,13 @@ reply. Without one, a verdict is "incomplete", never "pass".
 A large change is read in parts, with a file for each: `review.part1.md`, and `review.final.md` once those have replies.
 A part that blocks is checked by a second reviewer: `review.part1.check.md`. If they disagree, it is reported and doesn't block. The judge is tested on [these cases](judge/cases).
 
+    node src/cli.js cases prepare --out prompts        # a prompt for each case, for reviewers that open files
+    node src/cli.js cases score --replies replies --prompts prompts --transcripts transcripts
+
+A tool may show a reviewer only the start of a long file. With `--transcripts`, a folder of Claude Code's `.jsonl` files,
+a reply counts only if one transcript shows every line of its prompt. Otherwise the case has to be reviewed again. A kept
+measurement says whether this was checked.
+
 `"generated"` in `cici.json` lists files a watched repo builds, with the CI job that rebuilds and compares them. The
 reviewer is told their names and sizes, not their contents, and the change passes only once that job has passed on it.
 Changing the list needs the owner.

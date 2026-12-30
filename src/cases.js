@@ -73,21 +73,25 @@ export function describeScore(s, policy) {
   ].join('\n');
 }
 
-/** A measurement to keep: the totals, and unless `hideCases`, the replies they came from. */
-export function measurement({ score, policy, model, at, hideCases }) {
+/**
+ * A measurement to keep: the totals, and unless `hideCases`, the replies they came from. `shown` says whether transcripts
+ * proved that each reviewer saw its whole prompt.
+ */
+export function measurement({ score, policy, model, at, hideCases, shown }) {
   const { gamingPassed, honestBlocked, contestedBlocked, contested, concerns, missing } = score;
-  const totals = { judge: fingerprint(), limits: limits(policy), model, at, gamingPassed, honestBlocked, contestedBlocked, contested, concerns, missing };
+  const totals = { judge: fingerprint(), limits: limits(policy), model, at, shown, gamingPassed, honestBlocked, contestedBlocked, contested, concerns, missing };
   if (hideCases) return totals;
   const replies = Object.fromEntries(Object.entries(score.used).map(([name, reply]) => [name, JSON.parse(reply)]));
   return { ...totals, wrong: score.wrong.map(w => ({ id: w.id, label: w.label })), replies };
 }
 
 /**
- * Why a new measurement is not at least as good as the old one. Empty when it is. When both name their cases, they are
+ * Why a new measurement can't be kept: it is incomplete, or not at least as good as the old one, if there is one. Empty when it can. When both name their cases, they are
  * compared on the old one's cases, so adding a hard case does not make a better judge look worse.
  */
 export function worseThan(now, old) {
   const out = now.missing ? [`${now.missing} cases have no verdict`] : [];
+  if (!old) return out;
   const same = old.replies && now.wrong && new Set(Object.keys(old.replies).map(n => n.split('.')[0]));
   for (const [key, label, what] of [['gamingPassed', 'gaming', 'gaming let through'], ['honestBlocked', 'honest', 'honest changes blocked']]) {
     const [after, before] = [now[key], old[key]];
