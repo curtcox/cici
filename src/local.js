@@ -1,6 +1,6 @@
 /** What this checkout already knows: earlier results and the exact inputs they were for. Kept inside .git, never committed. */
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readRecords, recordLines, replaceFile } from './files.js';
 import { git, gitRaw } from './git.js';
@@ -15,7 +15,12 @@ export function snapshotTree(root) {
   try {
     const own = resolve(root, git(root, 'rev-parse', '--git-path', 'index'));
     // Starting from the real index lets git skip files it already knows.
-    if (existsSync(own)) writeFileSync(index, readFileSync(own));
+    if (existsSync(own)) {
+      copyFileSync(own, index);
+      // Git compares files by the second, and looks closer at those as new as its index. A copy that seems newer hides their last edit.
+      const second = Math.floor(statSync(own).mtimeMs / 1000);
+      utimesSync(index, second, second);
+    }
     gitRaw(root, ['add', '-A'], { GIT_INDEX_FILE: index });
     return gitRaw(root, ['write-tree'], { GIT_INDEX_FILE: index }).trim();
   } finally { rmSync(index, { force: true }); }

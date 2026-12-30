@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { backgroundStatus, startBackground } from '../src/background.js';
 import { bisect } from '../src/bisect.js';
-import { stateDir } from '../src/local.js';
+import { snapshotTree, stateDir } from '../src/local.js';
 import { runTests } from '../src/run.js';
 import { outcomes, repository, source, tests, until } from './fixture.js';
 
@@ -36,6 +36,17 @@ test('a background run compares with the commit its base meant when it started',
   assert.equal(status.state, 'failed', status.message);
   assert.match(status.message, /1 test files not run: nothing they use differs from [0-9a-f]{8}\.\n[^]*FAILED {2}a\.test\.js > a$/);
   assert.throws(() => startBackground(repo.root, { base: 'nowhere', scope: 'selected' }), /nowhere/, 'at once, not in a status read later');
+});
+
+test('a snapshot has an edit of the same length that was made in the same second as the last commit', t => {
+  const repo = repository(t, source), old = new Date('2026-01-01');
+  // The times git would see then, without having to be that quick.
+  const age = () => { for (const file of ['src/a.js', '.git/index']) utimesSync(join(repo.root, file), old, old); };
+  repo.git('config', 'core.trustctime', 'false');
+  age(); repo.git('update-index', '--refresh'); age();
+  const before = snapshotTree(repo.root);
+  repo.put({ 'src/a.js': 'export const a = 2;' }); age();
+  assert.notEqual(snapshotTree(repo.root), before);
 });
 
 test('a newer background run replaces the older one', async t => {
