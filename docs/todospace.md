@@ -1,8 +1,7 @@
 # Proposal: convert todospace to cici
 
-2026-12-30, for the owner to decide. todospace would be the first repository, besides this one, whose tests cici runs. **Nothing has been changed
-on todospace's `main`.** Step 1 began on 2026-12-30. The owner agreed to step 2 the same day, and it is ready on todospace's
-branch `claude/eager-mccarthy-nb32eg`. Step 3 is still to be decided.
+2026-12-30. todospace is the first repository, besides this one, whose tests cici runs. **Steps 1 and 2 are in place:** the owner agreed to both, and
+cici's job has been on todospace's `main` since 2026-12-30 (`dd82c51`). It is compared with `ci.yml` until 2027-01-13. Step 3 is still to be decided.
 
 ## Why todospace
 
