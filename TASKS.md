@@ -47,10 +47,17 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
   Both are looked for in the top node_modules, and imports of the workspace's own packages count as unknown. todospace works only through "command", without selection.
   Also: `cici test --full` runs everything, and still stops when there is no base to compare with, as in a checkout of one commit.
 
+## todospace
+
+- [ ] Compare cici's job with todospace's own tests, commit by commit ^todospace-agree needs:js who:claude start:2027-01-13
+  Two weeks of runs on main. Any commit that cici passed and `ci: test` failed stops the trial (docs/todospace.md). The other way round, look for a flaky test.
+
 ## For the owner
 
-- [ ] Decide whether todospace goes on to step 2, running cici beside its tests ^todospace-decide needs:decide who:curt
-  The proposal: docs/todospace.md. Step 1, measuring only, was agreed to and begun on 2026-12-30.
+- [x] Decide whether todospace goes on to step 2, running cici beside its tests ^todospace-decide needs:decide who:curt done:2026-12-30
+  The proposal: docs/todospace.md. The owner chose: yes, step 2.
+- [ ] Decide whether todospace's deployment waits for cici instead of its own test steps ^todospace-step3 after:todospace-agree needs:decide who:curt start:2027-01-13
+  Step 3 of docs/todospace.md. In todospace's own list it is ^cici-decide.
 - [x] Decide whether cici measures cronly, report-only ^cronly-decide after:S6 needs:decide who:curt done:2026-12-30
   The proposal: docs/cronly.md, step 1.
   The owner chose: yes, step 1.

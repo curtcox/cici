@@ -1,7 +1,8 @@
 # Proposal: convert todospace to cici
 
 2026-12-30, for the owner to decide. todospace would be the first repository, besides this one, whose tests cici runs. **Nothing has been changed
-in todospace.** Step 1 began on 2026-12-30: the owner agreed to it. Steps 2 and 3 are still to be decided.
+on todospace's `main`.** Step 1 began on 2026-12-30. The owner agreed to step 2 the same day, and it is ready on todospace's
+branch `claude/eager-mccarthy-nb32eg`. Step 3 is still to be decided.
 
 ## Why todospace
 
@@ -67,4 +68,12 @@ All 153 runs since 21 December were read, with no gaps.
 - **11 of 147 runs on `main` failed, 6 of them at the browser tests.** The run's record says only which step failed, not which test, and that is what step 2 would add.
 - `deploy` is new and has run 8 times. The first failed because its secrets weren't set, and passed when run again.
 
-Which steps were skipped isn't recorded for these 153 runs, because cici learned that an hour later.
+## Step 2, as built
+
+`.github/workflows/cici.yml` and `cici.json`, in todospace. The job runs on every push, has no secrets, and nothing waits for it.
+
+- **One suite at a time,** because `ci.yml` gives the browser tests the machine to themselves. Side by side they could fail for want of it, and the two would seem to disagree.
+- **A test that fails and then passes when run again still fails cici's job.** `ci.yml` runs it once. So the two can differ over a flaky test, and that is a finding, not a mistake of cici's.
+- When pushes to `main` come quickly, `ci.yml` leaves out all but the newest, and cici's job runs for each. Only commits that both ran are compared.
+
+Which steps were skipped isn't recorded for the 153 runs of step 1, because cici learned that an hour later.
