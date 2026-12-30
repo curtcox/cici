@@ -110,6 +110,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   The first two collections with the wider window each used 20 requests for four repositories. A cici test job retried four days later kept both attempts and both test uploads. Its collection used 24 requests and published the report. [Late rerun](https://github.com/curtcox/cici/actions/runs/51956687171/attempts/2) and [collection](https://github.com/curtcox/cici/actions/runs/52862067010).
   The retry uncovered three wrong answers: the latest test count moved from 195 to 99, runner time included 28 seconds from jobs that did not rerun, and the original push acquired a four-day latency sample.
   Those are repaired. A late retry also stays out of current red status once a newer workflow has answered.
+- [x] Check live collection rate limits and protect repositories from one another's backlog ^collection-rate-limits needs:js who:claude done:2026-12-30
+  The live collector used 22 requests for all four repositories and published successfully. The preceding hour recorded 454 requests and no throttles. The last response reported 4,694 requests left. [Collection](https://github.com/curtcox/cici/actions/runs/52864400776).
+  Simulated GitHub responses reproduced requests made during a shared cooldown, unnecessary retries on permission denials, and a busy repository leaving too little for the next. The collector now shares requests and time, starts with the repositories that have waited longest, and carries the workflow token's cooldown across collections.
 
 ## For the owner
 
