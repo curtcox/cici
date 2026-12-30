@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 00:42 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 03:09 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 1 worse, 3 the same, 8 with too few runs to say.
 
@@ -28,7 +28,7 @@ Evidence up to 2026-12-30 00:42 UTC. "Recent" means the last 14 days.
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 2547 ms)
   - test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (takes 1346 ms)
 - curtcox/cici, repeats. Skip it when nothing changed, and check outside inputs separately:
-  - Collect (9 runs of 3a91d83b)
+  - Collect (10 runs of 3a91d83b)
 - curtcox/twistedpear, worse. Find what changed, in the normal order of work:
   - CI telemetry: time (worse than the period before)
 
@@ -72,7 +72,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 135 | 17.5 s | 19 s | 0% | 59.8 min | 59.8 min |
+| curtcox/cici | 137 | 17.5 s | 19 s | 0% | 1 h | 1 h |
 | curtcox/twistedpear | 31 | 1.8 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -81,7 +81,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit | Slowest |
 |---|---|---|---|
-| curtcox/cici | 102 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (3.5 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.9 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.8 s) |
+| curtcox/cici | 102 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (3.2 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.9 s)<br>test/background.test.js &#62; bisect finds the commit that broke a test written later (1.4 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
@@ -102,7 +102,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 62 | 7 | 4 | 4 | 47 | 2 | 0 |
+| curtcox/cici | 63 | 7 | 4 | 4 | 48 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
@@ -124,7 +124,7 @@ Either the job is flaky, or it depends on something outside the repo.
 
 | Repo | Workflow | Commit | Runs | Runner time after the first | When |
 |---|---|---|---|---|---|
-| curtcox/cici | Collect | `3a91d83b` | 9 | 2.4 min | 2026-12-28 to 2026-12-29 |
+| curtcox/cici | Collect | `3a91d83b` | 10 | 2.7 min | 2026-12-28 to 2026-12-30 |
 | curtcox/cici | Collect | `f5971fd9` | 5 | 1.1 min | 2026-12-26 to 2026-12-27 |
 | curtcox/twistedpear | Nightly | `4b679e44` | 122 | 570 h | 2026-08-29 to 2026-12-29 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 18 | 5 h | 2026-08-31 to 2026-12-28 |
