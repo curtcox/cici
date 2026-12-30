@@ -1,6 +1,7 @@
 /** Turns one repository's evidence into the answers the report gives. */
 import { newestVerdicts } from './commits.js';
 import { median } from './median.js';
+import { findMisses, jobsOf, passedElsewhere } from './misses.js';
 import { bad, decisive, failed, passed } from './outcomes.js';
 import { DAY } from './time.js';
 
@@ -73,13 +74,17 @@ function trends(byWorkflow, now, policy) {
   });
 }
 
-/** Jobs that both passed and failed on one commit. The cause is a flake or something outside the repository. */
+/**
+ * Jobs that both passed and failed on one commit, or failed at a command that passed there in another workflow. The
+ * cause is a flake or something outside the repository.
+ */
 function unstableJobs(runs) {
-  const seen = runs.flatMap(r => r.jobs.filter(decisive).map(j => ({ workflow: r.workflow, name: j.name, commit: r.commit, outcome: j.outcome })));
-  const repeated = groups(seen, j => `${j.workflow}\n${j.name}\n${j.commit}`).filter(g => g.length > 1);
-  const mixed = repeated.filter(g => g.some(failed) && g.some(passed));
-  const jobs = groups(mixed.flat(), j => `${j.workflow}\n${j.name}`).map(g => ({
-    workflow: g[0].workflow, name: g[0].name, commits: new Set(g.map(j => j.commit)).size, failed: g.filter(failed).length, runs: g.length
+  const seen = jobsOf(runs).filter(decisive), onCommit = Map.groupBy(seen, j => j.commit);
+  const repeated = groups(seen, j => `${j.path}\n${j.name}\n${j.commit}`)
+    .map(g => ({ job: g[0], all: [...new Set([...g, ...g.flatMap(j => passedElsewhere(j, onCommit.get(j.commit)))])] })).filter(g => g.all.length > 1);
+  const mixed = repeated.filter(g => g.all.some(failed) && g.all.some(passed)), sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
+  const jobs = groups(mixed, g => `${g.job.path}\n${g.job.name}`).map(g => ({
+    workflow: g[0].job.workflow, name: g[0].job.name, commits: g.length, failed: sum(g, x => x.all.filter(failed).length), runs: sum(g, x => x.all.length)
   })).sort((a, b) => b.failed - a.failed);
   return { jobs, repeated: repeated.length };
 }
@@ -129,6 +134,8 @@ export function analyze(records, { policy, now = Date.now() }) {
   const recent = runs.filter(r => time(r.at) >= from);
   const onMain = recent.filter(r => r.onDefault);
   const collections = past.filter(r => r.kind === 'collection');
+  // A stored miss was right when it was found. Runs read since then can show that it was a flake.
+  const missed = new Set(runs.length ? findMisses(runs[0].repo, runs).map(m => m.key) : []);
   return {
     recentRuns: recent.length, first: runs[0]?.at ?? null,
     workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
@@ -141,7 +148,7 @@ export function analyze(records, { policy, now = Date.now() }) {
     completeSince: collections.find(c => c.outcome === 'passed')?.since ?? null,
     costs: past.filter(r => r.kind === 'cost'),
     selection: selections(past, from), testFindings: testFindings(past), probe: past.findLast(r => r.kind === 'probe') ?? null,
-    misses: past.filter(r => r.kind === 'miss').map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${m.jobs.length} jobs passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
+    misses: past.filter(r => r.kind === 'miss' && (r.foundBy !== 'default branch' || missed.has(r.key))).map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${m.jobs.length} jobs passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
     // The newest trial of each change.
     experiments: groups(past.filter(r => r.kind === 'experiment'), r => r.tried).map(g => g.at(-1)),
     responses: past.filter(r => r.kind === 'response'), verdicts: newestVerdicts(past)

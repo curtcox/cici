@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
-import { currentFindings, findMisses, proposals, respond, responsePolicy, selectionMisses } from '../src/respond.js';
+import { findMisses, selectionMisses } from '../src/misses.js';
+import { currentFindings, proposals, respond, responsePolicy } from '../src/respond.js';
 import { fromProbe, fromTestRun } from '../src/uploads.js';
 import { at, policy, run } from './helpers.js';
 
@@ -41,6 +42,22 @@ test('a flake, a pull request, and a check that never passed are not missed prob
   assert.deepEqual(findMisses('o/r', [run(1, { x: 'success' }), run(2, { x: 'failure' }, { id: 5 }), run(2, { x: 'success' }, { id: 5, attempt: 2 })]), []);
   assert.deepEqual(findMisses('o/r', [run(1, { x: 'success' }), run(2, { x: 'failure' }, { event: 'pull_request' })]), []);
   assert.deepEqual(findMisses('o/r', [run(1, { x: 'failure' }), run(2, { x: 'failure' })]), []);
+});
+
+test('a command that passed in another workflow on the same commit is flaky, not missed', () => {
+  const job = (day, name, step, outcome, os = 'linux') => { const r = run(day, { [name]: outcome === 'failed' ? 'failure' : 'success' }, { name, id: `${day}-${name}` }); Object.assign(r.jobs[0], { os, steps: [{ name: step, outcome, ms: 20_000 }] }); return r; };
+  const both = (step, os) => [job(1, 'CI', step, 'passed'), job(1, 'Deploy', step, 'passed', os), job(2, 'CI', step, 'passed'), job(2, 'Deploy', step, 'failed', os)];
+  const found = runs => { const past = [...runs, ...findMisses('o/r', runs)]; return findings(past, ms(3)).filter(f => ['missed', 'flaky'].includes(f.finding)).map(f => `${f.finding} ${f.subject}, ${f.detail.slice(0, 13)}`); };
+  assert.deepEqual(found(both('Run npm test')), ['flaky Deploy: Deploy, failed 1 of 2']);
+  assert.deepEqual(found(both('Test')), ['missed commit c2, 1 jobs passed'], 'a name someone chose can hide another command');
+  assert.deepEqual(found(both('Run npm test', 'windows')), ['missed commit c2, 1 jobs passed'], 'another system');
+  assert.deepEqual(found([...both('Run npm test').slice(0, 2), job(2, 'CI', 'Run npm test', 'failed'), job(2, 'Deploy', 'Run npm test', 'failed')]), ['missed commit c2, 2 jobs passed'], 'broken in both');
+});
+
+test('a missed problem is dropped once a later run shows that it was a flake', () => {
+  const runs = [run(1, { x: 'success' }), run(2, { x: 'failure' }, { id: 5 })], stored = findMisses('o/r', runs), again = run(2, { x: 'success' }, { id: 5, attempt: 2 });
+  const missed = records => findings(records, ms(3)).filter(f => f.finding === 'missed').length;
+  assert.deepEqual([missed([...runs, ...stored]), missed([...runs, again, ...stored])], [1, 0]);
 });
 
 test('uploads are untrusted: unknown outcomes are errors and odd shapes are refused', () => {

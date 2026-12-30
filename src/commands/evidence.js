@@ -4,12 +4,13 @@ import { join } from 'node:path';
 import { analyze } from '../analyze.js';
 import { collect as collectRepo } from '../collect.js';
 import { github } from '../github.js';
+import { findMisses, selectionMisses } from '../misses.js';
 import { passed } from '../outcomes.js';
 import { DEFAULTS } from '../policy.js';
 import { openStore, publishStore } from '../publish.js';
 import { costRecord } from '../records.js';
 import { report as render } from '../report.js';
-import { currentFindings, findMisses, respond as respondTo, selectionMisses } from '../respond.js';
+import { currentFindings, respond as respondTo } from '../respond.js';
 
 export function respond({ config, store }) {
   const { repos, policy, responses } = config(), evidence = store(), now = Date.now();
