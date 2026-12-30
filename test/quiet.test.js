@@ -24,6 +24,12 @@ test('a repository is quiet when no new commit was seen for weeks, whatever runs
   assert.equal(quiet([], on(22)), null);
 });
 
+test('a historical view counts only completed repeats toward a quiet repository’s runner time', () => {
+  const original = run(1, { unit: 'success' }), pending = nightly(22, 'success', { end: at(23) });
+  assert.deepEqual(quiet([original, pending], on(22)), { since: at(1), runs: 0, runnerMs: 0 });
+  assert.deepEqual(quiet([original, pending], on(23)), { since: at(1), runs: 1, runnerMs: pending.runnerMs });
+});
+
 test('a bot\'s branch is not someone at work, and a person\'s branch is, as is a bot\'s change once it is merged', () => {
   const later = (branch, event = 'pull_request') => quiet([run(1, { unit: 'success' }), run(15, { unit: 'success' }, { branch, event })], on(25));
   assert.equal(later('dependabot/npm/x').since, at(1));

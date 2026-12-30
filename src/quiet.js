@@ -13,7 +13,7 @@ export function quiet(runs, { policy, now }) {
   let since = null;
   for (const r of runs) if (!BOT.test(r.branch ?? '') && !seen.has(r.commit)) { seen.add(r.commit); since = r.at; }
   if (since === null || now - Date.parse(since) < policy.quietDays * DAY) return null;
-  const later = runs.filter(r => r.at > since && r.event !== 'push');
+  const later = runs.filter(r => r.at > since && r.event !== 'push' && Date.parse(r.endedAt ?? r.at) <= now);
   return { since, runs: later.length, runnerMs: later.reduce((sum, r) => sum + r.runnerMs, 0) };
 }
 

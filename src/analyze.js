@@ -163,7 +163,8 @@ function asOf(record, now) {
 /** @param {object[]} records one repository's evidence, oldest first */
 export function analyze(records, { policy, now = Date.now() }) {
   const known = records.filter(r => time(r.at) <= now);
-  const pending = new Set(known.filter(r => r.kind === 'run' && time(r.endedAt) > now).map(r => r.key.slice('run/'.length)));
+  const started = known.filter(r => r.kind === 'run');
+  const pending = new Set(started.filter(r => time(r.endedAt) > now).map(r => r.key.slice('run/'.length)));
   const past = known.filter(r => {
     if (r.kind === 'run') return !pending.has(r.key.slice('run/'.length));
     // Pull requests can upload their own results. Use default-branch uploads from completed attempts.
@@ -178,7 +179,7 @@ export function analyze(records, { policy, now = Date.now() }) {
   // A stored miss was right when it was found. Runs read since then can show that it was a flake.
   const missed = new Set(runs.length ? findMisses(runs[0].repo, runs).map(m => m.key) : []);
   return {
-    quiet: quiet(runs, { policy, now }), recentRuns: recent.length, first: runs[0]?.at ?? null,
+    quiet: quiet(started, { policy, now }), recentRuns: recent.length, first: runs[0]?.at ?? null,
     workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
     redShare: main.length && runs.length ? Math.max(...main.map(w => redMs(w, from, now))) / (now - from) : null,
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),
