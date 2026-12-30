@@ -58,9 +58,15 @@ export function history(results) {
   return { byFile, byDigest };
 }
 
+/** Variables that change how a program runs without its code naming them. None of them holds a secret. */
+const AMBIENT = ['NODE_ENV', 'NODE_OPTIONS', 'TZ', 'LANG', 'LC_ALL'];
+/** Adapters set this one, always to the same. */
+const FIXED = 'CI';
+
 /**
  * Names the exact inputs of a test file, or null when they cannot be known. Two equal digests mean the same test
- * code, the same code under it, the same dependencies and settings, and the same kind of machine.
+ * code, the same code under it, the same dependencies and settings, and the same kind of machine. Digests are
+ * published, and any other variable could be a secret, so a test that uses one that is set has no digest.
  */
 export function digester({ root, graph, repo }) {
   const hashes = new Map();
@@ -71,9 +77,10 @@ export function digester({ root, graph, repo }) {
   const always = [...shared(graph, repo).keys()];
   return (suite, file) => {
     const reach = graph.closure(file);
-    if (suite.always || reach.open) return null;
+    const setHere = [...reach.env].some(name => name === '*' || (process.env[name] !== undefined && name !== FIXED && !AMBIENT.includes(name)));
+    if (suite.always || reach.open || setHere) return null;
     const { files, ...settings } = suite, sum = createHash('sha256');
-    sum.update(JSON.stringify([process.version, process.platform, process.arch, settings]));
+    sum.update(JSON.stringify([process.version, process.platform, process.arch, settings, AMBIENT.map(name => process.env[name] ?? null)]));
     for (const f of [...new Set([...always, ...reach.files.keys()])].sort()) sum.update(`${f}\0${hash(f)}\n`);
     return `sha256:${sum.digest('hex')}`;
   };

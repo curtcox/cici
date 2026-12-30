@@ -18,6 +18,26 @@ test('a result is reused only for identical inputs, and is never called passed',
   assert.equal(outcomes(await go(repo, { scope: 'full', fresh: true }))['b.test.js > b'], 'passed');
 });
 
+test('a result is not reused when an environment variable that the test uses may differ', async t => {
+  const set = (name, value) => { const old = process.env[name]; if (value === undefined) delete process.env[name]; else process.env[name] = value; return old; };
+  const zone = set('TZ', 'UTC');
+  t.after(() => { set('CICI_TEST_MODE'); set('TZ', zone); });
+  const repo = repository(t, {
+    'src/mode.js': 'export const mode = process.env.CICI_TEST_MODE;', 'named.test.js': tests({ n: `assert.notEqual(mode, 'bad');` }, `import { mode } from './src/mode.js';`),
+    'any.test.js': tests({ a: 'assert.ok(all.PATH);' }, 'const all = { ...process.env };'), 'imported.test.js': tests({ i: 'assert.ok(env.PATH);' }, `import { env } from 'node:process';`),
+    'none.test.js': tests({ o: 'assert.ok(process.env.CI);' })
+  });
+  const all = async () => { const o = outcomes(await go(repo, { scope: 'full' })); return ['named.test.js > n', 'any.test.js > a', 'imported.test.js > i', 'none.test.js > o'].map(name => o[name]); };
+  assert.deepEqual(await all(), ['passed', 'passed', 'passed', 'passed']);
+  assert.deepEqual(await all(), ['reused', 'passed', 'passed', 'reused']);
+  set('CICI_TEST_MODE', 'bad');
+  assert.deepEqual(await all(), ['failed', 'passed', 'passed', 'reused']);
+  set('CICI_TEST_MODE');
+  assert.deepEqual(await all(), ['reused', 'passed', 'passed', 'reused'], 'what passed without the variable still stands');
+  set('TZ', 'Asia/Tokyo');
+  assert.deepEqual(await all(), ['passed', 'passed', 'passed', 'passed'], 'every program can depend on the time zone');
+});
+
 test('what was left out is reported as not run, and a full run shows what selection missed', async t => {
   const repo = repository(t, source);
   repo.put({ 'src/b.js': 'export const b = 2;' }); repo.commit('break b');

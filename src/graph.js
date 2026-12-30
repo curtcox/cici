@@ -13,6 +13,8 @@ const IMPORT = /(?:^|[;}\n])\s*(?:import|export)\b(?:[^'"`;()]*?\bfrom\s*|\s*)([
 /** Text that could be a module's name. Anything else was an ordinary string beside the word "import". */
 const SPECIFIER = /^[@\w.#~$][\w./@~+#$?=&:-]*$/;
 const COMPUTED = /(?<![.\w'"`])(?:import|require)\s*\(\s*(?!['"`][^'"`$\n]*['"`]\s*[,)])(?!\s*\))|import\.meta\.glob|getBuiltinModule|createRequire/;
+/** A named variable of the environment, or without a name, any of them. */
+const ENVIRONMENT = /\b(?:process|import\.meta)\.env\b(?:\s*(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)|\s*(?:\?\.\s*)?\[\s*(['"])([\w$]+)\2\s*\])?/g;
 
 /** @param {string} root @param {string[]} files repository paths */
 export function graph(root, files) {
@@ -29,16 +31,18 @@ export function graph(root, files) {
   const missing = (from, spec) => ENDINGS.map(end => posix.normalize(posix.join(posix.dirname(from), spec)) + end);
   function look(file) {
     if (cache.has(file)) return cache.get(file);
-    const found = { deps: new Set(), open: null };
+    const found = { deps: new Set(), env: new Set(), open: null };
     cache.set(file, found);
     if (!CODE.test(file) || !known.has(file)) return found;
     let source;
     try { source = readFileSync(join(root, file), 'utf8'); } catch { found.open = `${file} cannot be read`; return found; }
     const open = why => { found.open ??= `${file} ${why}`; };
     if (COMPUTED.test(source)) open('imports something computed');
+    for (const [, name, , quoted] of source.matchAll(ENVIRONMENT)) found.env.add(name ?? quoted ?? '*');
     for (const m of source.matchAll(IMPORT)) {
       const spec = m[2] ?? m[4], bare = spec.replace(/^node:/, '');
       if (!SPECIFIER.test(spec)) continue;
+      if (bare === 'process' && /\benv\b/.test(m[0])) found.env.add('*');
       if (/^\.{1,2}(\/|$)/.test(spec)) {
         const target = resolve(file, spec);
         // A missing target is watched for: deleting the file, or adding it, then selects this test.
@@ -55,18 +59,19 @@ export function graph(root, files) {
     }
     return found;
   }
-  /** Everything a file can reach, with the shortest path there, and why it is open if it is. */
+  /** Everything a file can reach, with the shortest path there, the environment names used on the way ("*" for any), and why it is open if it is. */
   function closure(start) {
     if (closures.has(start)) return closures.get(start);
-    const via = new Map([[start, null]]), queue = [start];
+    const via = new Map([[start, null]]), env = new Set(), queue = [start];
     let open = null;
     for (const file of queue) {
-      const { deps, open: why } = look(file);
+      const { deps, env: names, open: why } = look(file);
       open ??= why;
+      for (const name of names) env.add(name);
       for (const dep of deps) if (!via.has(dep)) { via.set(dep, file); queue.push(dep); }
     }
     const result = {
-      files: via, open,
+      files: via, env, open,
       path(target) { const steps = []; for (let f = target; f; f = via.get(f)) steps.unshift(f); return steps; }
     };
     closures.set(start, result);

@@ -85,8 +85,9 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 - Not built: a list of what a check reads beyond the repository, such as an advisory database. With it, a check on
   unchanged code and data need not run again, which would have stopped the 118 repeats.
 - A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable.
-- cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version
-  and platform. It is null when the inputs can't be known, and such a result is never reused.
+- cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version,
+  platform, time zone and language. It is null when the inputs can't be known, and such a result is never reused. That
+  includes a test whose code names an environment variable that is set: a digest is public, and the value could be a secret.
 - What a watched repo uploads is untrusted. Only results from its default branch describe it or open work, because
   anyone can open a pull request that uploads made-up ones.
 
