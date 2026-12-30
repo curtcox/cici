@@ -73,6 +73,31 @@ test('later evidence does not leak into a report about an earlier date', () => {
   assert.equal(look([run(1, { x: 'success' }), run(9, { x: 'failure' })], at(5)).red.length, 0);
 });
 
+test('a historical report sees a run and its uploads only after that attempt finished', () => {
+  const first = run(1, { x: 'success' }, { id: 1 }), retry = run(2, { x: 'failure' }, { id: 1, attempt: 2, end: at(4) });
+  const upload = (r, outcome) => fromTestRun(r, 'cici-results', { selection: {}, results: [{ suite: 'unit', test: 't', outcome }] });
+  const records = [first, ...upload(first, 'passed'), retry, ...upload(retry, 'failed')];
+  const early = look(records, at(3));
+  assert.deepEqual([early.recentRuns, early.red.length, early.tests.latest], [1, 0, { passed: 1 }]);
+  const later = look(records, at(4));
+  assert.deepEqual([later.recentRuns, later.red.length, later.tests.latest], [2, 1, { failed: 1 }]);
+});
+
+test('a historical report shows responses and decisions as of the requested date', () => {
+  const records = [
+    { kind: 'response', at: at(1), closedAt: at(3), ms: 2 * 86_400_000 },
+    { kind: 'miss', at: at(1), answer: { at: at(3), check: 'unit' } },
+    { kind: 'experiment', at: at(1), tried: 'c', decision: { at: at(3), to: 'kept' } },
+    { kind: 'verdict', at: at(1), commit: 'c', decision: 'block', overturned: { at: at(3), to: 'pass' } }
+  ];
+  const asOf = day => {
+    const a = look(records, at(day));
+    return [a.responses[0].closedAt, a.responses[0].ms, a.misses[0].answer, a.experiments[0].decision, a.verdicts[0].overturned];
+  };
+  assert.deepEqual(asOf(2), [null, null, null, null, null]);
+  assert.deepEqual(asOf(3), [at(3), records[0].ms, records[1].answer, records[2].decision, records[3].overturned]);
+});
+
 test('the page says what is unknown, and markup in names is inert', () => {
   const a = look([run(20, { '<img src=x> [a](b) | c': 'failure' })]);
   const page = report([{ repo: 'o/r', a }], { policy, now: Date.parse(at(30)) });

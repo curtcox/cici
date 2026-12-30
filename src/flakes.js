@@ -1,6 +1,6 @@
 /** Jobs that failed only because a test was flaky. The test is the work, not the job. */
 import { failed } from './outcomes.js';
-import { uploadOf } from './records.js';
+import { attemptOfUpload, uploadOf } from './records.js';
 
 /** GitHub times steps in whole seconds. */
 const SECOND = 1000;
@@ -28,7 +28,7 @@ export function settled(records) {
     tests.set(id, { flaky: seen.flaky || r.outcome === 'flaky', broken: seen.broken || failed(r) });
   }
   const onlyFlaky = records.filter(r => { const t = r.kind === 'selection' && r.finished && tests.get(uploadOf(r)); return t && t.flaky && !t.broken; });
-  const byRun = Map.groupBy(onlyFlaky, r => uploadOf(r).split('/').slice(0, 4).join('/'));
+  const byRun = Map.groupBy(onlyFlaky, attemptOfUpload);
   return records.filter(r => r.kind === 'run').map(run => {
     const uploads = byRun.get(run.key.slice('run/'.length)) ?? [], broke = run.jobs.filter(failed);
     if (!broke.length || !explainedByUploads(broke, uploads)) return run;

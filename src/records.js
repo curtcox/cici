@@ -12,6 +12,9 @@ export const makeRecord = (kind, { repo, at, id }, rest) => ({ schema: 1, kind, 
 /** What everything from one upload has in its key: repository, run, attempt and artifact. */
 export const uploadOf = r => r.key.split('/').slice(1, 6).join('/');
 
+/** The repository, workflow run and attempt in an upload's key. */
+export const attemptOfUpload = r => r.key.split('/').slice(1, 5).join('/');
+
 /** GitHub's price per minute relative to Linux. */
 const WEIGHT = { linux: 1, windows: 2, macos: 10 };
 function osOf(labels = []) {

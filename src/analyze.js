@@ -8,7 +8,7 @@ import { findMisses, jobsOf, passedElsewhere } from './misses.js';
 import { bad, decisive, failed, passed, worst } from './outcomes.js';
 import { plural } from './plural.js';
 import { quiet } from './quiet.js';
-import { uploadOf } from './records.js';
+import { attemptOfUpload, uploadOf } from './records.js';
 import { failingStep } from './steps.js';
 import { DAY } from './time.js';
 
@@ -152,11 +152,23 @@ function selections(past, from) {
 
 const UPLOADED = new Set(['result', 'selection', 'finding', 'probe', 'experiment']);
 
+function asOf(record, now) {
+  if (record.kind === 'response' && time(record.closedAt) > now) return { ...record, closedAt: null, ms: null };
+  if (record.kind === 'miss' && time(record.answer?.at) > now) return { ...record, answer: null };
+  if (record.kind === 'experiment' && time(record.decision?.at) > now) return { ...record, decision: null };
+  if (record.kind === 'verdict' && time(record.overturned?.at) > now) return { ...record, overturned: null };
+  return record;
+}
+
 /** @param {object[]} records one repository's evidence, oldest first */
 export function analyze(records, { policy, now = Date.now() }) {
   const known = records.filter(r => time(r.at) <= now);
-  // Anyone can open a pull request that uploads made-up results, so only the default branch's describe the repository.
-  const past = known.filter(r => !UPLOADED.has(r.kind) || r.onDefault !== false);
+  const pending = new Set(known.filter(r => r.kind === 'run' && time(r.endedAt) > now).map(r => r.key.slice('run/'.length)));
+  const past = known.filter(r => {
+    if (r.kind === 'run') return !pending.has(r.key.slice('run/'.length));
+    // Pull requests can upload their own results. Use default-branch uploads from completed attempts.
+    return !UPLOADED.has(r.kind) || (r.onDefault !== false && (!pending.size || !pending.has(attemptOfUpload(r))));
+  }).map(r => asOf(r, now));
   const runs = settled(past);
   const main = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow).map(proven);
   const from = now - policy.trendDays * DAY;
