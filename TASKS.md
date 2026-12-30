@@ -22,10 +22,16 @@ Design: [docs/design.md](docs/design.md).
   Two are undone: they looked 7% and 9% faster where they were written, and were not better on the machine CI uses. Evidence: experiments/2026-12-30-faster-tests-2.
   The owner had chosen to wait for a real one like that, not to land one that was expected to fail.
 - [ ] Improve: merge such changes automatically ^auto-merge after:S5,judge-block needs:js who:claude
-- [ ] Propose the first outside repo, report-only ^S6 after:S5 needs:docs who:claude
+- [x] Propose the first outside repo, report-only ^S6 after:S5 needs:docs who:claude done:2026-12-30
+  cronly: docs/cronly.md. It starts with one line here, and nothing in cronly.
+- [ ] Measure cronly's runs, and look after four weeks whether it was worth it ^cronly-runs after:cronly-decide needs:js who:claude
+- [ ] Store tests that passed in less space ^compact-results needs:js who:claude
+  One run of cronly would add 730 KB, about 120 MB a month in one file. GitHub refuses more than 100 MB, and then no repository's evidence is kept. Needed before cronly uploads its tests.
 
 ## For the owner
 
+- [ ] Decide whether cici measures cronly, report-only ^cronly-decide after:S6 needs:decide who:curt
+  The proposal: docs/cronly.md, step 1.
 - [ ] Give agents a separate GitHub account without admin rights ^agent-account needs:secrets who:curt
   Needed before the judge can block. Steps: docs/judge-setup.md, 2.
 - [ ] Create the judge's GitHub App ^judge-app needs:secrets who:curt
