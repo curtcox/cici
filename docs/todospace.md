@@ -78,3 +78,5 @@ Which steps were skipped isn't recorded for the 153 runs of step 1, because cici
 - **A test that fails and then passes when run again still fails cici's job.** `ci.yml` runs it once. So the two can differ over a flaky test, and that is a finding, not a mistake of cici's.
 - When pushes to `main` come quickly, `ci.yml` leaves out all but the newest, and cici's job runs for each. Only commits that both ran are compared.
 - **It costs no extra time per test:** its first run there took 154 s for what took `ci.yml` 116 to 159 s that day.
+- **What it found first:** on the first commit on `main`, `ci.yml` passed, and cici's job failed for two tests that then passed twice. One, in `worker/test/limits.test.ts`, makes up to 1,202 calls within Vitest's
+  limit of 5 seconds. The other, in `e2e/tests/docs.spec.ts`, reads an example from the page before the page knows that it is in local mode. Both can fail `ci.yml` too, and with it a deployment.

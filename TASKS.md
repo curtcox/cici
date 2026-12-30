@@ -51,6 +51,9 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
 
 - [ ] Compare cici's job with todospace's own tests, commit by commit ^todospace-agree needs:js who:claude start:2027-01-13
   Two weeks of runs on main. Any commit that cici passed and `ci: test` failed stops the trial (docs/todospace.md). The other way round, look for a flaky test.
+- [ ] Don't call a job red when only flaky tests failed in it ^red-by-flake needs:js who:claude
+  todospace's first run on main (`dd82c51`) failed cici's job for two flaky tests, and `ci: test` passed. The report asks for it to be fixed before other work, and lists the same two tests as
+  flaky, which is ordinary work. The run's uploaded results say which it was.
 
 ## For the owner
 
