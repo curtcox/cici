@@ -2,7 +2,7 @@
 import { failed, passed } from './outcomes.js';
 
 /** A step's name without the version of the action it runs. */
-const plain = name => name.replace(/^(Run [^\s@]+)@\S+$/, '$1');
+export const plain = name => name.replace(/^(Run [^\s@]+)@\S+$/, '$1');
 const at = (job, name) => job.steps.find(s => plain(s.name) === name);
 
 /** The slow steps that passed before this one, in every job that failed at it. Quick ones aren't recorded. */

@@ -1,5 +1,6 @@
 /** Turns one repository's evidence into the answers the report gives. */
 import { avoided, proven } from './avoided.js';
+import { causeOf, onlyReports } from './causes.js';
 import { newestVerdicts } from './commits.js';
 import { settled } from './flakes.js';
 import { median } from './median.js';
@@ -25,10 +26,11 @@ function redWorkflows(byWorkflow, policy) {
     if (!failures.length) return [];
     const names = new Set(failures.at(-1).jobs.map(j => j.name));
     const jobs = [...names].flatMap(name => {
-      const history = runs.flatMap(r => r.jobs.filter(j => j.name === name).map(j => ({ ...j, at: r.at })));
+      const history = runs.flatMap(r => r.jobs.filter(j => j.name === name).map(j => ({ ...j, at: r.at, commit: r.commit })));
       const run = streak(history);
       if (!run.length) return [];
-      return [{ name, streak: run.length, since: run[0].at, ...failingStep(run), always: run.length >= policy.alwaysRedRuns, avoided: history.filter(j => j.avoided && j.at > run[0].at).length }];
+      const at = failingStep(run);
+      return [{ name, streak: run.length, since: run[0].at, ...at, cause: causeOf(at.step, run.at(-1).commit), reports: onlyReports(name, runs, policy.alwaysRedRuns), always: run.length >= policy.alwaysRedRuns, avoided: history.filter(j => j.avoided && j.at > run[0].at).length }];
     }).sort((a, b) => b.streak - a.streak);
     return [{ workflow: runs.at(-1).workflow, since: failures[0].at, last: failures.at(-1).at, streak: failures.length, neverPassed: !runs.some(passed), jobs }];
   });

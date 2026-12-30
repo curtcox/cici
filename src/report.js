@@ -1,4 +1,5 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
+import { byCause, onePerCause, together } from './causes.js';
 import { median } from './median.js';
 import { openResponses } from './quiet.js';
 import { proposals, responsePolicy } from './respond.js';
@@ -34,10 +35,16 @@ function redIn(repos) {
   const all = repos.flatMap(({ repo, a }) => a.red.map(r => ({ repo, ...r })));
   return all.sort((a, b) => (a.since < b.since ? -1 : 1)).flatMap(r => [
     `**${text(r.repo)}: ${text(r.workflow)}** has failed ${inARow(r.streak, 'run')} since ${day(r.since)}${r.neverPassed ? ', and has never passed in the recorded history' : ''}. It last ran on ${day(r.last)}.`, '',
-    ...r.jobs.slice(0, 8).map(j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${where(j)}${j.avoided ? `. Since then it passed ${plural(j.avoided, 'time')} without doing that work, which doesn't count` : ''}`),
-    ...(r.jobs.length > 8 ? [`- and ${r.jobs.length - 8} more`] : []), ''
+    ...byCause(r.jobs).slice(0, 8).map(jobs => (jobs.length > 1 ? `- ${groupOf(jobs)}` : redJob(jobs[0]))),
+    ...(byCause(r.jobs).length > 8 ? [`- and ${byCause(r.jobs).length - 8} more`] : []), ''
   ]);
 }
+
+function groupOf(jobs) {
+  const { what, since, who } = together(jobs);
+  return `**${text(what)}**, since ${day(since)}: ${text(who)}`;
+}
+const redJob = j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${where(j)}${j.avoided ? `. Since then it passed ${plural(j.avoided, 'time')} without doing that work, which doesn't count` : ''}${j.reports ? '. It has failed only after another job had, so it isn\'t a problem of its own' : ''}`;
 
 const FEW = 'too few runs';
 function changes(repos, days) {
@@ -80,7 +87,7 @@ function judged(repos) {
 }
 
 function todo(repos, responses, options) {
-  const open = repos.flatMap(({ repo, a }) => openResponses(a, options).act.map(r => ({ repo, ...r })));
+  const open = repos.flatMap(({ repo, a }) => onePerCause(openResponses(a, options).act, a.red).map(r => ({ repo, ...r })));
   const closed = repos.flatMap(({ a }) => a.responses.filter(r => r.closedAt));
   const lines = [...Map.groupBy(open.sort((x, y) => (x.action === y.action ? (x.at < y.at ? -1 : 1) : x.action === 'now' ? -1 : 1)), r => `${r.repo}\n${r.finding}`).values()].flatMap(g => [
     `- ${g[0].action === 'now' ? '**Now:** ' : ''}${text(g[0].repo)}, ${text(g[0].finding)}. ${responses[g[0].finding].do}:`,

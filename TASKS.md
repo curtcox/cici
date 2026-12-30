@@ -43,8 +43,9 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
 - [x] Set apart a repository that nobody has pushed to for weeks ^quiet-repo needs:js who:claude done:2026-12-30
   All that is under "Now" is twistedpear's, whose last push was on 2026-08-28. Its scheduled runs since then took 585 runner hours on the same code.
   After 21 days without a new commit (quietDays) a repository's findings wait, apart from the list of what to do, cici tasks and the headline (src/quiet.js; docs/design.md has the rule and its limit). Repeated runs and jobs that broke lately stay listed. For twistedpear 12 findings wait and 3 stay.
-- [ ] Show one cause once ^one-cause needs:js who:claude
+- [x] Show one cause once ^one-cause needs:js who:claude done:2026-12-30
   twistedpear's nine urgent items had about six causes: ci-green and Site checks only repeat what other jobs found.
+  Jobs that fail at one command on one commit are one item, and a job that has failed only after others, like ci-green, isn't listed (src/causes.js; docs/design.md has the rules and limits). On 2026-08-26 124 red findings become 7 items. Site checks was wrongly said to repeat others: it passed 15 times while CI's gates failed, and reports results that no other job shows as failed. It stays.
 - [x] Run Vitest and Playwright from a workspace's folders ^workspaces needs:js who:claude done:2026-12-30
   Both are looked for in the top node_modules, and imports of the workspace's own packages count as unknown. todospace works only through "command", without selection.
   Also: `cici test --full` runs everything, and still stops when there is no base to compare with, as in a checkout of one commit.

@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { runRecord } from '../src/records.js';
 import { store } from '../src/store.js';
 import { fromTrial } from '../src/uploads.js';
 import { apiJob, apiRun, at, run } from './helpers.js';
@@ -167,6 +168,13 @@ test('tasks leaves out what waits in a quiet repository, says so, and lists it w
   assert.deepEqual([all.code, all.out], [0, '']);
   assert.match(all.err, /^o\/r is quiet: 1 left out\. --repo o\/r lists them\n$/);
   assert.match(one.out, /^- \[ \] \(A\) o\/r: red: CI: unit\n/);
+});
+
+test('tasks has one task for jobs that fail at one command on one commit', t => {
+  const { cici, evidence } = setup(t), steps = [{ name: 'Run npm ci', conclusion: 'failure', started_at: at(1), completed_at: at(1) }];
+  evidence.write([runRecord({ repo: 'o/r', defaultBranch: 'main', keepStepMs: 1, run: apiRun({ conclusion: 'failure' }), jobs: ['a', 'b'].map(name => apiJob({ name, conclusion: 'failure', steps })) })]);
+  assert.equal(cici('respond').code, 0);
+  assert.match(cici('tasks', '--repo', 'o/r').out, /^- \[ \] \(A\) o\/r: red: 2 jobs at "Run npm ci"\n {2}failing there since 2026-01-01: CI: a, CI: b\. [^\n]*\n$/);
 });
 
 test('respond, tasks, answer and report follow a missed problem to its answer', t => {

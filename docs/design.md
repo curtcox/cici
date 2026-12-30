@@ -98,6 +98,11 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
   applies only when work of 10 seconds or more was skipped with it. Two limits: a quick job that skips quick work still counts as passed,
   and records from before 2026-12-30 don't say what was skipped. GitHub has deleted that for older runs, so they stay as they are.
   On a copy of twistedpear's evidence with the skips filled in, its iOS job shows as red since 2026-08-25, and 4 of 61 missed problems go away.
+- **One cause is shown once.** Jobs whose newest failure is at the same command on the same commit are one item in the list of what to do, in `cici tasks` and under what is red. Only steps
+  that GitHub named after their command count, as above. On 2026-08-26 one broken `npm ci` turned 118 of twistedpear's jobs red, and 124 red findings become 7 items. Each job keeps its own record.
+- **A job that only reports others is not a problem of its own.** It isn't listed as work, and the page says why. That is one that failed at least three times, each time after everything else in its run
+  had ended and something had failed, and that never passed when something had. A job that is broken itself can look like that while others fail. Once they are repaired it fails alone, and is
+  listed again. This looks only within a run: a workflow that reports another workflow's results is still listed, because the records don't show what it reports.
 - **A quiet repository is set apart.** That is one where CI has seen no new commit for 21 days (`quietDays`). Commits on Dependabot's and Renovate's branches don't count until they are merged.
   Its problems stay open, but leave the list of what to do, `cici tasks` and the headline, because they hid those of the repositories in use. Two kinds stay listed: runs that repeat
   a known answer, which cost the same whether anyone looks or not, and jobs that began to fail in the last 21 days. Nobody changed the code, so something outside broke those, and
