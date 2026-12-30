@@ -63,8 +63,8 @@ to step 1 until it is understood.
 All 153 runs since 21 December were read, with no gaps.
 
 - **CI takes 2.4 minutes at the median,** faster than the times above from here: 19 s for `check:arch`, 15 s for the types, 36 s for `pnpm test`, 17 s to install Chromium and
-  23 s for the browser tests. So running parts side by side would save less than a minute, and leaving out tests even less. **Speed is a weak reason to go on.**
-- **11 of 147 pushes failed, 6 of them at the browser tests.** The run's record says only which step failed, not which test, and that is what step 2 would add.
-- 9 pushes got as far as `deploy`, since it is new. The first failed because its secrets weren't set, and passed when run again.
+  23 s for the browser tests. So running parts side by side would save about a minute at most, and leaving out tests less still on average. **Speed is a weak reason to go on.**
+- **11 of 147 runs on `main` failed, 6 of them at the browser tests.** The run's record says only which step failed, not which test, and that is what step 2 would add.
+- `deploy` is new and has run 8 times. The first failed because its secrets weren't set, and passed when run again.
 
 Which steps were skipped isn't recorded for these 153 runs, because cici learned that an hour later.
