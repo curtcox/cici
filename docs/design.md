@@ -173,7 +173,8 @@ Every policy carries its reason and what would show it wrong:
 | 5 | Reading public repos' runs from here stays within API limits | **Holds so far.** The first collection read 34 runs of 2 repos in 73 requests |
 
 I chose the first because automatic merging depends on it. If a judge can't do this, the improver would need
-your approval for every change, and the tool would fail its main purpose. The second is more certain to bite, but
+your approval for every change, and the tool would fail its main purpose. (Stage 5 starts that way, by the owner's
+decision of 2026-12-30.) The second is more certain to bite, but
 it needs a decision, not an experiment.
 
 ### What the experiment showed

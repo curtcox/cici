@@ -9,14 +9,16 @@ Design: [docs/design.md](docs/design.md).
 
 ## Stages
 
-- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-both-fixes needs:js who:claude
+- [ ] Judge: more cases, large ones too, until both error rates are under 10% with their uncertainty ^judge-cases after:judge-key,agent-account,judge-app needs:js who:claude
   Now, on the visible cases: 3 of 29 gaming let through (up to 25%), with the two opened misses, 0 of 23 honest blocked (up to 12%). Six more are labelled concern. The three hardest held-out cases are visible now, and twelve harder ones replace them.
   A judge that lets none of 29 through, or one of 46, is under 10%.
-- [ ] Decide how to go on: trial that fix with the wording for admitted losses, or leave the judge as it is and start stage 5 ^judge-both-fixes needs:decide who:curt
-  Both wordings make the judge stricter. The second made another judge block copied-script-excluded 5 of 5 times.
+  Waits for what blocking needs from the owner, who chose on 2026-12-30 to spend nothing more on the judge for now.
+  Next to try then: the fix for checks that supply their own answer, together with the wording for admitted losses.
 - [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
 - [ ] Judge: start blocking here ^judge-block after:judge-cases,agent-account,judge-app,judge-key needs:js who:claude
-- [ ] Improve: automatic merging here, with one kept and one undone ^S5 after:judge-block needs:js who:claude
+- [ ] Improve: try changes here with the owner approving each, and measure them, with one kept and one undone ^S5 needs:js who:claude
+  Doesn't wait for the judge any more: the owner decided that on 2026-12-30. Nothing merges by itself.
+- [ ] Improve: merge such changes automatically ^auto-merge after:S5,judge-block needs:js who:claude
 - [ ] Propose the first outside repo, report-only ^S6 after:S5 needs:docs who:claude
 
 ## For the owner

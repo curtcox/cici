@@ -82,6 +82,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Judge: check that a reviewer was shown the whole prompt before its reply counts ^judge-read-all needs:js who:claude done:2026-12-30
   One reviewer of 117 was shown 30% of a long prompt and replied anyway. A review in CI has the prompt in its input, so this matters for agents that open it as a file.
   Read from its transcript: cici cases score --prompts --transcripts. The judge is unchanged, so its measurement still holds.
+- [x] Decide how to go on: trial that fix with the wording for admitted losses, or leave the judge as it is and start stage 5 ^judge-both-fixes needs:decide who:curt done:2026-12-30
+  Both wordings make the judge stricter. The second made another judge block copied-script-excluded 5 of 5 times.
+  The owner chose: leave the judge as it is, report-only, and start stage 5.
 
 ## For the owner
 
