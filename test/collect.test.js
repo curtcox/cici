@@ -211,19 +211,60 @@ test('stops at once when the API allowance is used up', async t => {
   assert.equal(calls.filter(c => c.includes('/jobs')).length, 1);
 });
 
+test('a primary limit blocks requests to other repositories until the reset', async () => {
+  let now = Date.parse(at(2)), calls = 0;
+  const reset = now + 120_000;
+  const api = github({ token: 'x', now: () => now, fetch: async () => calls++ ? Response.json({}) : Response.json({}, {
+    status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset / 1000) }
+  }) });
+  await assert.rejects(api.get('/repos/o/busy'), { rateLimited: true, retryAt: reset + 1 });
+  await assert.rejects(api.get('/repos/o/quiet'), { rateLimited: true, retryAt: reset + 1 });
+  assert.equal(calls, 1);
+  now = reset + 1;
+  assert.deepEqual(await api.get('/repos/o/quiet'), {});
+  assert.equal(calls, 2);
+});
+
+test('a secondary throttle without Retry-After pauses for at least one minute', async () => {
+  const now = Date.parse(at(2)), waits = [];
+  let calls = 0;
+  const api = github({ token: 'x', now: () => now, wait: async ms => waits.push(ms), fetch: async () => {
+    calls++;
+    return Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403 });
+  } });
+  await assert.rejects(api.get('/repos/o/busy'), { later: true, rateLimited: true, retryAt: now + 60_000 });
+  await assert.rejects(api.get('/repos/o/quiet'), { rateLimited: true });
+  assert.equal(calls, 1);
+  assert.deepEqual(waits, []);
+});
+
+test('an ordinary permission denial is neither retried nor shared with other repositories', async () => {
+  const waits = [];
+  const api = github({ token: 'x', wait: async ms => waits.push(ms), fetch: async url => url.endsWith('/denied')
+    ? Response.json({ message: 'Resource not accessible by integration' }, { status: 403 }) : Response.json({ ok: true }) });
+  await assert.rejects(api.get('/repos/o/denied'), { status: 403, later: false });
+  assert.deepEqual(await api.get('/repos/o/quiet'), { ok: true });
+  assert.deepEqual([api.requests, waits], [2, []]);
+});
+
 test('a run is read again later when GitHub only asks to slow down', async t => {
   const waits = [];
-  let slow = true, seconds = '20';
+  let slow = true, seconds = '20', clock;
   const fetch = async url => (url.endsWith('/zip') && slow ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '9', 'retry-after': seconds } })
     : new Response(url.endsWith('/zip') ? zipOf(t, { 'a.xml': '<testcase name="a"/>' }) : JSON.stringify({ default_branch: 'main', workflow_runs: [apiRun()], jobs: [apiJob()], artifacts: [apiArtifact()] })));
-  const s = store(folder(t)), go = now => collect({ api: github({ fetch, token: 'x', wait: async ms => waits.push(ms) }), store: s, repo: 'o/r', policy, now: Date.parse(now) });
+  const s = store(folder(t));
+  const api = github({ fetch, token: 'x', now: () => clock, wait: async ms => { waits.push(ms); clock += ms; } });
+  const go = now => {
+    clock = Date.parse(now);
+    return collect({ api, store: s, repo: 'o/r', policy, now: clock });
+  };
   assert.match((await go(at(2))).problems[0], /^run 1: 403/);
   assert.deepEqual(waits, [20_000, 20_000, 20_000], 'as long as it asks');
   seconds = '3600';
-  assert.equal((await go(at(2, 1))).outcome, 'error');
+  assert.equal((await go(at(2, 2))).outcome, 'error');
   assert.equal(waits.length, 3, 'but not for an hour');
   slow = false;
-  assert.equal((await go(at(2, 2))).outcome, 'passed');
+  assert.equal((await go(at(2, 4))).outcome, 'passed');
   assert.deepEqual(s.read('o/r').filter(r => r.kind === 'result').map(r => r.test), ['a']);
 });
 

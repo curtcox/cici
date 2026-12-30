@@ -105,7 +105,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         added++;
       } catch (error) {
         problems.push(`run ${run.id}: ${error.message}`);
-        if (error.status === 403 || error.status === 429) throw error;
+        if (error.rateLimited) break;
       }
     }
   } catch (error) {
@@ -114,7 +114,8 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   const at = new Date(now).toISOString();
   const record = makeRecord('collection', { repo, at, id: at }, {
     outcome: problems.length ? 'error' : 'passed',
-    since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20)
+    since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20),
+    ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() })
   });
   store.write([record]);
   log(`${repo}: ${added} new runs, ${record.requests} requests${problems.length ? `, problems: ${record.problems.join('; ')}` : ''}`);

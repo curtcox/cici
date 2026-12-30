@@ -7,13 +7,30 @@ const API = process.env.GITHUB_API_URL ?? 'https://api.github.com';
 const PATIENCE = 60_000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN, fetch = globalThis.fetch, wait = sleep, retries = 3 } = {}) {
+function numberHeader(headers, name) {
+  const value = headers.get(name);
+  return value && Number.isFinite(Number(value)) ? Number(value) : null;
+}
+
+function retryAfter(headers, now) {
+  const seconds = numberHeader(headers, 'retry-after');
+  if (seconds !== null) return Math.max(0, seconds * 1000);
+  const date = Date.parse(headers.get('retry-after'));
+  return Number.isFinite(date) ? Math.max(0, date - now) : null;
+}
+
+export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN, fetch = globalThis.fetch, wait = sleep, retries = 3, now = Date.now } = {}) {
   /** @param {(response: Response) => Promise<any>} read gets the body, which can break off like any other part of the answer */
   async function request(route, read) {
-    let last, asked = 0;
+    let last, delay = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
-      if (attempt) await wait(Math.max(asked, 1000 * 2 ** attempt));
-      asked = 0;
+      if (attempt) await wait(Math.max(delay, 1000 * 2 ** attempt));
+      if (client.retryAt > now()) {
+        throw Object.assign(new Error(`GitHub rate limited until ${new Date(client.retryAt).toISOString()} for ${route}`), {
+          later: true, rateLimited: true, retryAt: client.retryAt
+        });
+      }
+      delay = 0;
       client.requests++;
       let response;
       try {
@@ -21,17 +38,29 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
           signal: AbortSignal.timeout(30_000),
           headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'cici', ...(token && { authorization: `Bearer ${token}` }) }
         });
+        const remaining = numberHeader(response.headers, 'x-ratelimit-remaining');
+        const reset = numberHeader(response.headers, 'x-ratelimit-reset');
+        const resetAt = reset === null ? null : reset * 1000;
+        if (remaining !== null) client.rateLimit = { limit: numberHeader(response.headers, 'x-ratelimit-limit'), remaining, resetAt };
+        if (remaining === 0) client.retryAt = Math.max(client.retryAt, resetAt >= now() ? resetAt + 1 : now() + PATIENCE);
         if (response.ok) return await read(response);
       } catch (error) {
         last = Object.assign(new Error(`${error.message} for ${route}`), { later: true });
         continue;
       }
-      const { status } = response, exhausted = response.headers.get('x-ratelimit-remaining') === '0';
-      // Too many requests at once is a 403 as well, and only this header tells it from one that will never be allowed.
-      asked = 1000 * (Number(response.headers.get('retry-after')) || 0);
-      last = Object.assign(new Error(`${status} for ${route}`), { status, later: exhausted || asked > 0 || status >= 500 || status === 429 });
-      // An exhausted allowance lasts up to an hour, so retrying now only spends time.
-      if (exhausted || asked > PATIENCE || (status < 500 && ![403, 429].includes(status))) break;
+      const { status } = response;
+      const exhausted = response.headers.get('x-ratelimit-remaining') === '0';
+      const asked = retryAfter(response.headers, now());
+      const forbidden = status === 403 && !exhausted && asked === null ? await response.json().catch(() => null) : null;
+      const rateLimited = status === 429 || (status === 403 && (exhausted || asked !== null || /rate limit|abuse detection/i.test(forbidden?.message ?? '')));
+      if (rateLimited) {
+        delay = asked ?? (exhausted ? Math.max(0, client.retryAt - now()) : PATIENCE);
+        client.retryAt = Math.max(client.retryAt, now() + delay);
+      }
+      last = Object.assign(new Error(`${status} for ${route}`), {
+        status, later: rateLimited || status >= 500, ...(rateLimited && { rateLimited: true, retryAt: client.retryAt })
+      });
+      if (exhausted || delay >= PATIENCE || (!rateLimited && status < 500)) break;
     }
     throw last;
   }
@@ -55,6 +84,6 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
     }
     return items.slice(0, max);
   }
-  const client = { requests: 0, get, bytes, all };
+  const client = { requests: 0, rateLimit: null, retryAt: 0, get, bytes, all };
   return client;
 }
