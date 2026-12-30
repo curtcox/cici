@@ -71,6 +71,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 | Repo | Change | Measure | Expected | Measured | Before | After | Trial | Outcome |
 |---|---|---|---|---|---|---|---|---|
 | curtcox/cici | `8930c06b` Run each node:test file in one process instead of two | time of all tests | -10% | -13% | 9.7 s | 8.4 s | better | **kept**: 13.0% faster on the machine CI uses, 10 of 10 pairs, and no test missing or failing |
+| curtcox/cici | `ded4c7e5` Split the command tests like the commands | time of all tests | -7% | -3.7% | 7.4 s | 7.1 s | no difference seen | not decided |
 | curtcox/cici | `2212cb07` Start only the git processes that a test repository needs | time of all tests | -9% | -4.6% | 5.8 s | 5.5 s | too small | not decided |
 
 Both versions took turns on one machine. Only a change that is better, and checks no less, is kept.
@@ -79,7 +80,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 185 | 17.5 s | 21 s | 0% | 2 h | 2 h |
+| curtcox/cici | 187 | 17.5 s | 21 s | 0% | 2 h | 2 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
