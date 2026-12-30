@@ -1,10 +1,10 @@
 /** Problems that got through, and how to tell them from flakes. */
 import { avoided } from './avoided.js';
 import { decisive, failed, passed } from './outcomes.js';
-import { makeRecord } from './records.js';
+import { jobsThatRan, makeRecord } from './records.js';
 
-/** Every job of these runs, with what it needs from its run. */
-export const jobsOf = runs => runs.flatMap(r => r.jobs.map(j => ({ ...j, commit: r.commit, workflow: r.workflow, path: r.path ?? r.workflow })));
+/** Every job execution, with what it needs from its run. */
+export const jobsOf = runs => runs.flatMap(r => jobsThatRan(r).map(j => ({ ...j, commit: r.commit, workflow: r.workflow, path: r.path ?? r.workflow })));
 
 /**
  * Jobs of other workflows in which every step that failed here passed, on the same system. GitHub names a step without

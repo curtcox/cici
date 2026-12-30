@@ -24,6 +24,15 @@ test('macOS and Windows minutes are weighted by price', () => {
   assert.equal(r.weightedMs, 13 * 60_000);
 });
 
+test('carried-over jobs keep their conclusions without adding runner time to a rerun', () => {
+  const start = at(5), output = { ...apiRun({ attempt: 2 }), run_started_at: start };
+  const carried = { ...apiJob({ id: 2, name: 'lint', labels: ['macos-latest'] }), run_attempt: 2, created_at: start };
+  const rerun = apiJob({ id: 3, name: 'test', start, end: at(5, 0, 1) });
+  const r = runRecord({ repo: 'o/r', run: output, jobs: [rerun, carried], defaultBranch: 'main', keepStepMs: 10_000 });
+  assert.deepEqual(r.jobs.map(j => [j.name, j.outcome]), [['test', 'passed'], ['lint', 'passed']]);
+  assert.deepEqual([r.runnerMs, r.weightedMs, r.endedAt], [60_000, 60_000, at(5, 0, 1)]);
+});
+
 test('short steps that passed are left out and counted; failures are always kept', () => {
   const step = (name, conclusion, seconds) => ({ name, conclusion, started_at: at(1), completed_at: new Date(Date.parse(at(1)) + seconds * 1000).toISOString() });
   const [job] = record({}, [apiJob({ steps: [step('quick', 'success', 1), step('slow', 'success', 10), step('broke', 'failure', 1), step('never', 'skipped', 0)] })]).jobs;

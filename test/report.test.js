@@ -42,6 +42,17 @@ test('a job that passes and fails on one commit is unstable; a retry does not hi
   assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], repeated: 1 });
 });
 
+test('older recorded retries do not count carried-over jobs as new work', () => {
+  const first = run(20, { test: 'failure', lint: 'success' });
+  const retry = run(25, { test: 'success' }, { id: first.run, commit: first.commit, attempt: 2 });
+  retry.jobs.push({ ...first.jobs[1], id: 4 });
+  retry.runnerMs += first.jobs[1].ms;
+  retry.weightedMs += first.jobs[1].ms;
+  const a = look([first, retry]);
+  assert.deepEqual([a.runnerMs, a.weightedMs, a.unstable.repeated], [180_000, 180_000, 1]);
+  assert.deepEqual(a.unstable.jobs.map(j => j.name), ['test']);
+});
+
 test('latest test results use only the latest attempt and still show flakes in the history', () => {
   const upload = (day, attempt, job, outcome, ms) => fromTestRun(run(day, { x: 'success' }, { id: 1, attempt, commit: 'c1' }), job, {
     selection: {}, results: [{ suite: 'unit', test: 't', outcome, ms }]

@@ -17,6 +17,19 @@ export const attemptOfUpload = r => r.key.split('/').slice(1, 5).join('/');
 
 /** GitHub's price per minute relative to Linux. */
 const WEIGHT = { linux: 1, windows: 2, macos: 10 };
+
+/** A partial rerun lists carried-over jobs with new IDs and attempt numbers, but their original completion times. */
+export function jobsThatRan({ jobs, attempt, startedAt, at }) {
+  if (!(attempt > 1)) return jobs;
+  const since = Date.parse(startedAt ?? at);
+  return jobs.filter(j => !(Date.parse(j.endedAt) < since));
+}
+
+export const runnerTime = jobs => ({
+  runnerMs: jobs.reduce((total, j) => total + (j.ms ?? 0), 0),
+  weightedMs: jobs.reduce((total, j) => total + (j.ms ?? 0) * WEIGHT[j.os], 0)
+});
+
 function osOf(labels = []) {
   const text = labels.join(' ').toLowerCase();
   return text.includes('mac') ? 'macos' : text.includes('windows') ? 'windows' : 'linux';
@@ -47,19 +60,18 @@ function jobRecord(job, keepStepMs) {
 /** One attempt of one workflow run, from the Actions API's run and job objects. */
 export function runRecord({ repo, run, jobs, defaultBranch, keepStepMs }) {
   const list = jobs.map(job => jobRecord(job, keepStepMs));
-  const sum = f => list.reduce((total, job) => total + (f(job) ?? 0), 0);
   const startedAt = run.run_started_at ?? run.created_at;
   const attempt = run.run_attempt ?? 1;
+  const ran = jobsThatRan({ jobs: list, attempt, startedAt });
   // Not run.updated_at: GitHub changes that months later, when a run's logs expire.
-  const endedAt = list.filter(j => j.outcome !== 'skipped' && j.endedAt).map(j => j.endedAt).sort().at(-1) ?? null;
+  const endedAt = ran.filter(j => j.outcome !== 'skipped' && j.endedAt).map(j => j.endedAt).sort().at(-1) ?? null;
   return makeRecord('run', { repo, at: startedAt, id: `${run.id}/${attempt}` }, {
     run: run.id, attempt, workflow: run.name, path: run.path?.split('@')[0] ?? null, event: run.event,
     branch: run.head_branch, commit: run.head_sha,
     // A pull request from a fork can come from a branch called main, so the name alone proves nothing.
     onDefault: run.head_branch === defaultBranch && !run.event.startsWith('pull_request'),
     outcome: outcomeOf(run.conclusion), createdAt: run.created_at, startedAt, endedAt: endedAt ?? startedAt,
-    ms: msBetween(startedAt, endedAt),
-    runnerMs: sum(j => j.ms), weightedMs: sum(j => (j.ms ?? 0) * WEIGHT[j.os]), jobs: list
+    ms: msBetween(startedAt, endedAt), ...runnerTime(ran), jobs: list
   });
 }
 
