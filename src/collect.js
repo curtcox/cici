@@ -31,12 +31,13 @@ export function unzip(bytes) {
 }
 
 /**
- * What a run uploaded. An artifact that can't be read is a gap, and is named in `problems`. An error that may be gone
+ * What one attempt of a run uploaded. GitHub lists the artifacts of all attempts together, and they can have the same names, so
+ * only the time tells them apart. An artifact that can't be read is a gap, and is named in `problems`. An error that may be gone
  * later is thrown instead: a run is never read again once it is stored, so its results would be lost for good.
  */
 async function testResults(api, run, problems) {
   const list = await api.all(`/repos/${run.repo}/actions/runs/${run.run}/artifacts`, 'artifacts'), records = [];
-  for (const { id, name } of list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired)) {
+  for (const { id, name } of list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired && a.created_at >= run.startedAt && a.created_at <= run.endedAt)) {
     try {
       const { files, left } = unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${id}/zip`, MAX_ARTIFACT));
       records.push(...fromArtifact(run, name, files));
@@ -88,7 +89,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         const details = latest ? run : await api.get(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}`);
         const jobs = await api.all(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}/jobs`, 'jobs');
         const record = runRecord({ repo, run: { ...details, run_attempt: attempt }, jobs, defaultBranch, keepStepMs: policy.keepStepMs });
-        const tests = latest ? await testResults(api, record, problems) : [];
+        const tests = await testResults(api, record, problems);
         // Tests first: once the run is stored it is never read again.
         store.write([...tests, record]);
         added++;

@@ -10,6 +10,8 @@ export const apiJob = ({ name = 'test', conclusion = 'success', start = at(1), e
 export const apiRun = ({ id = 1, conclusion = 'success', start = at(1), end = at(1, 0, 2), event = 'push', branch = 'main', commit = 'c1', attempt = 1, name = 'CI' } = {}) =>
   ({ id, run_attempt: attempt, name, path: `.github/workflows/${name}.yml`, event, head_branch: branch, head_sha: commit, conclusion, created_at: start, run_started_at: start, updated_at: end });
 
+export const apiArtifact = ({ id = 7, name = 'cici-results', made = at(1, 0, 1) } = {}) => ({ id, name, expired: false, created_at: made });
+
 /** A run record on day `day`; `jobs` maps job names to conclusions. */
 export function run(day, jobs, options = {}) {
   const start = options.start ?? at(day);

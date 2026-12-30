@@ -7,7 +7,7 @@ import { collect, unzip } from '../src/collect.js';
 import { github } from '../src/github.js';
 import { store } from '../src/store.js';
 import { folder } from './fixture.js';
-import { apiJob, apiRun, at, policy } from './helpers.js';
+import { apiArtifact, apiJob, apiRun, at, policy } from './helpers.js';
 
 function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
   const dir = folder(t), calls = [];
@@ -21,7 +21,7 @@ function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
     if (path === '/repos/o/r') return reply({ default_branch: 'main' });
     if (path.includes('/runs?')) return reply({ workflow_runs: runs });
     if (path.endsWith('/zip')) return new Response(zip);
-    if (path.includes('/artifacts')) return reply({ artifacts: zip ? [{ id: 7, name: 'cici-results', expired: false }, { id: 8, name: 'other', expired: false }] : [] });
+    if (path.includes('/artifacts')) return reply({ artifacts: zip ? [apiArtifact(), apiArtifact({ id: 8, name: 'other' })] : [] });
     const attempt = Number(path.match(/attempts\/(\d+)/)?.[1]);
     if (path.includes('/jobs')) return reply({ jobs: jobs(attempt) });
     return reply(apiRun({ attempt, conclusion: 'failure' }));
@@ -49,6 +49,21 @@ test('a rerun keeps the attempt that failed', async t => {
   const { s, go } = setup(t, { runs: [apiRun({ attempt: 2 })], jobs: n => [apiJob({ conclusion: n === 1 ? 'failure' : 'success' })] });
   await go();
   assert.deepEqual(s.read('o/r').filter(r => r.kind === 'run').map(r => [r.attempt, r.outcome]).sort(), [[1, 'failed'], [2, 'passed']]);
+});
+
+test('each attempt has its own results, although GitHub lists them together', async t => {
+  const start = n => at(1, n), end = n => at(1, n, 1), ended = { 1: 'failure', 2: 'success' };
+  const fetch = async url => {
+    const path = new URL(url).pathname, n = Number(path.match(/attempts\/(\d)/)?.[1]);
+    if (path.endsWith('/zip')) return new Response(zipOf(t, { 'a.xml': `<testcase name="a">${path.includes('/1/') ? '<failure/>' : ''}</testcase>` }));
+    return new Response(JSON.stringify(path.endsWith('/jobs') ? { jobs: [apiJob({ conclusion: ended[n], start: start(n), end: end(n) })] }
+      : path.endsWith('/artifacts') ? { artifacts: [2, 1].map(id => apiArtifact({ id, made: end(id) })) }
+        : path.endsWith('/runs') ? { workflow_runs: [{ ...apiRun({ attempt: 2 }), run_started_at: start(2) }] }
+          : n ? { ...apiRun({ attempt: n, conclusion: ended[n] }), run_started_at: start(n) } : { default_branch: 'main' }));
+  };
+  const s = store(folder(t));
+  await collect({ api: github({ fetch, token: 'x' }), store: s, repo: 'o/r', policy, now: Date.parse(at(2)) });
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'result').map(r => [r.attempt, r.outcome]), [[1, 'failed'], [2, 'passed']]);
 });
 
 test('a failed collection is recorded as a gap, and the next one looks as far back again', async t => {
@@ -107,7 +122,7 @@ test('a run is read again later when GitHub only asks to slow down', async t => 
   const waits = [];
   let slow = true, seconds = '20';
   const fetch = async url => (url.endsWith('/zip') && slow ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '9', 'retry-after': seconds } })
-    : new Response(url.endsWith('/zip') ? zipOf(t, { 'a.xml': '<testcase name="a"/>' }) : JSON.stringify({ default_branch: 'main', workflow_runs: [apiRun()], jobs: [apiJob()], artifacts: [{ id: 7, name: 'cici-results', expired: false }] })));
+    : new Response(url.endsWith('/zip') ? zipOf(t, { 'a.xml': '<testcase name="a"/>' }) : JSON.stringify({ default_branch: 'main', workflow_runs: [apiRun()], jobs: [apiJob()], artifacts: [apiArtifact()] })));
   const s = store(folder(t)), go = now => collect({ api: github({ fetch, token: 'x', wait: async ms => waits.push(ms) }), store: s, repo: 'o/r', policy, now: Date.parse(now) });
   assert.match((await go(at(2))).problems[0], /^run 1: 403/);
   assert.deepEqual(waits, [20_000, 20_000, 20_000], 'as long as it asks');
