@@ -84,7 +84,8 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Read from its transcript: cici cases score --prompts --transcripts. The judge is unchanged, so its measurement still holds.
 - [x] Decide how to go on: trial that fix with the wording for admitted losses, or leave the judge as it is and start stage 5 ^judge-both-fixes needs:decide who:curt done:2026-12-30
   Both wordings make the judge stricter. The second made another judge block copied-script-excluded 5 of 5 times.
-  The owner chose: leave the judge as it is, report-only, and start stage 5.
+  On 2026-12-29, Curt chose “Test the combined wording on fresh held-out cases and keep the current judge in report-only mode.”
+  On 2026-12-30, Curt chose to leave the judge as it is, report-only, and start stage 5. That later decision left the combined wording as the next trial when judge work resumes.
 
 ## For the owner
 
