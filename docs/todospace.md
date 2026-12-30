@@ -1,7 +1,7 @@
 # Proposal: convert todospace to cici
 
 2026-12-30, for the owner to decide. todospace would be the first repository, besides this one, whose tests cici runs. **Nothing has been changed
-in todospace, and cici doesn't measure it yet.**
+in todospace.** Step 1 began on 2026-12-30: the owner agreed to it. Steps 2 and 3 are still to be decided.
 
 ## Why todospace
 

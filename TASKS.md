@@ -48,8 +48,8 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
 
 ## For the owner
 
-- [ ] Decide whether to convert todospace to cici, and how far ^todospace-decide needs:decide who:curt
-  The proposal: docs/todospace.md. Each of its three steps can be chosen by itself.
+- [ ] Decide whether todospace goes on to step 2, running cici beside its tests ^todospace-decide needs:decide who:curt
+  The proposal: docs/todospace.md. Step 1, measuring only, was agreed to and begun on 2026-12-30.
 - [x] Decide whether cici measures cronly, report-only ^cronly-decide after:S6 needs:decide who:curt done:2026-12-30
   The proposal: docs/cronly.md, step 1.
   The owner chose: yes, step 1.
