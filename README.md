@@ -95,7 +95,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 275 | 15.5 s | 21 s | 0% | 3 h | 3 h |
+| curtcox/cici | 277 | 15.5 s | 21 s | 0% | 3 h | 3 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 198 | 1.2 min | 2.7 min | 0% | 10 h | 10 h |
@@ -106,14 +106,14 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit, recently | Slowest |
 |---|---|---|---|
-| curtcox/cici | 184 passed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.4 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.1 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.3 s) |
+| curtcox/cici | 185 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.3 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.2 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.2 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
 | curtcox/todospace | 1239 passed | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares | e2e/tests/sync.spec.ts &#62; keeps a file and an organization in step (9.3 s)<br>worker/test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>e2e/tests/settings.spec.ts &#62; renames, pauses, declares queues and changes a policy (4.7 s) |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 102 of 102 | 0 files | 5% | 90 full runs | 0 times |
+| curtcox/cici | 102 of 102 | 0 files | 5% | 91 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 | curtcox/cronly | unknown | all | not used | not used | unknown |
 | curtcox/todospace | unknown | all | 1% | 10 full runs | 0 times |
