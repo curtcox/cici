@@ -37,7 +37,11 @@ export function unzip(bytes) {
  */
 async function testResults(api, run, problems) {
   const list = await api.all(`/repos/${run.repo}/actions/runs/${run.run}/artifacts`, 'artifacts'), records = [];
-  for (const { id, name } of list.filter(a => a.name.startsWith(ARTIFACT) && !a.expired && a.created_at >= run.startedAt && a.created_at <= run.endedAt)) {
+  for (const { id, name, expired } of list.filter(a => a.name.startsWith(ARTIFACT) && a.created_at >= run.startedAt && a.created_at <= run.endedAt)) {
+    if (expired) {
+      problems.push(`results of run ${run.run}: ${name} expired`);
+      continue;
+    }
     try {
       const { files, left } = unzip(await api.bytes(`/repos/${run.repo}/actions/artifacts/${id}/zip`, MAX_ARTIFACT));
       const found = fromArtifact(run, name, files, problem => problems.push(`results of run ${run.run}: ${problem}`));

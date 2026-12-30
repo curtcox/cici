@@ -84,6 +84,27 @@ test('each attempt has its own results, although GitHub lists them together', as
   assert.deepEqual(s.read('o/r').filter(r => r.kind === 'result').map(r => [r.attempt, r.outcome]), [[1, 'failed'], [2, 'passed']]);
 });
 
+test('an expired result artifact is recorded as a gap for its own attempt', async t => {
+  const zip = zipOf(t, { 'unit.xml': '<testcase name="hello"/>' }), downloads = [];
+  const s = store(folder(t)), fetch = async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/zip')) { downloads.push(path); return new Response(zip); }
+    if (path.endsWith('/artifacts')) return Response.json({ artifacts: [
+      { ...apiArtifact({ id: 7, name: 'cici-results-old' }), expired: true },
+      apiArtifact({ id: 8, name: 'cici-results-live' }),
+      { ...apiArtifact({ id: 9, name: 'cici-results-other-attempt', made: at(1, 0, 2) }), expired: true },
+      { ...apiArtifact({ id: 10, name: 'logs' }), expired: true }
+    ] });
+    if (path.endsWith('/jobs')) return Response.json({ jobs: [apiJob()] });
+    if (path.endsWith('/runs')) return Response.json({ workflow_runs: [apiRun()] });
+    return Response.json({ default_branch: 'main' });
+  };
+  const c = await collect({ api: github({ fetch, token: 'x' }), store: s, repo: 'o/r', policy, now: Date.parse(at(2)) });
+  assert.deepEqual([c.outcome, c.added, c.problems], ['error', 1, ['results of run 1: cici-results-old expired']]);
+  assert.deepEqual(downloads, ['/repos/o/r/actions/artifacts/8/zip']);
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'result').map(r => r.test), ['hello']);
+});
+
 test('a failed collection is recorded as a gap, and the next one looks as far back again', async t => {
   let down = true;
   const { s, calls, go } = setup(t, { runs: [apiRun()], broken: path => (down && path.includes('/jobs') ? 500 : null) });
