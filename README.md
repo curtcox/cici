@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 14:09 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 14:10 UTC. "Recent" means the last 14 days.
 
 **4 of 12 workflows red.** 0 measures better, 1 worse, 3 the same, 10 with too few runs to say.
 
@@ -71,8 +71,8 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 | Repo | Change | Measure | Expected | Measured | Before | After | Trial | Outcome |
 |---|---|---|---|---|---|---|---|---|
 | curtcox/cici | `8930c06b` Run each node:test file in one process instead of two | time of all tests | -10% | -13% | 9.7 s | 8.4 s | better | **kept**: 13.0% faster on the machine CI uses, 10 of 10 pairs, and no test missing or failing |
-| curtcox/cici | `ded4c7e5` Split the command tests like the commands | time of all tests | -7% | -3.7% | 7.4 s | 7.1 s | no difference seen | not decided |
-| curtcox/cici | `2212cb07` Start only the git processes that a test repository needs | time of all tests | -9% | -4.6% | 5.8 s | 5.5 s | too small | not decided |
+| curtcox/cici | `ded4c7e5` Split the command tests like the commands | time of all tests | -7% | -3.7% | 7.4 s | 7.1 s | no difference seen | **undone**: 7% faster where it was written, and no difference seen on the machine CI uses: 3.7%, which equal versions differ by 26% of the time |
+| curtcox/cici | `2212cb07` Start only the git processes that a test repository needs | time of all tests | -9% | -4.6% | 5.8 s | 5.5 s | too small | **undone**: 9% faster where it was written, and too small on the machine CI uses: 4.6%, in 10 of 10 pairs |
 
 Both versions took turns on one machine. Only a change that is better, and checks no less, is kept.
 
