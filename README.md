@@ -2,7 +2,7 @@
 
 Evidence up to 2026-12-30 23:21 UTC. "Recent" means the last 14 days.
 
-**0 of 11 workflows red.** 0 measures better, 2 worse, 4 the same, 16 with too few runs to say. Not counting one quiet repository.
+**1 of 11 workflows red.** 0 measures better, 2 worse, 4 the same, 16 with too few runs to say. Not counting one quiet repository.
 
 ## What to do
 
@@ -13,6 +13,11 @@ Evidence up to 2026-12-30 23:21 UTC. "Recent" means the last 14 days.
   - commit a8dc6c0e (1 job passed at 09dd1844 and failed here. The quickest, ci: dependencies, took 6 s)
   - commit c045de12 (1 job passed at 118cbfd2 and failed here. The quickest, ci: test, took 261 s)
   - and 4 more
+- **Now:** curtcox/cici, missed. Find a cheaper check that would have caught it, and add it or say why not:
+  - commit dbde8ed4 (3 jobs passed at efd36cbb and failed here. The quickest, CI: test, took 18 s)
+- **Now:** curtcox/cici, red. Fix it before other work:
+  - 2 jobs at "Run npm test" (failing there since 2026-12-30: CI: newest-node, CI: without-cici)
+  - CI: test (failing since 2026-12-30, at "Run git cat-file -e "$BASE^&#123;commit&#125;" 2&#62;/dev/null &#124;&#124; BASE=$(git rev-parse HEAD^)")
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
   - CI telemetry (39 runs of 4b679e44)
   - CodeQL nightly (18 runs of 4b679e44)
@@ -39,7 +44,10 @@ Evidence up to 2026-12-30 23:21 UTC. "Recent" means the last 14 days.
 
 ## What is red
 
-Nothing is red.
+**curtcox/cici: CI** has failed 1 run since 2026-12-30. It last ran on 2026-12-30.
+
+- **2 jobs at "Run npm test"**, since 2026-12-30: newest-node, without-cici
+- test: 1 failure since 2026-12-30, at "Run git cat-file -e "$BASE^&#123;commit&#125;" 2&#62;/dev/null &#124;&#124; BASE=$(git rev-parse HEAD^)"
 
 **In quiet repositories:**
 
@@ -96,7 +104,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 285 | 15.5 s | 21 s | 0% | 3 h | 3 h |
+| curtcox/cici | 287 | 18 s | 21 s | 0% | 3 h | 3 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 199 | 1.2 min | 2.7 min | 0% | 10 h | 10 h |
@@ -107,7 +115,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit, recently | Slowest |
 |---|---|---|---|
-| curtcox/cici | 190 passed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.1 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (1.8 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1 s) |
+| curtcox/cici | 191 passed, 1 failed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.3 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (1.9 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (0.9 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
 | curtcox/todospace | 1238 passed, 1 flaky | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares<br>worker/test/limits.test.ts &#62; one organization &#62; holds only so many calls and streams for one caller | e2e/tests/sync.spec.ts &#62; keeps a file and an organization in step (6.8 s)<br>worker/test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>worker/test/limits.test.ts &#62; one organization &#62; holds only so many calls and streams for one caller (5.4 s) |
@@ -123,7 +131,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Recent | Ever recorded | Median time unnoticed, at least | Longest | Answered |
 |---|---|---|---|---|---|
-| curtcox/cici | 2 | 2 | 15 s | 18 s | 2 |
+| curtcox/cici | 3 | 3 | 18 s | 20 s | 2 |
 | curtcox/twistedpear | 0 | 61 | 2.7 min | 1 h | 0 |
 | curtcox/cronly | 2 | 5 | 2.6 min | 3 min | 2 |
 | curtcox/todospace | 9 | 9 | 55 s | 4.5 min | 0 |
@@ -134,7 +142,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 139 | 7 | 4 | 4 | 124 | 2 | 0 |
+| curtcox/cici | 140 | 7 | 4 | 4 | 125 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
