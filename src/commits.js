@@ -1,5 +1,8 @@
-/** What git and the evidence know about commits the judge is asked about. */
+/** What git and the evidence know about commits. */
 import { git, lines } from './git.js';
+
+/** The full name of the commit that a branch, a tag or a short name means now. */
+export const commitOf = (root, ref) => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
 
 /** Newest commits of a branch that have a parent, oldest first. */
 export const recentCommits = (root, head, max) => lines(git(root, 'rev-list', '--first-parent', '--min-parents=1', `--max-count=${max}`, '--end-of-options', head)).reverse();

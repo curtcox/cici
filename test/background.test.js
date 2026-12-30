@@ -28,6 +28,16 @@ test('a background run tests the snapshot, not later edits, and leaves nothing b
   assert.deepEqual(outcomes(await go(repo, { scope: 'full' })), { 'a.test.js > a': 'reused', 'b.test.js > b': 'reused' }, 'its results are there for the next run');
 });
 
+test('a background run compares with the commit its base meant when it started', async t => {
+  const repo = repository(t, source);
+  repo.put({ 'src/a.js': 'export const a = 2;' });
+  startBackground(repo.root, { base: 'HEAD', scope: 'selected' });
+  const status = await answered(repo);
+  assert.equal(status.state, 'failed', status.message);
+  assert.match(status.message, /1 test files not run: nothing they use differs from [0-9a-f]{8}\.\n[^]*FAILED {2}a\.test\.js > a$/);
+  assert.throws(() => startBackground(repo.root, { base: 'nowhere', scope: 'selected' }), /nowhere/, 'at once, not in a status read later');
+});
+
 test('a newer background run replaces the older one', async t => {
   const repo = repository(t, { 'slow.test.js': `import { test } from 'node:test'; test('s', () => new Promise(r => setTimeout(r, 20000)));` });
   startBackground(repo.root, { base: 'HEAD', scope: 'full' });

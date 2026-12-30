@@ -2,6 +2,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runFiles } from './adapters.js';
+import { commitOf } from './commits.js';
 import { git, lines, withWorktree } from './git.js';
 import { bad } from './outcomes.js';
 
@@ -10,8 +11,7 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', log = (
   const { root, suites, policy } = config, file = test.split(' > ')[0], named = test.includes(' > ');
   const suite = suites.find(s => s.files.includes(file));
   if (!suite) throw new Error(`No suite has the file ${file}`);
-  const commit = ref => git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`);
-  const [from, to] = [commit(good), commit(broken)];
+  const [from, to] = [commitOf(root, good), commitOf(root, broken)];
   const commits = [from, ...lines(git(root, 'rev-list', '--reverse', '--first-parent', `${from}..${to}`))];
   if (commits.length < 2) throw new Error(`${broken} is not after ${good}`);
   let checkMs = null, skipped = 0;

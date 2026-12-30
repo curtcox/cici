@@ -120,7 +120,7 @@ export function summary(run) {
   const n = o => run.results.filter(r => !r.quarantined && r.outcome === o).length;
   const parts = [[n('passed'), 'passed'], [n('reused'), 'passed earlier on the same inputs'], [n('failed') + n('error'), 'FAILED'], [n('flaky'), 'FLAKY (failed, then passed)'], [n('skipped'), 'skipped'], [run.results.filter(r => r.quarantined).length, 'quarantined']];
   const lines = [`${parts.filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(', ') || 'No tests ran'}. ${(run.ms / 1000).toFixed(1)} s.`];
-  if (run.scope !== 'full' && run.selection.left) lines.push(`${run.selection.left} test files not run: nothing they use differs from ${run.base}.`);
+  if (run.scope !== 'full' && run.selection.left) lines.push(`${run.selection.left} test files not run: nothing they use differs from ${/^[0-9a-f]{40,}$/.test(run.base) ? run.base.slice(0, 8) : run.base}.`);
   if (run.selection.missed.length) lines.push(`Selection would have missed: ${run.selection.missed.join('; ')}`);
   if (!run.finished) lines.push('Stopped before the end, so this is not a full answer.');
   return lines.join('\n');

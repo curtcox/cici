@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { median } from './analyze.js';
+import { commitOf } from './commits.js';
 import { git, withWorktree } from './git.js';
 import { localState } from './local.js';
 import { bad, passed } from './outcomes.js';
@@ -52,7 +53,7 @@ export function verdict({ missing, failing, change, luck }, minGain) {
 export async function tryChange({ root, commit: ref = 'HEAD', expected, why, policy, pairs = policy.tryPairs, now = Date.now(), log = () => {}, test = runTests }) {
   if (!(expected < 0 && expected > -100) || !why) throw new Error('What should it gain, and why? Say so before measuring: --expect=-20% --why <reason>');
   if (!Number.isInteger(pairs) || pairs < FEWEST || pairs > MOST) throw new Error(`--pairs needs a number from ${FEWEST} to ${MOST}`);
-  const commit = git(root, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`), base = git(root, 'rev-parse', `${commit}^`);
+  const commit = commitOf(root, ref), base = commitOf(root, `${commit}^`);
   const runs = { before: [], after: [] };
   await withWorktree(root, base, (old, outside) => withWorktree(root, commit, async changed => {
     const go = async (side, work) => {

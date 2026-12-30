@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { setPriority } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { commitOf } from './commits.js';
 import { readJson, replaceFile } from './files.js';
 import { git, withWorktree } from './git.js';
 import { localState, snapshotTree, stateDir } from './local.js';
@@ -17,7 +18,9 @@ const writeStatus = (root, status) => replaceFile(statusFile(root), JSON.stringi
 /** Starts a run of the files as they are now and returns at once. */
 export function startBackground(root, { base, scope }) {
   const id = randomUUID(), tree = snapshotTree(root), startedAt = new Date().toISOString();
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), resolve(root), id, tree, base, scope, startedAt], { cwd: root, detached: true, stdio: 'ignore' });
+  // Where the run is, HEAD is the snapshot itself, and nothing differs from that.
+  const from = commitOf(root, base);
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), resolve(root), id, tree, from, scope, startedAt], { cwd: root, detached: true, stdio: 'ignore' });
   // Written before the child reads it: the child waits for its own id to appear.
   writeStatus(root, { id, tree, base, scope, pid: child.pid, startedAt });
   child.unref();
