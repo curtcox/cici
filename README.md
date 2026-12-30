@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 15:16 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 15:17 UTC. "Recent" means the last 14 days.
 
 **4 of 18 workflows red.** 0 measures better, 3 worse, 7 the same, 16 with too few runs to say.
 
@@ -12,7 +12,7 @@ Evidence up to 2026-12-30 15:16 UTC. "Recent" means the last 14 days.
   - CI: freenet-offline (failing since 2026-08-24, at "Verify reproducible contract artifacts")
   - CI: miniapp-conformance (failing since 2026-08-24, at "Run npm run test:handbook")
   - CodeQL nightly: analyze (java-kotlin, ubuntu-latest, none) (failing since 2026-08-17, at "Run github/codeql-action/analyze@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd")
-  - and 2 more
+  - and 3 more
 - **Now:** curtcox/twistedpear, red. Fix it before other work:
   - CI: Gate — Multi-language function complexity (failing since 2026-08-28, at "Run Multi-language function complexity")
   - Site checks: reported-checks (failing since 2026-08-28, at "Fail if reported checks failed")
@@ -52,6 +52,7 @@ Evidence up to 2026-12-30 15:16 UTC. "Recent" means the last 14 days.
 
 - ios-sim: **always red**, 134 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
 - Nightly gate — Dependency advisory scan: **always red**, 119 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
+- Nightly gate — Protocol mutation score: **always red**, 5 failures in a row since 2026-08-16, at "Run npm ci"
 
 **curtcox/twistedpear: CodeQL nightly** has failed 20 runs in a row since 2026-08-17. It last ran on 2026-12-28.
 
@@ -100,7 +101,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 207 | 17.5 s | 21 s | 0% | 2 h | 2 h |
+| curtcox/cici | 209 | 17.5 s | 21 s | 0% | 2 h | 2 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 153 | 1.8 min | 2.5 min | 0% | 7 h | 7 h |
@@ -111,7 +112,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit, recently | Slowest |
 |---|---|---|---|
-| curtcox/cici | 124 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (1.9 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.5 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1 s) |
+| curtcox/cici | 129 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.3 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.3 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.1 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
 | curtcox/todospace | no test results uploaded | unknown | unknown |
@@ -138,7 +139,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 99 | 7 | 4 | 4 | 84 | 2 | 0 |
+| curtcox/cici | 100 | 7 | 4 | 4 | 85 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
