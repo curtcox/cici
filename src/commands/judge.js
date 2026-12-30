@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describeScore, measurement, readCases, replyName, reviewOf, scoreCases, worseThan } from '../cases.js';
+import { measured } from '../config.js';
 import { newestVerdicts, recentCommits, testsGone, unprovenChecks } from '../commits.js';
 import { readJson } from '../files.js';
 import { readChange } from '../judge/change.js';
@@ -35,7 +36,7 @@ function describe(record, verdict) {
 const replies = file => ({ command: ['reply'], run: async (_, __, { name }) => readIf(partFile(file, name)) ?? Promise.reject(new Error(`no reply in ${partFile(file, name)}`)) });
 
 export async function judge({ values, argument, config, store }) {
-  const { repos, policy, reviewer, generated } = config(), repo = values.repo ?? repos[0], root = values.root, head = argument ?? 'HEAD';
+  const settings = config(), { policy, reviewer, generated } = settings, repo = measured(values.repo ?? settings.repos[0], settings), root = values.root, head = argument ?? 'HEAD';
   const evidence = store(), records = evidence.read(repo), changeAt = commit => readChange(root, values.base ?? `${commit}^`, commit, generated[repo]);
   if (values.prompt) return writePrompts({ change: changeAt(head), records, policy, file: values.prompt, reply: name => (values.reply ? readIf(partFile(values.reply, name)) : null) });
 

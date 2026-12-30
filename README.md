@@ -32,6 +32,12 @@ first. `files` are still written from the top. A change to one package then runs
 
     { "name": "web", "in": "packages/web", "adapter": "vitest", "files": ["packages/web/test/**/*.test.ts"] }
 
+A suite can also have `except`, patterns for files to leave out. One with a `command` can name the `report` it writes, from the top,
+if it can't write to `$CICI_JUNIT`. Beside `tests`, `base` is what to compare with (`origin/main`), and `quarantine` lists tests that
+run without deciding anything, for 14 days at most:
+
+    "quarantine": [{ "test": "test/a.test.js > adds", "task": "^flaky-add", "since": "2026-12-30" }]
+
 A result that passed earlier on exactly the same inputs is not run again, and is reported as that, not as passed.
 A failure that passes when repeated is reported as flaky and still fails the run.
 

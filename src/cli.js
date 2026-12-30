@@ -71,7 +71,7 @@ const TAKES = {
   judge: ['argument', 'unjudged', 'root', 'repo', 'base', 'prompt', 'reply', 'model', 'store', 'config'], overturn: ['argument', 'to', 'why', 'store', 'config'],
   cases: ['argument', 'out', 'cases', 'replies', 'prompts', 'transcripts', 'totals', 'save', 'model', 'config'],
   respond: ['store', 'config'], tasks: ['repo', 'store', 'config'], answer: ['argument', 'check', 'why-not', 'store', 'config'],
-  open: ['store'], collect: ['store', 'config'], report: ['at', 'store', 'config'], publish: ['store'], cost: ['argument', 'repo', 'model', 'tokens', 'usd', 'at', 'store'], policy: ['config']
+  open: ['store'], collect: ['store', 'config'], report: ['at', 'store', 'config'], publish: ['store'], cost: ['argument', 'repo', 'model', 'tokens', 'usd', 'at', 'store', 'config'], policy: ['config']
 };
 const commands = { ...testCommands, ...judgeCommands, ...evidenceCommands };
 

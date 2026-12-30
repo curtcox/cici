@@ -13,6 +13,8 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', signal,
   const suite = suites.find(s => s.files.includes(file));
   if (!suite) throw new Error(`No suite has the file ${file}`);
   const [from, to] = [commitOf(root, good), commitOf(root, broken)];
+  // Other branches have changes of their own, and the first commit here that lacks one of them would be blamed.
+  try { git(root, 'merge-base', '--is-ancestor', from, to); } catch { throw new Error(`${good} is not a commit that ${broken} is built on. Give one that is, such as their merge base`); }
   const commits = [from, ...lines(git(root, 'rev-list', '--reverse', '--first-parent', `${from}..${to}`))];
   if (commits.length < 2) throw new Error(`${broken} is not after ${good}`);
   let checkMs = null, skipped = 0;
@@ -44,7 +46,9 @@ export async function bisect({ config, test, good, bad: broken = 'HEAD', signal,
       if (answer === null) break;
       if (answer) high = mid; else low = mid;
     }
+    // A good commit from a branch that was merged isn't the one before any of these, so which of the two broke it is open.
+    const exact = high - low === 1 && commitOf(root, `${commits[high]}^`) === commits[low];
     const [at, subject] = git(root, 'show', '-s', '--format=%cI%n%s', commits[high]).split('\n');
-    return { commit: commits[high], after: commits[low], exact: high - low === 1, at, subject, checkMs, skipped };
+    return { commit: commits[high], after: commits[low], exact, at, subject, checkMs, skipped };
   });
 }

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { analyze } from '../analyze.js';
 import { onePerCause } from '../causes.js';
 import { collect as collectRepo } from '../collect.js';
+import { measured } from '../config.js';
 import { settled } from '../flakes.js';
 import { github } from '../github.js';
 import { findMisses, selectionMisses } from '../misses.js';
@@ -30,8 +31,8 @@ export function respond({ config, store }) {
 }
 
 export function tasks({ values, config, store }) {
-  const { repos, policy, responses } = config(), evidence = store(), now = Date.now(), line = s => s.replace(/\s+/g, ' ').slice(0, 200);
-  for (const repo of repos.filter(r => !values.repo || r === values.repo)) {
+  const settings = config(), { policy, responses } = settings, evidence = store(), now = Date.now(), line = s => s.replace(/\s+/g, ' ').slice(0, 200);
+  for (const repo of values.repo ? [measured(values.repo, settings)] : settings.repos) {
     const a = analyze(evidence.read(repo), { policy, now }), { act, wait } = openResponses(a, { policy, now });
     // Whoever asks for one repository wants all of it.
     for (const r of onePerCause(values.repo ? [...act, ...wait] : act, a.red)) console.log(`- [ ] ${r.action === 'now' ? '(A) ' : ''}${repo}: ${line(r.finding)}: ${line(r.subject)}\n  ${line(r.detail)}. ${responses[r.finding].do}.`);
@@ -84,9 +85,9 @@ export function publish({ values }) {
   console.log(publishStore(values.store, 'Record CI evidence') ? 'Published' : 'Nothing new');
 }
 
-export function cost({ values, argument, store }) {
+export function cost({ values, argument, config, store }) {
   const at = new Date(values.at ?? Date.now()).toISOString();
-  store().write([costRecord({ repo: values.repo, at, purpose: argument, model: values.model, tokens: Number(values.tokens), usd: values.usd == null ? null : Number(values.usd) })]);
+  store().write([costRecord({ repo: measured(values.repo, config()), at, purpose: argument, model: values.model, tokens: Number(values.tokens), usd: values.usd == null ? null : Number(values.usd) })]);
 }
 
 export function policy({ config }) {

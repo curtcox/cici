@@ -16,6 +16,12 @@ export function generatedFiles(byRepo = {}) {
   return byRepo;
 }
 
+/** The repository that was asked for. One that isn't measured has no evidence, and nobody would see what is recorded for it. */
+export function measured(repo, { repos }) {
+  if (!repos.includes(repo)) throw new Error(`Which repository? ${repo ? `cici.json doesn't list ${repo}` : 'Say --repo'}. It lists ${repos.join(', ') || 'none'}`);
+  return repo;
+}
+
 export function readSettings(file) {
   if (!existsSync(file)) throw new Error(`There is no ${file}`);
   const settings = JSON.parse(readFileSync(file, 'utf8'));

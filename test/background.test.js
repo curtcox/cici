@@ -98,6 +98,20 @@ test('bisect finds the commit that broke a test written later', async t => {
   assert.ok(existsSync(join(repo.root, 'src/a.js')) && worktrees(repo) === 1);
 });
 
+test('bisect blames no commit for what only differs between two branches', async t => {
+  const repo = repository(t, { 'src/a.js': 'export const a = 2;', 'a.test.js': source['a.test.js'] });
+  repo.commit('broken from the start');
+  repo.git('checkout', '-q', '-b', 'side');
+  repo.put({ 'src/a.js': 'export const a = 1;' });
+  const good = repo.commit('mended on a branch');
+  repo.git('checkout', '-q', 'main');
+  repo.commit('innocent');
+  const go = () => bisect({ config: repo.config(), test: 'a.test.js > a', good });
+  await assert.rejects(go(), /is not a commit that HEAD is built on/);
+  repo.git('merge', '-q', '--no-edit', '-s', 'ours', 'side');
+  assert.equal((await go()).exact, false, 'the merge dropped what was mended');
+});
+
 test('bisect works on a suite that is only a command', async t => {
   const repo = repository(t, { 'size.txt': '1' }), good = repo.commit('good');
   repo.put({ 'size.txt': '9' });

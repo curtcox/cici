@@ -21,7 +21,9 @@ test('a finding opens one response, stays open quietly, and closes with the time
 });
 
 test('a response can be switched off, but only with a reason', () => {
-  assert.deepEqual(step([run(1, { x: 'failure' })], ms(2), responsePolicy({ red: { action: 'none', why: 'an experiment' } })), []);
+  const records = [run(1, { x: 'failure' })], off = responsePolicy({ red: { action: 'none', why: 'an experiment' } });
+  assert.deepEqual(step(records, ms(2), off), []);
+  assert.deepEqual(step([...records, ...step(records, ms(2))], ms(3), off).map(r => [r.id, r.closedAt]), [['red/CI: x', at(3)]], 'and what was open is closed');
   assert.throws(() => responsePolicy({ red: { action: 'none' } }), /needs an "action"/);
   assert.throws(() => responsePolicy({ rde: { action: 'none', why: 'x' } }), /unknown response/);
 });

@@ -108,6 +108,13 @@ test('a suite that is only a command is one test, or as many as it reports', asy
   assert.throws(() => repo.config({ tests: [{ name: 'x', adapter: 'nose' }] }), /needs an adapter: node-test, vitest/);
 });
 
+test('a report left by an earlier run is not taken for the answer of this one', async t => {
+  const suite = run => ({ tests: [{ name: 'lint', adapter: 'command', run, report: 'r.xml' }] }), old = '<testcase name="old"/>', repo = repository(t, { 'r.xml': old });
+  assert.deepEqual(outcomes(await go(repo, {}, suite('true'))), { 'lint > true': 'passed' });
+  assert.deepEqual(outcomes(await go(repo, {}, suite('exit 3'))), { 'lint > exit 3': 'failed' });
+  assert.deepEqual(outcomes(await go(repo, {}, suite(`echo '<testcase name="new"/>' > r.xml`))), { 'lint > new': 'passed' });
+});
+
 test('likely failures get a batch of their own, except in a full run, which starts each runner only for what is chosen and what is left', async t => {
   // Stands in for Vitest: notes the files of each start.
   const runner = `import { appendFileSync, writeFileSync } from 'node:fs'; const a = process.argv, files = a.filter(x => x.endsWith('.test.js'));

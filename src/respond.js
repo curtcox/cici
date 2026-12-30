@@ -41,14 +41,14 @@ export function currentFindings(a, { policy, now }) {
   return [...found.values()];
 }
 
-/** New and changed response records: opened when a finding appears, closed when it is gone. */
+/** New and changed response records: opened when a finding appears, closed when it is gone or its response is switched off. */
 export function respond({ repo, records, findings, responses, now }) {
   const at = new Date(now).toISOString(), open = new Map(records.filter(r => r.kind === 'response' && !r.closedAt).map(r => [r.id, r]));
-  const ids = new Set(findings.map(f => f.id)), out = [];
-  for (const f of findings) {
+  const wanted = findings.filter(f => responses[f.finding].action !== 'none'), ids = new Set(wanted.map(f => f.id)), out = [];
+  for (const f of wanted) {
     const known = open.get(f.id), { action } = responses[f.finding];
     if (known) { if (known.detail !== f.detail || known.action !== action) out.push({ ...known, detail: f.detail, action }); }
-    else if (action !== 'none') out.push(makeRecord('response', { repo, at, id: `${f.id}/${at}` }, { ...f, action, closedAt: null, ms: null }));
+    else out.push(makeRecord('response', { repo, at, id: `${f.id}/${at}` }, { ...f, action, closedAt: null, ms: null }));
   }
   for (const [id, r] of open) if (!ids.has(id)) out.push({ ...r, closedAt: at, ms: now - Date.parse(r.at) });
   return out;

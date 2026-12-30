@@ -2,7 +2,7 @@
  * How to run each kind of test. An adapter gives the command for some files; cici runs it and reads JUnit XML.
  * Retries are always off: Playwright's JUnit report shows a retried pass as an ordinary pass.
  */
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, posix, relative } from 'node:path';
@@ -75,9 +75,11 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
   try {
     const folder = suite.in ?? '', within = files.map(f => (suite.adapter === 'command' ? f : posix.relative(folder, f)));
     const { args, env: extra } = adapter.command({ root, folder, suite, files: within, only, seed, parallel, report });
+    const own = suite.report && join(root, suite.report), written = () => own && statSync(own, { throwIfNoEntry: false })?.mtimeMs, before = written();
     const { code, output } = await execute(args, { cwd: join(root, folder), env: { ...clean(process.env), CI: '1', ...extra, ...env }, timeout, signal });
     const ms = Math.round(performance.now() - start);
-    const found = [report, suite.report && join(root, suite.report)].find(f => f && existsSync(f));
+    // A report that was there before says nothing about this run.
+    const found = existsSync(report) ? report : written() && written() !== before ? own : null;
     const tests = found ? parseJUnit(readFileSync(found, 'utf8')) : [];
     const one = files.length === 1 ? files[0] : null;
     const results = tests.map(t => {

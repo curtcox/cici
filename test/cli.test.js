@@ -182,7 +182,7 @@ test('respond, tasks, answer and report follow a missed problem to its answer', 
   evidence.write([run(1, { unit: 'success' }, { start: start(3) }), run(2, { unit: 'failure' }, { start: start(2) })]);
   assert.match(cici('respond').out, /o\/r: 2 responses opened or updated, 0 closed, 1 missed problems recorded/);
   assert.match(cici('tasks').out, /- \[ \] \(A\) o\/r: missed: commit c2\n[^]*- \[ \] \(A\) o\/r: red: CI: unit\n/);
-  assert.equal(cici('tasks', '--repo', 'o/other').out, '');
+  for (const args of [['tasks'], ['cost', 'review', '--model', 'm', '--tokens', '1'], ['judge']]) assert.match(cici(...args, '--repo', 'o/other').err, /^cici: Which repository\? cici\.json doesn't list o\/other\. It lists o\/r\n$/, args[0]);
   assert.match(cici('answer', 'commit c2').err, /Say --check/);
   assert.match(cici('answer', 'commit c9', '--check', 'x').err, /No open missed problem/);
   assert.equal(cici('answer', 'commit c2', '--check', 'a unit test').out, 'Answered 1\n');
