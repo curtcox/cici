@@ -29,8 +29,27 @@ Design: [docs/design.md](docs/design.md).
 - [x] Store tests that passed in less space ^compact-results needs:js who:claude done:2026-12-30
   Packed in the store, without losing anything: a simulated month of cronly takes 4 MB, not 132 MB. src/pack.js
 
+## Gaps that twistedpear and todospace showed
+
+twistedpear is only read to find these. Nothing is repaired or converted there: the owner decided that on 2026-12-30.
+
+- [ ] A job that skipped its work is not a pass ^skipped-work needs:js who:claude
+  A path filter skipped twistedpear's iOS tests in 29 of 67 CI runs, and cici recorded 29 passes. They failed all 38 times they ran, and the report doesn't list them as red in CI.
+  A run's record counts skipped and quick steps together (stepsLeftOut), so skipped ones have to be counted apart first.
+- [ ] Say when the failing step changed during a red streak ^streak-step needs:js who:claude
+  The report shows the newest step with the oldest date. twistedpear's miniapp-conformance failed at six different steps in one "streak".
+- [ ] Set apart a repository that nobody has pushed to for weeks ^quiet-repo needs:js who:claude
+  All that is under "Now" is twistedpear's, whose last push was on 2026-08-28. Its scheduled runs since then took 585 runner hours on the same code.
+- [ ] Show one cause once ^one-cause needs:js who:claude
+  twistedpear's nine urgent items had about six causes: ci-green and Site checks only repeat what other jobs found.
+- [ ] Run Vitest and Playwright from a workspace's folders ^workspaces needs:js who:claude
+  Both are looked for in the top node_modules, and imports of the workspace's own packages count as unknown. todospace works only through "command", without selection.
+  Also: `cici test --full` runs everything, and still stops when there is no base to compare with, as in a checkout of one commit.
+
 ## For the owner
 
+- [ ] Decide whether to convert todospace to cici, and how far ^todospace-decide needs:decide who:curt
+  The proposal: docs/todospace.md. Each of its three steps can be chosen by itself.
 - [x] Decide whether cici measures cronly, report-only ^cronly-decide after:S6 needs:decide who:curt done:2026-12-30
   The proposal: docs/cronly.md, step 1.
   The owner chose: yes, step 1.

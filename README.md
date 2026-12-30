@@ -10,6 +10,7 @@ purpose, and changes meant to make CI faster can be tried and measured. Nothing 
 - [Design](docs/design.md)
 - [Work list](TASKS.md), and [what is finished](TASKS-done.md)
 - [Measuring cronly](docs/cronly.md): what was proposed, and when to stop
+- [Proposal: convert todospace](docs/todospace.md), for the owner to decide
 - [Letting the judge block](docs/judge-setup.md): what the owner has to set up
 - [Experiments](experiments/README.md): each question about the judge and about running tests, with its answer
 

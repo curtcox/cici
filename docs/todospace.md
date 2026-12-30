@@ -1,0 +1,63 @@
+# Proposal: convert todospace to cici
+
+2026-12-30, for the owner to decide. todospace would be the first repository, besides this one, whose tests cici runs. **Nothing has been changed
+in todospace, and cici doesn't measure it yet.**
+
+## Why todospace
+
+Commits are counted since 2026-11-30, because push dates mislead: most repositories got one bulk update on 30 December.
+
+| Repository | Commits, 30 days | Last 7 days | Test files | Workflows | For a first conversion |
+|---|---:|---:|---:|---:|---|
+| **todospace** | 214, all since 21 December | 79 | 133 | **1** | **One job runs every test, and production waits for it** |
+| device-based-auth | 841 | 153 | 462 | 7 | The busiest. Seven workflows, with tests in five languages |
+| subetha | 560 | 71 | 237 | 9 | Also Rust, Python and mobile builds |
+| hashbin.org | 273 | 42 | 209 | 9 | Its API tests are shell scripts |
+| tally | 155 | 8 | 52 | 4 | Quieter now |
+| cloudmail | 69 | 22 | 36 | 2 | Built like todospace, so it could be next |
+
+`cve` is private, and cici's evidence is public, so it was left out.
+
+## What was tried
+
+On a copy of todospace at `d15ae16`, with cici installed from a pinned commit:
+
+- **cici ran all of its tests.** The 1,062 Vitest tests are recorded one by one, and the 28 Python tests as one. That took 76 s, and `pnpm test` 70 s, once each. All 71
+  browser tests pass too, in 50 s. Nine of them were also run through cici.
+- **It stops the job when it should.** A test broken on purpose, and a test file that can't load, each ended with exit code 1.
+
+## The steps
+
+Each is a decision of its own, and each can be undone by itself.
+
+1. **Measure.** Add `curtcox/todospace` to `repos` in this repository. Nothing changes there.
+2. **Run cici beside the tests.** Add a `cici.json` and a job that runs cici from a pinned commit and uploads `cici-results`. `deploy` doesn't wait for it, and it gets no secret.
+3. **Let cici run the tests.** After two weeks in which both agreed on every run, `deploy` waits for the cici job, and `pnpm test` and `pnpm run e2e` leave
+   the old one. The other checks stay as they are.
+
+Step 2's `cici.json` has one entry like this for each of `spec`, `cli`, `ui`, `scripts`, `actions` and `worker`, one for the Python SDK, and one for the browser tests:
+
+```json
+{ "name": "worker", "adapter": "command", "run": "pnpm --filter @todospace/worker exec vitest run --reporter=junit --outputFile=$CICI_JUNIT" }
+```
+
+## What it would give, and what not yet
+
+- **At once:** each test's result and time on every push, so flaky and slow tests are named, and a trial can say whether a change makes them faster.
+- **Not yet: running only the tests a change needs.** cici's own Vitest and Playwright support looks for the runner in the top folder, and in a pnpm workspace it isn't there
+  (`^workspaces`). Until then every test runs each time, as now. By folder, 24% of the 210 commits since 20 December couldn't affect the Worker's tests, and 28% not the browser tests.
+- **Perhaps more: running parts side by side.** One job now runs the checks, the types, the tests and the browser tests one after another: 33, 18, 70 and 50 s on one machine here.
+
+## Risks
+
+- **Production deploys when the tests pass.** If cici said "passed" wrongly, a broken commit would go live. That is what the two weeks side by side are for.
+- **One more thing to keep working:** a cici commit, pinned, that someone has to move.
+
+## When to stop
+
+Four weeks after step 2, keep it if it led to at least one change in todospace, such as a flaky test repaired or a faster run. If cici ever passes a run that `pnpm test` fails, go back
+to step 1 until it is understood.
+
+## What couldn't be checked
+
+todospace's workflow runs weren't read, so how long CI takes there, and how often it fails, isn't known. Step 1 answers that. Times are from one machine here, not GitHub's.
