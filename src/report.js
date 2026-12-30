@@ -24,7 +24,7 @@ function red(repos) {
   if (!all.length) return ['Nothing is red.', ''];
   return all.sort((a, b) => (a.since < b.since ? -1 : 1)).flatMap(r => [
     `**${text(r.repo)}: ${text(r.workflow)}** has failed ${inARow(r.streak, 'run')} since ${day(r.since)}${r.neverPassed ? ', and has never passed in the recorded history' : ''}. It last ran on ${day(r.last)}.`, '',
-    ...r.jobs.slice(0, 8).map(j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${j.step ? `, at "${text(j.step)}"` : ''}`),
+    ...r.jobs.slice(0, 8).map(j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${j.step ? `, at "${text(j.step)}"` : ''}${j.avoided ? `. Since then it passed ${plural(j.avoided, 'time')} without doing that work, which doesn't count` : ''}`),
     ...(r.jobs.length > 8 ? [`- and ${r.jobs.length - 8} more`] : []), ''
   ]);
 }

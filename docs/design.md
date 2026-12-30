@@ -92,6 +92,12 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 - A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable. So is a job that failed
   at a command that passed on the same commit and system in another workflow. Only steps that GitHub named after their command
   count, because two steps called "Test" can do different things. A real difference between the two workflows looks the same.
+- **A job that skipped its work is not a pass.** A job's record names the steps it `skipped`. A pass answers an earlier failure only if it
+  ran the step that failed: otherwise the job stays red, a run that passed because of it counts neither way, and the next failure
+  is not a missed problem. Some jobs have a step that only says that another one failed, and every good run skips it. So this
+  applies only when work of 10 seconds or more was skipped with it. Two limits: a quick job that skips quick work still counts as passed,
+  and records from before 2026-12-30 don't say what was skipped. GitHub has deleted that for older runs, so they stay as they are.
+  On a copy of twistedpear's evidence with the skips filled in, its iOS job shows as red since 2026-08-25, and 4 of 61 missed problems go away.
 - cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version,
   platform, time zone and language. It is null when the inputs can't be known, and such a result is never reused. That
   includes a test whose code names an environment variable that is set: a digest is public, and the value could be a secret.

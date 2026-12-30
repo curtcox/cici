@@ -1,4 +1,5 @@
 /** Problems that got through, and how to tell them from flakes. */
+import { avoided } from './avoided.js';
 import { decisive, failed, passed } from './outcomes.js';
 import { makeRecord } from './records.js';
 
@@ -31,10 +32,11 @@ export function findMisses(repo, runs) {
     for (const history of jobs.values()) {
       const known = history.filter(decisive);
       known.forEach((j, i) => {
-        const before = known[i - 1];
-        if (!failed(j) || !passed(before)) return;
+        if (!failed(j)) return;
+        const before = known.slice(0, i).findLast(k => !avoided(k, j));
+        if (!passed(before)) return;
         // The same commit passing as well means a flake or an outside cause, not a change that got through.
-        if (known.some(k => k.commit === j.commit && passed(k)) || passedElsewhere(j, onCommit.get(j.commit)).length) return;
+        if (known.some(k => k.commit === j.commit && passed(k) && !avoided(k, j)) || passedElsewhere(j, onCommit.get(j.commit)).length) return;
         broken.push({ ...j, passedAt: before.commit });
       });
     }

@@ -1,4 +1,5 @@
 /** Turns one repository's evidence into the answers the report gives. */
+import { avoided, proven } from './avoided.js';
 import { newestVerdicts } from './commits.js';
 import { median } from './median.js';
 import { findMisses, jobsOf, passedElsewhere } from './misses.js';
@@ -19,11 +20,12 @@ function redWorkflows(byWorkflow, policy) {
   return byWorkflow.flatMap(runs => {
     const failures = streak(runs);
     if (!failures.length) return [];
-    const names = new Set(failures.at(-1).jobs.filter(failed).map(j => j.name));
-    const jobs = [...names].map(name => {
+    const names = new Set(failures.at(-1).jobs.map(j => j.name));
+    const jobs = [...names].flatMap(name => {
       const history = runs.flatMap(r => r.jobs.filter(j => j.name === name).map(j => ({ ...j, at: r.at })));
       const run = streak(history);
-      return { name, streak: run.length, since: run[0].at, step: run.at(-1).steps.find(failed)?.name ?? null, always: run.length >= policy.alwaysRedRuns };
+      if (!run.length) return [];
+      return [{ name, streak: run.length, since: run[0].at, step: run.at(-1).steps.find(failed)?.name ?? null, always: run.length >= policy.alwaysRedRuns, avoided: history.filter(j => j.avoided && j.at > run[0].at).length }];
     }).sort((a, b) => b.streak - a.streak);
     return [{ workflow: runs.at(-1).workflow, since: failures[0].at, last: failures.at(-1).at, streak: failures.length, neverPassed: !runs.some(passed), jobs }];
   });
@@ -81,6 +83,7 @@ function trends(byWorkflow, now, policy) {
 function unstableJobs(runs) {
   const seen = jobsOf(runs).filter(decisive), onCommit = Map.groupBy(seen, j => j.commit);
   const repeated = groups(seen, j => `${j.path}\n${j.name}\n${j.commit}`)
+    .map(g => g.filter(j => !g.some(f => failed(f) && avoided(j, f))))
     .map(g => ({ job: g[0], all: [...new Set([...g, ...g.flatMap(j => passedElsewhere(j, onCommit.get(j.commit)))])] })).filter(g => g.all.length > 1);
   const mixed = repeated.filter(g => g.all.some(failed) && g.all.some(passed)), sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
   const jobs = groups(mixed, g => `${g.job.path}\n${g.job.name}`).map(g => ({
@@ -129,7 +132,7 @@ export function analyze(records, { policy, now = Date.now() }) {
   // Anyone can open a pull request that uploads made-up results, so only the default branch's describe the repository.
   const past = known.filter(r => !UPLOADED.has(r.kind) || r.onDefault !== false);
   const runs = past.filter(r => r.kind === 'run');
-  const main = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow);
+  const main = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow).map(proven);
   const from = now - policy.trendDays * DAY;
   const recent = runs.filter(r => time(r.at) >= from);
   const onMain = recent.filter(r => r.onDefault);

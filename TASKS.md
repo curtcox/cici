@@ -33,9 +33,10 @@ Design: [docs/design.md](docs/design.md).
 
 twistedpear is only read to find these. Nothing is repaired or converted there: the owner decided that on 2026-12-30.
 
-- [ ] A job that skipped its work is not a pass ^skipped-work needs:js who:claude
+- [x] A job that skipped its work is not a pass ^skipped-work needs:js who:claude done:2026-12-30
   A path filter skipped twistedpear's iOS tests in 29 of 67 CI runs, and cici recorded 29 passes. They failed all 38 times they ran, and the report doesn't list them as red in CI.
   A run's record counts skipped and quick steps together (stepsLeftOut), so skipped ones have to be counted apart first.
+  Records name the steps a passed job skipped, and a pass that skipped the failing work no longer counts (src/avoided.js; docs/design.md has the rule and its limits). twistedpear's 29 old passes stay: GitHub has deleted what they skipped.
 - [ ] Say when the failing step changed during a red streak ^streak-step needs:js who:claude
   The report shows the newest step with the oldest date. twistedpear's miniapp-conformance failed at six different steps in one "streak".
 - [ ] Set apart a repository that nobody has pushed to for weeks ^quiet-repo needs:js who:claude
