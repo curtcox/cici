@@ -7,6 +7,7 @@ const point = n => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd')
 const decode = s => s.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (all, hex, dec, name) =>
   hex ? point(parseInt(hex, 16)) : dec ? point(Number(dec)) : ENTITIES[name] ?? all);
 
+/** Every test. `file` is there when the report has a field for it, and the name begins with it. */
 export function parseJUnit(xml) {
   const tests = [], suites = [];
   let current = null;
@@ -21,7 +22,7 @@ export function parseJUnit(xml) {
       if (close) { current = null; continue; }
       const a = read(attributes);
       const where = a.file ?? (a.classname && a.classname !== 'test' ? a.classname : null);
-      const test = { name: [where, ...suites.filter(s => s && s !== where), a.name ?? '(unnamed)'].filter(Boolean).join(' > ').slice(0, 500), outcome: 'passed', ms: Number.isFinite(Number(a.time)) ? Math.round(Number(a.time) * 1000) : null };
+      const test = { ...(a.file && { file: a.file }), name: [where, ...suites.filter(s => s && s !== where), a.name ?? '(unnamed)'].filter(Boolean).join(' > ').slice(0, 500), outcome: 'passed', ms: Number.isFinite(Number(a.time)) ? Math.round(Number(a.time) * 1000) : null };
       tests.push(test);
       current = empty ? null : test;
     } else if (current && !close) {

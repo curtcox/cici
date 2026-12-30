@@ -2,10 +2,10 @@
  * How to run each kind of test. An adapter gives the command for some files; cici runs it and reads JUnit XML.
  * Retries are always off: Playwright's JUnit report shows a retried pass as an ordinary pass.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { basename, join, posix } from 'node:path';
+import { basename, isAbsolute, join, posix, relative } from 'node:path';
 import { parseJUnit } from './junit.js';
 import { failed } from './outcomes.js';
 
@@ -25,7 +25,7 @@ const [major, minor] = process.versions.node.split('.').map(Number);
 const ALONE = major > 22 || minor >= 8 ? ['--experimental-test-isolation=none'] : [];
 
 export const ADAPTERS = {
-  // Node sorts files itself and leaves their names out of its report, so each file gets its own process.
+  // Node sorts files itself and before version 24 leaves their names out of its report, so each file gets its own process.
   'node-test': {
     oneFileEach: true,
     command: ({ files, report, only, parallel }) => ({
@@ -54,6 +54,17 @@ export const ADAPTERS = {
 };
 
 /**
+ * A test's name as its runner gives it, without the folder that the repository is in. That differs from one checkout to the
+ * next. A process for one file needs no name of it, and Node from 24 on would name the file that holds the test's code.
+ */
+function nameOf({ name, file }, root, adapter) {
+  if (!file || !isAbsolute(file)) return name;
+  const rest = name.slice(file.length), inside = relative(realpathSync(root), file);
+  if (adapter.oneFileEach) return rest.slice(' > '.length);
+  return inside.startsWith('..') ? name : inside + rest;
+}
+
+/**
  * Runs some of a suite's files, or only some tests in them.
  * @returns {Promise<{results: {file: string, test: string, outcome: string, ms: number}[], ms: number, output: string}>}
  */
@@ -71,9 +82,9 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
     const one = files.length === 1 ? files[0] : null;
     const results = tests.map(t => {
       // Some runners put the file first in the name, relative to the repository or to their own folder.
-      const [head, ...rest] = t.name.split(' > ');
+      const name = nameOf(t, root, adapter), [head, ...rest] = name.split(' > ');
       const named = files.find(f => f === head || f === posix.join(folder, head)) ?? files.find(f => f.endsWith(`/${head}`));
-      const file = named ?? one, own = named && rest.length ? rest.join(' > ') : t.name;
+      const file = named ?? one, own = named && rest.length ? rest.join(' > ') : name;
       return { file, test: `${file ?? suite.name} > ${own}`, outcome: t.outcome, ms: t.ms, ...(t.why && { why: t.why }) };
     // Runners report the tests a name filter left out as skipped.
     }).filter(r => !only || only.includes(r.test) || r.outcome !== 'skipped');
@@ -82,9 +93,9 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
     const isCommand = suite.adapter === 'command', hasFailure = results.some(failed);
     if (isCommand && !found) whole(suite.run, code === 0 ? 'passed' : code === null ? 'error' : 'failed');
     else if (code !== 0 && !hasFailure) whole('(did not finish)', 'error');
-    else if (!found) whole('(no report)', 'error');
     // Node reports even a file without tests. Nothing at all means that the file ended the process before its tests had run.
     else if (adapter.oneFileEach && !only && !results.length) whole('(no results)', 'error');
+    else if (!found) whole('(no report)', 'error');
     return { results, ms, output: output.slice(-4000) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }

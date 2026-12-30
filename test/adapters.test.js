@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADAPTERS } from '../src/adapters.js';
+import { ADAPTERS, runFiles } from '../src/adapters.js';
 import { probe } from '../src/probe.js';
 import { repository } from './fixture.js';
 
@@ -41,4 +41,12 @@ test('a test that a runner skips instead of selecting is not said to fail by its
   const config = repo.config({ tests: [{ name: 'unit', adapter: 'vitest', files: ['*.test.js'] }], policies: { probeRepeats: { value: 2, why: 'quick' }, probeShuffles: { value: 1, why: 'quick' } } });
   const found = await probe({ config, state: repo.state(), minutes: 1 });
   assert.deepEqual([found.probed, found.findings], [2, []]);
+});
+
+test('a test is not named after the folder that the repository is in', async t => {
+  // Node writes whole paths like these from version 24 on.
+  const xml = '<testcase name="adds" file="$PWD/a.test.js"/><testcase name="elsewhere" file="/usr/b.test.js"/>';
+  const repo = repository(t, {}), { root, suites: [suite] } = repo.config({ tests: [{ name: 'all', adapter: 'command', run: `echo '${xml.replace('$PWD', `'"$PWD"'`)}' > "$CICI_JUNIT"` }] });
+  const { results } = await runFiles({ root, suite, files: suite.files });
+  assert.deepEqual(results.map(r => r.test), ['all > a.test.js > adds', 'all > /usr/b.test.js > elsewhere']);
 });
