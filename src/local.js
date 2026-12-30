@@ -81,12 +81,16 @@ export function digester({ root, graph, repo }) {
   };
   const setup = shared(graph, repo);
   return (suite, file) => {
-    const reach = graph.closure(file);
-    const setHere = [...reach.env].some(name => name === '*' || (process.env[name] !== undefined && name !== FIXED && !AMBIENT.includes(name)));
-    if (suite.always || reach.open || setHere) return null;
+    const reach = graph.closure(file), configured = setup(file);
+    const outsideDigest = name => name !== FIXED && !AMBIENT.includes(name);
+    const settingsEnv = [...configured.env].filter(outsideDigest);
+    const setHere = [...reach.env, ...settingsEnv].some(name => name === '*' || (outsideDigest(name) && process.env[name] !== undefined));
+    if (suite.always || reach.open || configured.open || setHere) return null;
     const { files, ...settings } = suite, sum = createHash('sha256');
     sum.update(JSON.stringify([process.version, process.platform, process.arch, settings, AMBIENT.map(name => process.env[name] ?? null)]));
-    for (const f of [...new Set([...setup(file).files.keys(), ...reach.files.keys()])].sort()) sum.update(`${f}\0${hash(f)}\n`);
+    // Earlier digests could have been written with one of these variables set.
+    if (settingsEnv.length) sum.update(`settings environment: ${JSON.stringify(settingsEnv.sort())}\n`);
+    for (const f of [...new Set([...configured.files.keys(), ...reach.files.keys()])].sort()) sum.update(`${f}\0${hash(f)}\n`);
     return `sha256:${sum.digest('hex')}`;
   };
 }

@@ -38,6 +38,34 @@ test('a result is not reused when an environment variable that the test uses may
   assert.deepEqual(await all(), ['passed', 'passed', 'passed', 'passed'], 'every program can depend on the time zone');
 });
 
+test('the cache checks environment inputs reached through runner settings', async t => {
+  const key = 'CICI_TEST_CONFIG_MODE', before = process.env[key];
+  t.after(() => { if (before === undefined) delete process.env[key]; else process.env[key] = before; });
+  delete process.env[key];
+  const runner = `import { writeFileSync } from 'node:fs';
+    import { mode } from '../../vitest.config.mjs';
+    const failed = mode === 'broken';
+    writeFileSync(process.argv.find(x => x.startsWith('--outputFile=')).slice(13), '<testcase classname="f.test.js" name="t">' + (failed ? '<failure/>' : '') + '</testcase>');
+    process.exitCode = Number(failed);`;
+  const repo = repository(t, {
+    '.gitignore': 'node_modules', 'f.test.js': '', 'node_modules/vitest/vitest.mjs': runner,
+    'vitest.config.mjs': `export { mode } from './settings.mjs';`, 'settings.mjs': `export const mode = process.env.${key};`
+  });
+  const config = { tests: [{ name: 'unit', adapter: 'vitest', files: ['*.test.js'] }] };
+  const result = async () => (await go(repo, { base: null }, config)).results[0];
+  assert.equal((await result()).outcome, 'passed');
+  assert.equal((await result()).outcome, 'reused');
+  process.env[key] = 'broken';
+  const failed = await result();
+  assert.deepEqual([failed.outcome, failed.digest], ['failed', null]);
+  delete process.env[key];
+  assert.equal((await result()).outcome, 'reused');
+  repo.put({ 'settings.mjs': `import { existsSync } from 'node:fs'; export const mode = existsSync('node_modules/broken') ? 'broken' : '';` });
+  assert.equal((await result()).digest, null, 'settings that read other inputs cannot be cached');
+  repo.put({ 'node_modules/broken': '' });
+  assert.equal((await result()).outcome, 'failed');
+});
+
 test('what was left out is reported as not run, and a full run shows what selection missed', async t => {
   const repo = repository(t, source);
   repo.put({ 'src/b.js': 'export const b = 2;' }); repo.commit('break b');

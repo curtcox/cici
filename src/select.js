@@ -22,17 +22,25 @@ const LINTER = /(^|\/)(eslint|prettier|stylelint|commitlint|knip|lint-staged)\.c
 const isSettings = f => EVERYTHING.test(f) && !LINTER.test(f);
 
 /**
- * What settings make each test file depend on: `files`, such as a setup file, each with the settings that reach it, and
- * `counts`, which says whether settings count for it at all. Those in the folder of a package do for its own tests and
- * for those that need the package. The top package's tests can depend on any.
+ * Inputs from the settings that apply to each test file. Settings in a package count for its own tests and those
+ * that need the package. The top package's tests can depend on any.
  */
 export function shared(graph, repo) {
   const { owner, needs } = graph.packages, byFolders = new Map(), byFile = new Map();
-  const settings = repo.filter(isSettings).map(config => ({ config, files: /\.[cm]?[jt]s$/.test(config) ? [...graph.closure(config).files.keys()] : [config] }));
+  const settings = repo.filter(isSettings).map(config => {
+    const reach = /\.[cm]?[jt]s$/.test(config) ? graph.closure(config) : null;
+    return { config, files: reach ? [...reach.files.keys()] : [config], env: reach ? [...reach.env] : [], open: reach?.open };
+  });
   const look = file => {
     const home = owner(file), folders = home === '' ? null : new Set(['', ...needs(home), ...[...graph.closure(file).files.keys()].map(owner)]);
     const id = folders && [...folders].sort().join('\n'), counts = f => isSettings(f) && (!folders || folders.has(owner(f)));
-    if (!byFolders.has(id)) byFolders.set(id, { counts, files: new Map(settings.filter(s => counts(s.config)).flatMap(s => s.files.map(f => [f, s.config]))) });
+    if (!byFolders.has(id)) {
+      const applicable = settings.filter(s => counts(s.config));
+      byFolders.set(id, {
+        counts, files: new Map(applicable.flatMap(s => s.files.map(f => [f, s.config]))),
+        env: new Set(applicable.flatMap(s => s.env)), open: applicable.some(s => s.open)
+      });
+    }
     return byFolders.get(id);
   };
   return file => { if (!byFile.has(file)) byFile.set(file, look(file)); return byFile.get(file); };
