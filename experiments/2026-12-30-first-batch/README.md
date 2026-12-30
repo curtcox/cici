@@ -20,5 +20,6 @@ cici's own tests can't show it, because `node --test` gives each file a process 
 ## Limits
 
 - One repository, on a 4-processor cloud machine and not on CI's.
+- On GitHub the gain isn't visible: todospace's first run with it took 144 s, and the six before it, with the older cici, 124 to 185 s.
 - That push chose 103 files and left out 30. A suite with some of each still starts twice, first for the chosen ones.
 - A failure in a full run shows later than before. How much later wasn't measured.

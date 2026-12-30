@@ -83,5 +83,6 @@ Which steps were skipped isn't recorded for the 153 runs of step 1, because cici
   page knew that it is in local mode. Both could fail `ci.yml` too, and with it a deployment. Both were reproduced and repaired the same day.
 - **Since `bab16a1`, later that day, cici runs Vitest and Playwright in each package itself,** instead of a command for each. All tests still run, the ones a push could break first, so the
   report shows whether the others were needed. Tests are named from the top folder now, so their history starts again there.
-- **That made cici's step slower:** 151 and 146 s on its first two runs, after 114 to 129 s in the four before. Most suites started their runner twice, once
-  for the likeliest files. A full run no longer does, and [takes 17% less time](../experiments/2026-12-30-first-batch/README.md). todospace gets that when it moves to a newer cici.
+- **Whether that made cici's step slower can't be told from GitHub's times.** It took 114 to 129 s in the four runs before, and 124 to 185 s in the six after. The same version varies too much from run to run.
+  Side by side on one machine, starting most suites twice did cost time, so a full run no longer does that, and [takes 17% less time there](../experiments/2026-12-30-first-batch/README.md).
+  todospace has it since `7ca8c1e`. Its first run took 144 s, which says nothing either way.
