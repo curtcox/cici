@@ -20,11 +20,6 @@ Design: [docs/design.md](docs/design.md).
   Doesn't wait for the judge any more: the owner decided that on 2026-12-30. Nothing merges by itself.
   One is kept: one process for each node:test file, 13% faster on the machine CI uses. Three others did not help and never reached main. Evidence: experiments/2026-12-30-faster-tests.
   Still open: one undone. The owner chose to wait for a real one, a change that looked good here and fails on the machine CI uses, not to land one that is expected to fail.
-- [x] Pay down technical debt: answers that are wrong in silence ^debt-3 needs:js who:claude done:2026-12-30
-  Seven bugs. Two gave false good news: a background run with the base HEAD tested nothing and said it had finished, and a result was reused although an environment variable that the test reads had changed.
-  Two lost evidence: only the newest 1000 runs of a busy repository were found, and a run's test results were dropped when GitHub only asked to slow down.
-  A stopped command left its tests and worktrees behind. Unused options and arguments, and misspelled suite settings, were ignored.
-  Each was reproduced before it was fixed, and has a test that fails without the fix. src/judge and src/git.js stay as they are, because a change there needs a new measurement.
 - [ ] Improve: merge such changes automatically ^auto-merge after:S5,judge-block needs:js who:claude
 - [ ] Propose the first outside repo, report-only ^S6 after:S5 needs:docs who:claude
 

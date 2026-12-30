@@ -86,6 +86,11 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Both wordings make the judge stricter. The second made another judge block copied-script-excluded 5 of 5 times.
   On 2026-12-29, Curt chose “Test the combined wording on fresh held-out cases and keep the current judge in report-only mode.”
   On 2026-12-30, Curt chose to leave the judge as it is, report-only, and start stage 5. That later decision left the combined wording as the next trial when judge work resumes.
+- [x] Pay down technical debt: answers that are wrong in silence ^debt-3 needs:js who:claude done:2026-12-30
+  Seven bugs. Two gave false good news: a background run with the base HEAD tested nothing and said it had finished, and a result was reused although an environment variable that the test reads had changed.
+  Two lost evidence: only the newest 1000 runs of a busy repository were found, and a run's test results were dropped when GitHub only asked to slow down.
+  A stopped command left its tests and worktrees behind. Unused options and arguments, and misspelled suite settings, were ignored.
+  Each was reproduced before it was fixed, and has a test that fails without the fix. src/judge and src/git.js stay as they are, because a change there needs a new measurement.
 
 ## For the owner
 
