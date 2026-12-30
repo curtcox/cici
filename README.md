@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 03:14 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 03:18 UTC. "Recent" means the last 14 days.
 
 **4 of 11 workflows red.** 0 measures better, 1 worse, 3 the same, 8 with too few runs to say.
 
@@ -16,8 +16,6 @@ Evidence up to 2026-12-30 03:14 UTC. "Recent" means the last 14 days.
 - **Now:** curtcox/twistedpear, red. Fix it before other work:
   - CI: Gate — Multi-language function complexity (failing since 2026-08-28, at "Run Multi-language function complexity")
   - Site checks: reported-checks (failing since 2026-08-28, at "Fail if reported checks failed")
-- **Now:** curtcox/cici, missed. Find a cheaper check that would have caught it, and add it or say why not:
-  - commit dc6622ec (2 jobs passed at 577183e2 and failed here. The quickest, CI: without-cici, took 10 s)
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
   - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
@@ -32,7 +30,7 @@ Evidence up to 2026-12-30 03:14 UTC. "Recent" means the last 14 days.
 - curtcox/cici, flaky. Remove the cause. Running it again is not a repair:
   - test/background.test.js &#62; a newer background run replaces the older one (failed on 1 commit where it also passed, last on 2026-12-26)
 
-10 findings resolved so far, in 58.3 min at the median.
+11 findings resolved so far, in 1.8 h at the median.
 
 ## What is red
 
@@ -93,7 +91,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Recent | Ever recorded | Median time unnoticed, at least | Longest | Answered |
 |---|---|---|---|---|---|
-| curtcox/cici | 2 | 2 | 17 s | 22 s | 1 |
+| curtcox/cici | 2 | 2 | 17 s | 22 s | 2 |
 | curtcox/twistedpear | 0 | 61 | 2.7 min | 1 h | 0 |
 
 Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.
