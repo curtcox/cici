@@ -9,7 +9,7 @@ import { github } from '../src/github.js';
 import { report } from '../src/report.js';
 import { store } from '../src/store.js';
 import { folder } from './fixture.js';
-import { apiArtifact, apiJob, apiRun, at, policy } from './helpers.js';
+import { apiArtifact, apiJob, apiRun, at, policy, run } from './helpers.js';
 
 function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null, policy: settings = policy }) {
   const dir = folder(t), calls = [];
@@ -318,6 +318,39 @@ test('the next workflow honors a saved cooldown and gives the unserved repositor
   assert.ok((await run()).every(r => r.outcome === 'passed'));
 });
 
+test('catch-up after a saved cooldown keeps the earlier window and collects every pending artifact', async t => {
+  const s = store(folder(t)), zip = zipOf(t, { 'unit.xml': '<testcase name="t"/>' });
+  const runs = [1, 2, 3].map(id => apiRun({ id, start: at(1, id) })), downloads = [];
+  let clock = Date.parse(at(2)), paused = true;
+  const fetch = async url => {
+    const { pathname } = new URL(url), id = Number(pathname.match(/(?:runs|artifacts)\/(\d+)/)?.[1]);
+    if (pathname.endsWith('/zip')) {
+      downloads.push(id);
+      return id === 2 && paused ? Response.json({}, { status: 429, headers: { 'retry-after': '3600' } }) : new Response(zip);
+    }
+    if (pathname.endsWith('/runs')) return Response.json({ workflow_runs: runs });
+    if (pathname.endsWith('/jobs')) return Response.json({ jobs: [apiJob({ start: runs.find(r => r.id === id).created_at, end: at(id < 4 ? 1 : 2, id, 1) })] });
+    if (pathname.endsWith('/artifacts')) return Response.json({ artifacts: [apiArtifact({ id, made: runs.find(r => r.id === id).created_at })] });
+    return Response.json({ default_branch: 'main' });
+  };
+  const go = async () => (await collectRepos({ api: github({ fetch, token: 'x', now: () => clock }), store: s, repos: ['o/r'], policy,
+    rateScope: 'o/collector', now: () => clock }))[0];
+  const first = await go();
+  assert.deepEqual([first.added, first.left, first.outcome], [1, 2, 'error']);
+  clock += 30_000;
+  const cooling = await go();
+  assert.deepEqual([cooling.requests, cooling.since], [0, first.since]);
+  paused = false;
+  clock = Date.parse(at(2, 5));
+  runs.push(apiRun({ id: 4, start: at(2, 4) }));
+  const resumed = await go();
+  assert.deepEqual([resumed.since, resumed.added, resumed.left, resumed.outcome], [first.since, 3, 0, 'passed']);
+  const records = s.read('o/r');
+  assert.deepEqual(records.filter(r => r.kind === 'run').map(r => r.run), [1, 2, 3, 4]);
+  assert.deepEqual(records.filter(r => r.kind === 'result').map(r => r.source.run), [1, 2, 3, 4]);
+  assert.deepEqual(downloads.sort((a, b) => a - b), [1, 2, 2, 3, 4]);
+});
+
 test('a run is read again later when GitHub only asks to slow down', async t => {
   const waits = [];
   let slow = true, seconds = '20', clock;
@@ -349,6 +382,43 @@ test('every run is found although GitHub lists only the newest 1000', async t =>
   };
   const collection = await collect({ api: github({ fetch, token: 'x' }), store: store(folder(t)), repo: 'o/r', policy: { ...policy, maxRunsPerCollection: 1 }, now: Date.parse(at(3)) });
   assert.deepEqual([collection.added, collection.left, collection.problems], [1, 1499, ['1499 runs left for the next collection']]);
+});
+
+test('a scan longer than its request budget makes progress across collections', async t => {
+  const runs = Array.from({ length: 105 }, (_, i) => apiRun({ id: i + 1, start: at(1, 0, i * 12) }));
+  const s = store(folder(t)), remaining = new Set([1, 62, 105]);
+  s.write(runs.filter(r => !remaining.has(r.id)).map(r => run(1, {}, { id: r.id, start: r.created_at })));
+  const requests = [], now = Date.parse(at(2));
+  let clock = now;
+  const fetch = async url => {
+    const { pathname, searchParams } = new URL(url);
+    clock += 10;
+    if (pathname.endsWith('/runs')) {
+      const created = searchParams.get('created'), [from, to] = created.startsWith('>=') ? [created.slice(2), at(30)] : created.split('..');
+      const page = Number(searchParams.get('page'));
+      requests.push({ from, to, page });
+      const sorted = runs.filter(r => Date.parse(r.created_at) >= Date.parse(from) && Date.parse(r.created_at) <= Date.parse(to)).toReversed();
+      return Response.json({ workflow_runs: sorted.slice(100 * (page - 1), 100 * page) });
+    }
+    if (pathname.endsWith('/jobs')) return Response.json({ jobs: [] });
+    if (pathname.endsWith('/artifacts')) return Response.json({ artifacts: [] });
+    return Response.json({ default_branch: 'main' });
+  };
+  const go = durationMs => collectRepos({ api: github({ fetch, token: 'x', now: () => clock }), store: s, repos: ['o/r'],
+    policy: { ...policy, backfillDays: 1 }, now: () => clock, durationMs });
+  assert.equal((await go(20))[0].added, 0, 'the first collection runs out of time during pagination');
+  assert.equal((await go(40))[0].added, 1, 'resume on an older range that leaves time to save an attempt');
+  assert.ok(s.read('o/r', { kinds: ['run'] }).some(r => r.run === 1));
+  // Another attempt of the first, already scanned run finishes while the remaining ranges wait.
+  clock = Date.parse(at(45));
+  runs[0] = { ...runs[0], run_attempt: 2, run_started_at: at(29) };
+  for (let i = 0; i < 6 && s.read('o/r', { kinds: ['run'] }).length < runs.length; i++) await go(40);
+  assert.deepEqual(s.read('o/r', { kinds: ['run'] }).map(r => r.run).sort((a, b) => a - b), runs.map(r => r.id));
+  assert.ok(requests.some(r => r.from > at(1)), 'later ranges use a persisted boundary');
+  const finished = s.read('o/r', { kinds: ['collection'] }).at(-1);
+  assert.deepEqual([finished.outcome, finished.coveredAt], ['passed', at(2)]);
+  assert.equal((await go(80))[0].added, 1, 'the next sweep can still find reruns from the older scanned range');
+  assert.ok(s.read('o/r', { kinds: ['run'] }).some(r => r.run === 1 && r.attempt === 2));
 });
 
 test('unzip refuses names that act as patterns', t => {

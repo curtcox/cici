@@ -60,15 +60,29 @@ async function testResults(api, run, problems) {
 const LISTED = 1000;
 
 /** Every run that has finished and was created since a time. */
-async function finishedRuns(api, repo, since) {
+async function finishedRuns(api, repo, since, until) {
   const found = new Map();
-  for (let created = `>=${since}`; ;) {
+  for (let created = until ? `${since}..${until}` : `>=${since}`; ;) {
     const before = found.size, runs = await api.all(`/repos/${repo}/actions/runs?status=completed&created=${encodeURIComponent(created)}`, 'workflow_runs', LISTED);
     for (const run of runs) found.set(run.id, run);
     if (runs.length < LISTED) return [...found.values()];
     if (found.size === before) throw new Error(`More than ${LISTED} runs were created at once, and GitHub doesn't list the rest`);
     created = `${since}..${runs.map(r => r.created_at).sort()[0]}`;
   }
+}
+
+/** Narrow the range after a budget interruption, or advance after trying everything listed in it. */
+function narrowScan(scan) {
+  const from = Date.parse(scan.from), until = Date.parse(scan.until);
+  const middle = Math.floor((from + (until - from) / 2) / 1000) * 1000;
+  return middle > from ? { ...scan, until: new Date(middle).toISOString() } : scan;
+}
+
+function nextScan(scan, left, empty) {
+  const until = Date.parse(scan.until), width = until - Date.parse(scan.from);
+  const next = Math.min(Date.parse(scan.through), until + width * (empty ? 2 : 1));
+  // Include the shared boundary again. Already recorded attempts are skipped by key.
+  return { ...scan, from: scan.until, until: new Date(next).toISOString(), needsRetry: Boolean(scan.needsRetry || left) };
 }
 
 /** Collects one repository. Returns the collection's own record, which says what was read and what failed. */
@@ -81,13 +95,16 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   // Rescan from the last successful collection's lookback, within the repository's original backfill boundary.
   const last = before.findLast(r => r.kind === 'collection' && passed(r));
   const first = before.find(r => r.kind === 'collection');
-  const backfill = first?.since ?? new Date(now - policy.backfillDays * DAY).toISOString();
-  const lookback = last && new Date(Date.parse(last.at) - policy.lookbackDays * DAY).toISOString();
-  const since = lookback && lookback > backfill ? lookback : backfill;
-  let added = 0, left = 0;
+  const at = new Date(now).toISOString(), backfill = first?.since ?? new Date(now - policy.backfillDays * DAY).toISOString();
+  const lookback = last && new Date(Date.parse(last.coveredAt ?? last.at) - policy.lookbackDays * DAY).toISOString();
+  let scan = before.findLast(r => r.kind === 'collection')?.scan, coveredAt;
+  const since = scan?.since ?? (lookback && lookback > backfill ? lookback : backfill);
+  let added = 0, left = 0, listing = false, narrow = false;
   try {
     const { default_branch: defaultBranch } = await api.get(`/repos/${repo}`);
-    const runs = await finishedRuns(api, repo, since);
+    listing = true;
+    const runs = await finishedRuns(api, repo, scan?.from ?? since, scan?.until);
+    listing = false;
     const missing = runs.flatMap(run => Array.from({ length: run.run_attempt ?? 1 }, (_, i) => {
       const attempt = i + 1, key = `run/${repo}/${run.id}/${attempt}`;
       return { run, attempt, key, queuedAt: Math.max(Date.parse(run.created_at), lastTried.get(key) ?? -Infinity) };
@@ -96,6 +113,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
     missing.sort((a, b) => a.queuedAt - b.queuedAt || a.run.id - b.run.id || a.attempt - b.attempt);
     const work = missing.slice(0, policy.maxRunsPerCollection);
     left = missing.length - work.length;
+    let triedRange = work.length === missing.length;
     for (const [index, { run, attempt, key }] of work.entries()) {
       const started = api.requests;
       try {
@@ -113,20 +131,33 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         problems.push(`run ${run.id}: ${error.message}`);
         if (api.requests > started) retry.push(key);
         if (error.rateLimited || error.budgetReached) {
+          narrow = error.budgetReached && added === 0;
+          triedRange = false;
           left += work.length - index;
           break;
         }
         left++;
       }
     }
+    if (scan && triedRange) {
+      if (scan.until < scan.through) scan = nextScan(scan, left, runs.length === 0);
+      else {
+        if (scan.needsRetry || left) problems.push('Some attempts in the scanned history still need to be collected');
+        else coveredAt = scan.through;
+        scan = undefined;
+      }
+    }
   } catch (error) {
     problems.push(error.message);
+    narrow = listing && error.budgetReached;
   }
+  if (narrow) scan = narrowScan(scan ?? { since, from: since, until: at, through: at });
   if (left) problems.push(`${left} runs left for the next collection`);
-  const at = new Date(now).toISOString();
+  if (scan) problems.push('Workflow history scan will continue in the next collection');
   const record = makeRecord('collection', { repo, at, id: at }, {
     outcome: problems.length ? 'error' : 'passed',
     since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20),
+    ...(scan && { scan }), ...(coveredAt && { coveredAt }),
     ...(retry.length && { retry }), ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() }),
     ...(rateScope && { rateScope })
   });
