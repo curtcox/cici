@@ -43,9 +43,10 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
   All that is under "Now" is twistedpear's, whose last push was on 2026-08-28. Its scheduled runs since then took 585 runner hours on the same code.
 - [ ] Show one cause once ^one-cause needs:js who:claude
   twistedpear's nine urgent items had about six causes: ci-green and Site checks only repeat what other jobs found.
-- [ ] Run Vitest and Playwright from a workspace's folders ^workspaces needs:js who:claude
+- [x] Run Vitest and Playwright from a workspace's folders ^workspaces needs:js who:claude done:2026-12-30
   Both are looked for in the top node_modules, and imports of the workspace's own packages count as unknown. todospace works only through "command", without selection.
   Also: `cici test --full` runs everything, and still stops when there is no base to compare with, as in a checkout of one commit.
+  A suite says which folder it is "in", and imports between packages are followed. todospace uses it since bab16a1. In 12 planted faults there, selection left out no failing test. cici test --full needs no base.
 
 ## todospace
 

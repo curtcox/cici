@@ -44,8 +44,8 @@ Step 2's `cici.json` has one entry like this for each of `spec`, `cli`, `ui`, `s
 ## What it would give, and what not yet
 
 - **At once:** each test's result and time on every push, so flaky and slow tests are named, and a trial can say whether a change makes them faster.
-- **Not yet: running only the tests a change needs.** cici's own Vitest and Playwright support looks for the runner in the top folder, and in a pnpm workspace it isn't there
-  (`^workspaces`). Until then every test runs each time, as now. By folder, 24% of the 210 commits since 20 December couldn't affect the Worker's tests, and 28% not the browser tests.
+- **Possible since 2026-12-30, and worth little yet: running only the tests a change needs.** Over the last 80 commits they are [94% of the test time](../experiments/2026-12-25-selection/README.md),
+  because most changes touch `spec`, which nearly everything uses. (By folder it had looked like more: 24% of 210 commits couldn't affect the Worker's tests.)
 - **Perhaps more: running parts side by side.** One job now runs the checks, the types, the tests and the browser tests one after another: 33, 18, 70 and 50 s on one machine here.
 
 ## Risks
@@ -81,3 +81,6 @@ Which steps were skipped isn't recorded for the 153 runs of step 1, because cici
 - **What it found first:** on the first commit on `main`, `ci.yml` passed, and cici's job failed for two tests that then passed twice. One, in `worker/test/limits.test.ts`, writes to disk
   600 times or more, which takes half a second, or six where something else keeps the disk busy, and Vitest allows five. The other, in `e2e/tests/docs.spec.ts`, read an example from the page before the
   page knew that it is in local mode. Both could fail `ci.yml` too, and with it a deployment. Both were reproduced and repaired the same day.
+- **Since `bab16a1`, later that day, cici runs Vitest and Playwright in each package itself,** instead of a command for each. All tests still run, the ones a push could break first, so the
+  report shows whether the others were needed. Tests are named from the top folder now, so their history starts again there.
+- **That made cici's step slower:** 151 s on its first run, after 114 to 129 s in the three before. Each runner probably costs a second start, because the likeliest files go in a batch of their own. One run isn't enough to be sure.
