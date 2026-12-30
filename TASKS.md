@@ -37,8 +37,9 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
   A path filter skipped twistedpear's iOS tests in 29 of 67 CI runs, and cici recorded 29 passes. They failed all 38 times they ran, and the report doesn't list them as red in CI.
   A run's record counts skipped and quick steps together (stepsLeftOut), so skipped ones have to be counted apart first.
   Records name the steps a passed job skipped, and a pass that skipped the failing work no longer counts (src/avoided.js; docs/design.md has the rule and its limits). twistedpear's 29 old passes stay: GitHub has deleted what they skipped.
-- [ ] Say when the failing step changed during a red streak ^streak-step needs:js who:claude
+- [x] Say when the failing step changed during a red streak ^streak-step needs:js who:claude done:2026-12-30
   The report shows the newest step with the oldest date. twistedpear's miniapp-conformance failed at six different steps in one "streak".
+  The report dates the job's failure and the step's separately when the step changed (src/steps.js; docs/design.md has the rule and its limit). On twistedpear: miniapp-conformance, ios-sim and the mutation gate changed step, and installs that broke in between don't count.
 - [ ] Set apart a repository that nobody has pushed to for weeks ^quiet-repo needs:js who:claude
   All that is under "Now" is twistedpear's, whose last push was on 2026-08-28. Its scheduled runs since then took 585 runner hours on the same code.
 - [ ] Show one cause once ^one-cause needs:js who:claude

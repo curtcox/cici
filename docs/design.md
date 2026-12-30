@@ -98,6 +98,10 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
   applies only when work of 10 seconds or more was skipped with it. Two limits: a quick job that skips quick work still counts as passed,
   and records from before 2026-12-30 don't say what was skipped. GitHub has deleted that for older runs, so they stay as they are.
   On a copy of twistedpear's evidence with the skips filled in, its iOS job shows as red since 2026-08-25, and 4 of 61 missed problems go away.
+- **A row of failures can have several causes, one after another.** When a job fails at another step than it did before, the report dates both: since when the job
+  fails, and since when it fails there. A step fails until it is known to have passed. A job that stopped earlier never got to it, so a broken install in between changes nothing.
+  Records name what a failed job skipped, which settles that. Older ones, up to 2026-12-30, don't. There, a job got to a step only if it did all the slow work that always comes before it.
+  One limit: when a quick step such as a lint failed first in an old record, the later step is taken to have passed, and its date can be too late.
 - **A job that failed only because of a flaky test is `flaky`, not red.** The test is listed as work to do, and the job answers neither way: it isn't
   "fix before other work", nor a missed problem. This is read from what the job uploaded: a finished cici run in which every test that failed passed again. An upload
   doesn't name its job, so the failing step must have lasted at least as long as the tests, and there must be as many such uploads as failed

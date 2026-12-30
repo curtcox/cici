@@ -19,12 +19,16 @@ const inARow = (n, word) => (n === 1 ? `1 ${word}` : `${n} ${word}s in a row`);
 const hours = ms => (ms < 3_600_000 ? duration(ms) : `${Math.round(ms / 3_600_000)} h`);
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(r => `| ${r.join(' | ')} |`), ''];
 
+/** The step a job fails at. When it failed elsewhere before, that was another problem, so the two get a date each. */
+const where = ({ step, stepSince, before }) => (!step ? '' : !before.length ? `, at "${text(step)}"`
+  : `, now at "${text(step)}" since ${day(stepSince)}, and before that at ${before.length === 1 ? `"${text(before[0])}"` : `${before.length} other steps`}`);
+
 function red(repos) {
   const all = repos.flatMap(({ repo, a }) => a.red.map(r => ({ repo, ...r })));
   if (!all.length) return ['Nothing is red.', ''];
   return all.sort((a, b) => (a.since < b.since ? -1 : 1)).flatMap(r => [
     `**${text(r.repo)}: ${text(r.workflow)}** has failed ${inARow(r.streak, 'run')} since ${day(r.since)}${r.neverPassed ? ', and has never passed in the recorded history' : ''}. It last ran on ${day(r.last)}.`, '',
-    ...r.jobs.slice(0, 8).map(j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${j.step ? `, at "${text(j.step)}"` : ''}${j.avoided ? `. Since then it passed ${plural(j.avoided, 'time')} without doing that work, which doesn't count` : ''}`),
+    ...r.jobs.slice(0, 8).map(j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${where(j)}${j.avoided ? `. Since then it passed ${plural(j.avoided, 'time')} without doing that work, which doesn't count` : ''}`),
     ...(r.jobs.length > 8 ? [`- and ${r.jobs.length - 8} more`] : []), ''
   ]);
 }

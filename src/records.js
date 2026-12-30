@@ -33,8 +33,8 @@ function jobRecord(job, keepStepMs) {
     steps: kept.map(s => ({ name: s.name, outcome: outcomeOf(s.conclusion), ms: msBetween(s.started_at, s.completed_at) })),
     // GitHub deletes steps after about 90 days. Null says they are gone, not that there were none.
     stepsLeftOut: steps.length ? steps.length - kept.length : null,
-    // A job can pass because a condition skipped its work. After a failure the rest is always skipped, which says nothing.
-    ...(outcome === 'passed' && steps.length && { skipped: steps.filter(s => s.conclusion === 'skipped').map(s => s.name) })
+    // A job can pass because a condition skipped its work. After a failure this says which steps it never got to.
+    ...((outcome === 'passed' || outcome === 'failed') && steps.length && { skipped: steps.filter(s => s.conclusion === 'skipped').map(s => s.name) })
   };
 }
 

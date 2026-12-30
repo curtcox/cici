@@ -31,7 +31,7 @@ export function responsePolicy(overrides = {}) {
 export function currentFindings(a, { policy, now }) {
   const found = new Map(), recent = new Date(now - policy.missDays * DAY).toISOString();
   const add = (finding, subject, detail) => found.has(`${finding}/${subject}`) || found.set(`${finding}/${subject}`, { id: `${finding}/${subject}`, finding, subject, detail });
-  for (const w of a.red) for (const j of w.jobs) add(j.always ? 'always-red' : 'red', `${w.workflow}: ${j.name}`, `failing since ${j.since.slice(0, 10)}${j.step ? `, at "${j.step}"` : ''}`);
+  for (const w of a.red) for (const j of w.jobs) add(j.always ? 'always-red' : 'red', `${w.workflow}: ${j.name}`, `failing since ${j.since.slice(0, 10)}${j.step ? `, ${j.before.length ? 'now ' : ''}at "${j.step}"${j.before.length ? ` since ${j.stepSince.slice(0, 10)}` : ''}` : ''}`);
   for (const f of a.testFindings) add(f.finding, f.test, `${f.detail}${f.state?.length ? `; perhaps through ${f.state.join(', ')}` : ''}`);
   for (const j of a.unstable.jobs) add('flaky', `${j.workflow}: ${j.name}`, `failed ${j.failed} of ${j.runs} runs on the same commit`);
   for (const t of a.tests.unstable) add('flaky', t.test, `failed on ${t.commits} commit${t.commits === 1 ? '' : 's'} where it also passed, last on ${t.last.slice(0, 10)}`);

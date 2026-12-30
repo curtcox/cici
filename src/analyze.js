@@ -5,6 +5,7 @@ import { settled } from './flakes.js';
 import { median } from './median.js';
 import { findMisses, jobsOf, passedElsewhere } from './misses.js';
 import { bad, decisive, failed, passed } from './outcomes.js';
+import { failingStep } from './steps.js';
 import { DAY } from './time.js';
 
 const time = iso => Date.parse(iso);
@@ -26,7 +27,7 @@ function redWorkflows(byWorkflow, policy) {
       const history = runs.flatMap(r => r.jobs.filter(j => j.name === name).map(j => ({ ...j, at: r.at })));
       const run = streak(history);
       if (!run.length) return [];
-      return [{ name, streak: run.length, since: run[0].at, step: run.at(-1).steps.find(failed)?.name ?? null, always: run.length >= policy.alwaysRedRuns, avoided: history.filter(j => j.avoided && j.at > run[0].at).length }];
+      return [{ name, streak: run.length, since: run[0].at, ...failingStep(run), always: run.length >= policy.alwaysRedRuns, avoided: history.filter(j => j.avoided && j.at > run[0].at).length }];
     }).sort((a, b) => b.streak - a.streak);
     return [{ workflow: runs.at(-1).workflow, since: failures[0].at, last: failures.at(-1).at, streak: failures.length, neverPassed: !runs.some(passed), jobs }];
   });

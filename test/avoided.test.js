@@ -16,10 +16,11 @@ const filtered = (day, options) => stepsRun(day, 'success', [['filter', 'success
 const worked = (day, options) => stepsRun(day, 'success', [['filter', 'success', 1], ['npm ci', 'success', 30], ['test', 'success', 2], ['report', 'success', 1]], options);
 const look = runs => analyze(runs, { policy, now: Date.parse(at(30)) });
 
-test('a record names what a passed job skipped, and nothing when GitHub no longer knows', () => {
+test('a record names what a job skipped, and nothing when GitHub no longer knows', () => {
   assert.deepEqual(filtered(1).jobs[0].skipped, ['npm ci', 'test']);
   assert.deepEqual(worked(1).jobs[0].skipped, []);
-  assert.ok(!('skipped' in broke(1).jobs[0]) && !('skipped' in run(1, { x: 'success' }).jobs[0]));
+  assert.deepEqual(broke(1).jobs[0].skipped, ['report']);
+  assert.ok(!('skipped' in run(1, { x: 'success' }).jobs[0]));
 });
 
 test('a job stays red while its passes skip the work that failed, and the page says so', () => {
