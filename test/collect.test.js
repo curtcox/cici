@@ -267,6 +267,29 @@ test('a busy repository leaves enough requests and time for the next one', async
   });
 });
 
+test('the next workflow honors a saved cooldown and gives the unserved repository first turn', async t => {
+  const s = store(folder(t)), repos = ['o/busy', 'o/quiet'], called = [];
+  let now = Date.parse(at(2)), throttled = true;
+  const reset = now + 120_000;
+  const run = (rateScope = 'o/collector') => collectRepos({
+    api: github({ token: 'x', now: () => now, fetch: async url => {
+      const path = new URL(url).pathname;
+      called.push(path);
+      if (throttled) return Response.json({}, { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset / 1000) } });
+      return Response.json(path.endsWith('/runs') ? { workflow_runs: [] } : { default_branch: 'main' });
+    } }), store: s, repos, policy, rateScope, now: () => now
+  });
+  assert.deepEqual((await run()).map(r => [r.repo, r.requests]), [['o/busy', 1], ['o/quiet', 0]]);
+  now += 30_000;
+  assert.deepEqual((await run()).map(r => [r.repo, r.requests]), [['o/quiet', 0], ['o/busy', 0]]);
+  assert.deepEqual(called, ['/repos/o/busy']);
+  throttled = false;
+  now++;
+  assert.deepEqual((await run('o/other-token')).map(r => [r.repo, r.requests]), [['o/quiet', 2], ['o/busy', 2]], 'a different workflow token has its own allowance');
+  now = reset + 1;
+  assert.ok((await run()).every(r => r.outcome === 'passed'));
+});
+
 test('a run is read again later when GitHub only asks to slow down', async t => {
   const waits = [];
   let slow = true, seconds = '20', clock;

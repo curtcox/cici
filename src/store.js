@@ -21,12 +21,16 @@ export function store(root) {
   };
   return {
     root,
-    /** Every record of a repository, oldest first. */
-    read(repo) {
+    /** Records of a repository, oldest first. A kind filter can skip unpacking test results. */
+    read(repo, { kinds } = {}) {
       if (!existsSync(base(repo))) return [];
       return readdirSync(base(repo)).filter(f => f.endsWith('.ndjson')).sort().flatMap(f => {
         const { names, records } = open(join(base(repo), f));
-        return records.flatMap(r => (r.kind === 'results' ? unpack(r, names) : [r]));
+        return records.flatMap(r => {
+          const kind = r.kind === 'results' ? 'result' : r.kind;
+          if (kinds && !kinds.includes(kind)) return [];
+          return r.kind === 'results' ? unpack(r, names) : [r];
+        });
       });
     },
     /** Adds records, replacing any with the same key. Returns how many were new. */

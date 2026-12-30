@@ -11,6 +11,7 @@ import { fromArtifact } from './uploads.js';
 
 const MAX_ARTIFACT = 20 * 1024 * 1024;
 const ARTIFACT = 'cici-results';
+const collectionHistory = (store, repo) => store.read(repo, { kinds: ['run', 'collection'] });
 
 /**
  * Files in a zip, read to memory. Nothing is unpacked to disk, so a hostile path has no effect.
@@ -71,10 +72,10 @@ async function finishedRuns(api, repo, since) {
 }
 
 /** Collects one repository. Returns the collection's own record, which says what was read and what failed. */
-export async function collect({ api, store, repo, policy, now = Date.now(), log = () => {} }) {
+export async function collect({ api, store, repo, policy, now = Date.now(), log = () => {}, before = collectionHistory(store, repo), rateScope }) {
   checkRepo(repo);
   const requestsBefore = api.requests, problems = [];
-  const before = store.read(repo), keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
+  const keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
   // Rescan from the last successful collection's lookback, within the repository's original backfill boundary.
   const last = before.findLast(r => r.kind === 'collection' && passed(r));
   const first = before.find(r => r.kind === 'collection');
@@ -119,7 +120,8 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   const record = makeRecord('collection', { repo, at, id: at }, {
     outcome: problems.length ? 'error' : 'passed',
     since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20),
-    ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() })
+    ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() }),
+    ...(rateScope && { rateScope })
   });
   store.write([record]);
   log(`${repo}: ${added} new runs, ${record.requests} requests${problems.length ? `, problems: ${record.problems.join('; ')}` : ''}`);
@@ -127,12 +129,21 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
 }
 
 /** Gives each repository a share of the time and requests still available. Leave time for publishing in the 20-minute workflow. */
-export async function collectRepos({ api, store, repos, policy, log, now = Date.now, durationMs = 15 * 60_000 }) {
+export async function collectRepos({ api, store, repos, policy, log, now = Date.now, durationMs = 15 * 60_000, rateScope }) {
   const end = now() + durationMs, records = [];
-  for (const [index, repo] of repos.entries()) {
+  const queued = repos.map(repo => {
+    const before = collectionHistory(store, repo), collections = before.filter(r => r.kind === 'collection');
+    const lastRequest = collections.findLast(r => r.requests > 0)?.at ?? '';
+    if (rateScope) {
+      const retryAt = Date.parse(collections.findLast(r => r.rateScope === rateScope)?.retryAt);
+      if (retryAt > api.retryAt) api.retryAt = retryAt;
+    }
+    return { repo, before, lastRequest };
+  }).sort((a, b) => a.lastRequest.localeCompare(b.lastRequest));
+  for (const [index, { repo, before }] of queued.entries()) {
     const at = now(), remaining = repos.length - index;
     api.setRepositoryBudget(remaining, at + Math.floor((end - at) / remaining));
-    records.push(await collect({ api, store, repo, policy, now: at, log }));
+    records.push(await collect({ api, store, repo, policy, now: at, log, before, rateScope }));
   }
   return records;
 }

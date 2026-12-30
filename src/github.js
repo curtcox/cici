@@ -50,6 +50,7 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
           later: true, rateLimited: true, retryAt: client.retryAt
         });
       }
+      if (client.retryAt && client.rateLimit?.remaining === 0) client.rateLimit = null;
       checkBudget();
       delay = 0;
       client.requests++;

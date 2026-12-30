@@ -66,7 +66,8 @@ export function open({ values }) {
 
 export async function collect({ config, store }) {
   const { repos, policy } = config(), api = github(), evidence = store();
-  const records = await collectRepos({ api, store: evidence, repos, policy, log: console.log });
+  const rateScope = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
+  const records = await collectRepos({ api, store: evidence, repos, policy, log: console.log, rateScope });
   // Problems are in the evidence and the report. Fail only when nothing could be read.
   if (!records.some(passed)) throw new Error('No repository was collected without problems');
 }
