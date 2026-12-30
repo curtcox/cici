@@ -107,6 +107,23 @@ test('two tests with one name, or in two jobs of a matrix, are not one that chan
   assert.equal(flaky([...upload('c', ['passed', 'failed']), ...upload('c', ['passed', 'passed'], 2)]), 1);
 });
 
+test('test results with the same artifact name in different workflows or environments are separate evidence', () => {
+  const upload = (day, outcome, name, node) => {
+    const r = run(day, {}, { name, commit: 'same' });
+    return [r, ...fromTestRun(r, 'cici-results', { selection: {}, results: [{ suite: 'unit', test: 't', outcome }], env: { os: 'linux', node } })];
+  };
+  const failed = upload(1, 'failed', 'CI', '22'), differentWorkflow = upload(2, 'passed', 'Deploy', '22'), differentNode = upload(3, 'passed', 'CI', '26');
+  const look = records => analyze(records, { policy, now: ms(8) }).tests.unstable;
+  assert.deepEqual(look([...failed, ...differentWorkflow, ...differentNode]), []);
+  assert.deepEqual(look([...failed, ...differentWorkflow, ...differentNode, ...upload(4, 'passed', 'CI', '22')]), [{ test: 't', commits: 1, last: at(1) }]);
+});
+
+test('the most recent flaky failure survives grouping by commit and artifact', () => {
+  const upload = (day, commit) => fromTestRun(run(day, {}, { commit }), 'cici-results', { selection: {}, results: [{ suite: 'unit', test: 't', outcome: 'flaky' }] });
+  const a = analyze([...upload(2, 'a'), ...upload(3, 'b'), ...upload(20, 'a')], { policy, now: ms(21) });
+  assert.deepEqual(a.tests.unstable, [{ test: 't', commits: 2, last: at(20) }]);
+});
+
 test('what a pull request uploads opens no work and is not the repository\'s result', () => {
   const upload = event => {
     const from = run(1, { x: 'success' }, { event });

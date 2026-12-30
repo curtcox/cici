@@ -106,22 +106,27 @@ function repeats(byWorkflow, policy) {
 }
 
 /**
- * Tests that both failed and passed on one commit, since a time. This finds the flakes too rare for a probe to see. Uploads
- * with different names aren't compared: those of a matrix come from runs that are meant to differ.
+ * Tests that both failed and passed on one commit. Compare results from the same workflow, artifact name and runner
+ * environment, so jobs that test different things do not look flaky.
  */
-function unstableTests(results, from) {
-  const answers = groups(results, r => `${uploadOf(r)}\n${r.check}\n${r.test}`).map(worst), artifact = r => uploadOf(r).split('/')[4];
-  const mixed = groups(answers, r => `${artifact(r)}\n${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
-  return groups(mixed.flat(), r => `${r.check}\n${r.test}`).map(g => ({ test: g[0].test, commits: new Set(g.map(r => r.commit)).size, last: g.findLast(bad).at })).filter(t => time(t.last) >= from);
+function unstableTests(results, runs, from) {
+  const workflows = new Map(runs.map(r => [r.run, r.path ?? r.workflow]));
+  const answers = groups(results, r => `${uploadOf(r)}\n${r.check}\n${r.test}`).map(worst);
+  const comparable = r => JSON.stringify([workflows.get(r.source.run), uploadOf(r).split('/')[4], r.env?.os, r.env?.node, r.check, r.test, r.commit]);
+  const mixed = groups(answers, comparable).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
+  return groups(mixed.flat(), r => `${r.check}\n${r.test}`).map(g => {
+    const last = g.filter(bad).reduce((latest, r) => (time(r.at) > time(latest.at) ? r : latest));
+    return { test: g[0].test, commits: new Set(g.map(r => r.commit)).size, last: last.at };
+  }).filter(t => time(t.last) >= from);
 }
 
-function testSummary(results, from) {
+function testSummary(results, runs, from) {
   const newest = results.at(-1);
   const sameRun = newest ? results.filter(r => r.source.run === newest.source.run) : [];
   const attempt = sameRun.reduce((last, r) => Math.max(last, r.attempt ?? 1), 0);
   const latest = sameRun.filter(r => (r.attempt ?? 1) === attempt);
   const count = Object.fromEntries(groups(latest, r => r.outcome).map(g => [g[0].outcome, g.length]));
-  return { recorded: results.length, latest: count, unstable: unstableTests(results, from), slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
+  return { recorded: results.length, latest: count, unstable: unstableTests(results, runs, from), slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
 }
 
 /** Findings of the newest probe of each file. A later probe without the finding means it is gone. */
@@ -161,7 +166,7 @@ export function analyze(records, { policy, now = Date.now() }) {
     workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
     redShare: main.length && runs.length ? Math.max(...main.map(w => redMs(w, from, now))) / (now - from) : null,
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),
-    unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result'), from),
+    unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result'), runs, from),
     runnerMs: recent.reduce((s, r) => s + r.runnerMs, 0), weightedMs: recent.reduce((s, r) => s + r.weightedMs, 0),
     collection: collections.at(-1) ?? null,
     // Collection reads every run from this date on. Anything older was imported, and may be incomplete.
