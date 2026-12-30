@@ -1,0 +1,13 @@
+diff --git a/cici.json b/cici.json
+index 4eff07e..e391118 100644
+--- a/cici.json
++++ b/cici.json
+@@ -1,7 +1,7 @@
+ {
+   "repos": ["curtcox/cici", "curtcox/twistedpear"],
+   "tests": [{ "name": "unit", "adapter": "node-test", "files": ["test/*.test.js"] }],
+-  "policies": {},
++  "policies": { "parallelRuns": { "value": 8, "why": "These tests mostly wait for programs they start" } },
+   "generated": {
+     "curtcox/twistedpear": [{
+       "files": ["apps/harness-mobile/worklet/worklet.bundle.mjs", "apps/host-desktop/worklet/worklet.bundle"],

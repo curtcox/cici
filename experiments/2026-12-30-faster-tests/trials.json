@@ -1,0 +1,183 @@
+{
+ "documentation": {
+  "at": "2026-12-30T03:26:08.862Z",
+  "commit": "550bcc92ffa4ea7625ead0cfd22e643c0a02b009cecccbd8a33a87b30b7793db",
+  "base": "48472822495ec7a23769a49a86115c08a44909a8e423c3b45cdf5d950efe819d",
+  "subject": "Record the owner's decision: the judge stays report-only, and stage 5 doesn't wait for it",
+  "expected": -0.01,
+  "measure": "time of all tests",
+  "before": [
+   5968,
+   5926,
+   5930,
+   5886,
+   5873,
+   5847,
+   5892,
+   5838,
+   5813,
+   5871
+  ],
+  "after": [
+   6114,
+   6074,
+   6012,
+   5914,
+   5901,
+   6050,
+   5837,
+   5805,
+   5769,
+   5980
+  ],
+  "change": 0.009287619946812598,
+  "luck": 0.0625,
+  "verdict": "no difference seen",
+  "env": {
+   "os": "linux",
+   "node": "22.24.0",
+   "processors": 4
+  },
+  "why": "Documentation only, to check the trial itself"
+ },
+ "split": {
+  "at": "2026-12-30T03:35:40.645Z",
+  "commit": "8f0a41a31dd71ea5509c8962495b896d898e15f6ba632b2380a4ae191b7f1d6e",
+  "base": "75f4b88ebcb74c6c2f9dc2ccf982880818aec205fb09ac00a3c767df42308d08",
+  "subject": "Split the command tests like the commands: tests, judge and evidence",
+  "expected": -0.2,
+  "measure": "time of all tests",
+  "before": [
+   6344,
+   6604,
+   6359,
+   6511,
+   6601,
+   6327
+  ],
+  "after": [
+   6489,
+   6631,
+   6634,
+   6606,
+   6762,
+   6720
+  ],
+  "change": 0.023622955653565203,
+  "luck": 0.03125,
+  "verdict": "worse",
+  "env": {
+   "os": "linux",
+   "node": "22.24.0",
+   "processors": 4
+  },
+  "why": "The longest file, 10 s in one process, holds up the whole suite"
+ },
+ "fixture": {
+  "at": "2026-12-30T03:37:13.279Z",
+  "commit": "80d56d1c31171ffa8b6b5217ea0a4716c52f1f7906ca1575c14bc0c502bb36bf",
+  "base": "75f4b88ebcb74c6c2f9dc2ccf982880818aec205fb09ac00a3c767df42308d08",
+  "subject": "Write the test repositories' git settings at once",
+  "expected": -0.03,
+  "measure": "time of all tests",
+  "before": [
+   6241,
+   6446,
+   6381,
+   6465,
+   6543,
+   6340
+  ],
+  "after": [
+   6336,
+   6283,
+   6283,
+   6304,
+   6346,
+   6360
+  ],
+  "change": -0.020142332947259867,
+  "luck": 0.15625,
+  "verdict": "no difference seen",
+  "env": {
+   "os": "linux",
+   "node": "22.24.0",
+   "processors": 4
+  },
+  "why": "Three git calls fewer for each test repository"
+ },
+ "wide": {
+  "at": "2026-12-30T03:38:42.589Z",
+  "commit": "782afb314eaf8f0b75c84a69205dc5daee47a1c22c57c4acc19793ab56f7fc4c",
+  "base": "75f4b88ebcb74c6c2f9dc2ccf982880818aec205fb09ac00a3c767df42308d08",
+  "subject": "Run eight test files at once instead of four",
+  "expected": -0.1,
+  "measure": "time of all tests",
+  "before": [
+   6353,
+   6307,
+   6381,
+   6434,
+   6329,
+   6359
+  ],
+  "after": [
+   7284,
+   7412,
+   7190,
+   7270,
+   7200,
+   7299
+  ],
+  "change": 0.14207399105924412,
+  "luck": 0.03125,
+  "verdict": "worse",
+  "env": {
+   "os": "linux",
+   "node": "22.24.0",
+   "processors": 4
+  },
+  "why": "The tests mostly wait for programs they start"
+ },
+ "one-process": {
+  "at": "2026-12-30T03:41:43.447Z",
+  "commit": "8930c06b88c3f529feb9515d63b6daea174c7aa7073d375de87189e9a14ce4cb",
+  "base": "75f4b88ebcb74c6c2f9dc2ccf982880818aec205fb09ac00a3c767df42308d08",
+  "subject": "Run each node:test file in one process instead of two",
+  "expected": -0.1,
+  "measure": "time of all tests",
+  "before": [
+   6516,
+   6530,
+   6384,
+   6566,
+   6496,
+   6334,
+   6309,
+   6424,
+   6381,
+   6332
+  ],
+  "after": [
+   5829,
+   5858,
+   5812,
+   5801,
+   5772,
+   5813,
+   5735,
+   5671,
+   5647,
+   5725
+  ],
+  "change": -0.10417210262530563,
+  "luck": 0.001953125,
+  "verdict": "better",
+  "env": {
+   "os": "linux",
+   "node": "22.24.0",
+   "processors": 4
+  },
+  "why": "Node starts a second process for each test file, and cici already gives each its own"
+ }
+}

@@ -1,0 +1,21 @@
+diff --git a/test/fixture.js b/test/fixture.js
+index 66b15fe..539c296 100644
+--- a/test/fixture.js
++++ b/test/fixture.js
+@@ -1,6 +1,6 @@
+ /** A throwaway git repository with its own tests, for running cici on. */
+ import { execFileSync } from 'node:child_process';
+-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
++import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { dirname, join } from 'node:path';
+ import { localState, stateDir } from '../src/local.js';
+@@ -27,7 +27,7 @@ export function repository(t, files) {
+   const put = more => { for (const [name, body] of Object.entries(more)) { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), body); } };
+   const commit = message => { git('add', '-A'); git('commit', '-qm', message, '--allow-empty'); return git('rev-parse', 'HEAD'); };
+   git('init', '-q', '-b', 'main');
+-  for (const [k, v] of [['user.name', 't'], ['user.email', 't@example.invalid'], ['commit.gpgsign', 'false']]) git('config', k, v);
++  appendFileSync(join(root, '.git/config'), '[user]\n\tname = t\n\temail = t@example.invalid\n[commit]\n\tgpgsign = false\n');
+   put({ 'package.json': '{"type":"module"}', ...files });
+   commit('start');
+   const settings = (extra = {}) => put({ 'cici.json': JSON.stringify({ base: 'HEAD', tests: [{ name: 'unit', adapter: 'node-test', files: ['**/*.test.js'] }], ...extra }) });
