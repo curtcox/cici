@@ -18,6 +18,8 @@ Design: [docs/design.md](docs/design.md).
 - [ ] Judge: start blocking here ^judge-block after:judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [/] Improve: try changes here with the owner approving each, and measure them, with one kept and one undone ^S5 needs:js who:claude
   Doesn't wait for the judge any more: the owner decided that on 2026-12-30. Nothing merges by itself.
+  One is kept: one process for each node:test file, 13% faster on the machine CI uses. Three others did not help and never reached main. Evidence: experiments/2026-12-30-faster-tests.
+  Still open: one undone. The owner chose to wait for a real one, a change that looked good here and fails on the machine CI uses, not to land one that is expected to fail.
 - [ ] Improve: merge such changes automatically ^auto-merge after:S5,judge-block needs:js who:claude
 - [ ] Propose the first outside repo, report-only ^S6 after:S5 needs:docs who:claude
 
