@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { analyze } from '../src/analyze.js';
 import { compare, describeTrial, lost, tryChange, verdict } from '../src/trial.js';
@@ -30,19 +32,26 @@ test('a faster suite that checks less is not better, and a moved test is not los
 });
 
 test('a change is tried against the one before it, and leaves nothing behind', async t => {
-  const wait = ms => ({ 'a.test.js': `import { test } from 'node:test'; test('waits', () => new Promise(r => setTimeout(r, ${ms})));` });
-  const repo = repository(t, wait(400));
-  repo.put({ ...wait(1), 'b.test.js': tests({ more: '' }) });
+  const waits = ms => ({ 'a.test.js': tests({ waits: '' }, `// ${ms} ms`) });
+  const repo = repository(t, waits(400));
+  repo.put({ ...waits(300), 'b.test.js': tests({ more: '' }) });
   const commit = repo.commit('Wait less');
   repo.put({ 'a.test.js': 'broken, and not part of it' });
-  const go = options => tryChange({ root: repo.root, expected: -50, why: 'It waits for nothing', policy, pairs: 6, ...options });
+  // Reads each version's time from its own files instead of waiting for it, so the suite stays quick and no slow machine can fail this.
+  const turns = [], timed = async ({ config: { root, suites } }) => {
+    const ms = Number(readFileSync(join(root, 'a.test.js'), 'utf8').match(/(\d+) ms/)[1]);
+    turns.push(ms);
+    return { ms, failed: [], results: suites[0].files.map(file => ({ file, test: `${file} > t`, outcome: 'passed' })) };
+  };
+  const go = options => tryChange({ root: repo.root, test: timed, expected: -50, why: 'It waits for nothing', policy, pairs: 6, ...options });
   await assert.rejects(go({ expected: undefined }), /What should it gain/);
   await assert.rejects(go({ expected: 10 }), /What should it gain/);
   await assert.rejects(go({ why: '' }), /What should it gain/);
   await assert.rejects(go({ pairs: 5 }), /from 6 to 16/);
   const trial = await go();
   assert.deepEqual([trial.verdict, trial.commit, trial.missing, trial.failing, trial.before.length, trial.after.length], ['better', commit, [], [], 6, 6], describeTrial(trial));
-  assert.match(describeTrial(trial), /^BETTER {2}\w{8} Wait less\n {2}time of all tests: -\d/);
+  assert.deepEqual(turns, [300, 400, 400, 300, 300, 400, 400, 300, 300, 400, 400, 300, 300, 400], 'they take turns at being first');
+  assert.match(describeTrial(trial), /^BETTER {2}\w{8} Wait less\n {2}time of all tests: -25\.0%, expected -50\.0%/);
   assert.equal(repo.git('worktree', 'list').split('\n').length, 1);
   assert.equal(repo.git('status', '--porcelain'), 'M a.test.js');
 
