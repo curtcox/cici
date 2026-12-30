@@ -109,7 +109,7 @@ test('likely failures get a batch of their own, except in a full run, which star
     appendFileSync('node_modules/starts', files.join(' ') + '\\n');
     writeFileSync(a.find(x => x.startsWith('--outputFile=')).slice(13), '<testsuite>' + files.map(f => '<testcase classname="' + f + '" name="t"/>').join('') + '</testsuite>');`;
   const files = Object.fromEntries(['a', 'b', 'c', 'd'].map(n => [`${n}.test.js`, ''])), repo = repository(t, { '.gitignore': 'node_modules', ...files, 'node_modules/vitest/vitest.mjs': runner });
-  const config = repo.config({ tests: [{ name: 'unit', adapter: 'vitest', files: ['*.test.js'] }], policies: { firstBatchFiles: { value: 1, why: 'small' } } });
+  const config = repo.config({ tests: [{ name: 'unit', adapter: 'vitest', files: ['*.test.js'] }], policies: { firstBatchFiles: { value: 1, why: 'small' }, parallelRuns: { value: 1, why: 'so they start in order' } } });
   repo.commit('settings');
   repo.put({ 'a.test.js': '//', 'b.test.js': '//', 'c.test.js': '//' });
   const starts = async scope => {
