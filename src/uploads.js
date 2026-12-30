@@ -16,7 +16,7 @@ const base = (run, kind, job, rest) => makeRecord(kind, { repo: run.repo, at: ru
 
 /** @param {object} run the run's record @param {string} job the artifact's name @param {object} data run.json */
 export function fromTestRun(run, job, data) {
-  if (!Array.isArray(data?.results) || typeof data.selection !== 'object') throw new Error(`${job}/run.json is not a cici test run`);
+  if (!Array.isArray(data?.results) || !data.selection || typeof data.selection !== 'object' || Array.isArray(data.selection)) throw new Error(`${job}/run.json is not a cici test run`);
   const env = { os: string(data.env?.os, 40), node: string(data.env?.node, 40) }, s = data.selection, seen = new Map();
   // Numbered within its suite, from 0 and without gaps: only then are a suite's results packed.
   const number = suite => { const n = seen.get(suite) ?? 0; seen.set(suite, n + 1); return n; };
@@ -64,14 +64,25 @@ function fromJUnit(run, job, check, xml, env) {
   }));
 }
 
-/** Everything one uploaded artifact says. @param {{name: string, text: string}[]} files */
-export function fromArtifact(run, job, files) {
-  const json = name => { const f = files.find(x => x.name === name); return f && JSON.parse(f.text); };
-  const tested = json('run.json'), probed = json('probe.json'), tried = json('trial.json');
+const JSON_REPORTS = new Map([['run.json', fromTestRun], ['probe.json', fromProbe], ['trial.json', fromTrial]]);
+
+function parseReport(text) {
+  try { return JSON.parse(text); } catch { throw new Error('not valid JSON'); }
+}
+
+/** Reads each report independently so a bad file does not erase other results in the artifact. */
+export function fromArtifact(run, job, files, onProblem = message => { throw new Error(message); }) {
   let env = null;
-  try { env = json('env.json') ?? null; } catch { /* recorded as unknown */ }
-  return [
-    ...(tested ? fromTestRun(run, job, tested) : []), ...(probed ? fromProbe(run, job, probed) : []), ...(tried ? fromTrial(run, job, tried) : []),
-    ...files.filter(f => f.name.endsWith('.xml')).flatMap(f => fromJUnit(run, job, f.name.replace(/\.xml$/, ''), f.text, env))
-  ];
+  const metadata = files.find(f => f.name === 'env.json');
+  if (metadata) try { env = JSON.parse(metadata.text); } catch { /* recorded as unknown */ }
+  return files.flatMap(({ name, text }) => {
+    try {
+      const read = JSON_REPORTS.get(name);
+      if (read) return read(run, job, parseReport(text));
+      return name.endsWith('.xml') ? fromJUnit(run, job, name.slice(0, -4), text, env) : [];
+    } catch (error) {
+      onProblem(`${job}/${name}: ${error.message}`);
+      return [];
+    }
+  });
 }

@@ -48,6 +48,21 @@ test('records a run once, with its tests', async t => {
   assert.deepEqual(results.map(r => [r.test, r.outcome, r.commit, r.env.node]), [['a', 'passed', 'c1', '22.1.0'], ['b', 'failed', 'c1', '22.1.0']]);
 });
 
+test('a malformed report leaves a gap without losing the other reports in its artifact', async t => {
+  const zip = zipOf(t, {
+    'run.json': '{"results":[],"selection":null}', 'probe.json': '{',
+    'unit.xml': '<testcase name="a"><failure/></testcase>', 'browser.xml': '<testcase name="b"/>'
+  });
+  const { s, go } = setup(t, { runs: [apiRun()], zip });
+  const c = await go();
+  assert.equal(c.outcome, 'error');
+  assert.equal(c.added, 1);
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'result').map(r => [r.test, r.outcome]), [['b', 'passed'], ['a', 'failed']]);
+  assert.equal(c.problems.length, 2);
+  for (const name of ['run.json', 'probe.json']) assert.ok(c.problems.some(p => p.includes(`cici-results/${name}`)));
+  assert.equal((await go(at(2, 1))).added, 0, 'a static file error does not cause endless downloads');
+});
+
 test('a rerun keeps the attempt that failed', async t => {
   const { s, go } = setup(t, { runs: [apiRun({ attempt: 2 })], jobs: n => [apiJob({ conclusion: n === 1 ? 'failure' : 'success' })] });
   await go();
