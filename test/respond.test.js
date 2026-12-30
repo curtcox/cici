@@ -83,6 +83,14 @@ test('a test whose result changed on one commit is work, until it has not happen
   assert.deepEqual(flaky(1 + policy.trendDays + 1), []);
 });
 
+test('two tests with one name, or in two jobs of a matrix, are not one that changed its result', () => {
+  const upload = (job, outcomes, id = 1) => fromTestRun(run(1, {}, { id }), job, { results: outcomes.map(outcome => ({ suite: 'u', test: 'same', outcome })), selection: { selected: [], left: 0, missed: [] }, finished: true });
+  const flaky = records => findings(records, ms(2)).length;
+  assert.equal(flaky(upload('c', ['passed', 'failed'])), 0);
+  assert.equal(flaky([...upload('node-22', ['passed']), ...upload('node-26', ['failed'])]), 0);
+  assert.equal(flaky([...upload('c', ['passed', 'failed']), ...upload('c', ['passed', 'passed'], 2)]), 1);
+});
+
 test('what a pull request uploads opens no work and is not the repository\'s result', () => {
   const upload = event => {
     const from = run(1, { x: 'success' }, { event });

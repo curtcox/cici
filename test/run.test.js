@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { runTests, summary } from '../src/run.js';
-import { outcomes, repository, source, tests } from './fixture.js';
+import { outcomes, repository, source, tests, twins } from './fixture.js';
 
 const go = (repo, options = {}, extra) => runTests({ config: repo.config(extra), state: repo.state(), ...options });
 
@@ -66,6 +66,11 @@ test('a retry that passes is a flake: the run still fails, and the pass is not r
   rmSync(join(repo.root, 'n.txt'));
   held.quarantine[0].since = '2026-01-01';
   assert.deepEqual((await go(repo, { now: Date.parse('2026-12-01') }, held)).failed, ['f.test.js > f'], 'quarantine runs out');
+});
+
+test('a test that always fails is not a flake because another one with its name passes', async t => {
+  const run = await go(repository(t, { 'f.test.js': twins }), { base: null });
+  assert.deepEqual(run.results.map(r => r.outcome), ['passed', 'failed']);
 });
 
 test('a run that is stopped starts nothing more, and keeps no result it was still checking', async t => {

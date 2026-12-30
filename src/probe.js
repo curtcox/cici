@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { ADAPTERS, runFiles } from './adapters.js';
 import { readJson, replaceFile } from './files.js';
 import { median } from './median.js';
-import { bad, passed } from './outcomes.js';
+import { bad, passed, worst } from './outcomes.js';
 import { pool } from './pool.js';
 import { fileKey } from './select.js';
 
@@ -87,10 +87,11 @@ export async function probe({ config, state, minutes = config.policy.probeMinute
   if (!(minutes >= 0)) throw new Error('--minutes needs a number');
   const { root, policy } = config, suites = config.suites.filter(s => !s.always), end = performance.now() + minutes * 60_000;
   const memory = join(state.dir, 'probed.json'), last = readJson(memory) ?? {}, at = new Date(now).toISOString(), found = findings(log);
+  /** One result for each test's name. */
   const run = async (suite, files, options) => {
     const { results } = await runFiles({ root, suite, files, timeout: policy.fileTimeoutMs, signal, ...options });
     signal?.throwIfAborted();
-    return results;
+    return [...Map.groupBy(results, r => r.test).values()].map(worst);
   };
   const all = suites.flatMap(suite => suite.files.map(file => ({ suite, file, key: fileKey(suite.name, file) })))
     .filter(x => !onlyFiles || onlyFiles.includes(x.file)).sort((a, b) => ((last[a.key] ?? '') < (last[b.key] ?? '') ? -1 : 1));

@@ -9,6 +9,9 @@ import { outcomeOf } from './outcomes.js';
 /** Every record is made here. @param {string} id what tells it from others of its kind and repository */
 export const makeRecord = (kind, { repo, at, id }, rest) => ({ schema: 1, kind, repo, at, key: `${kind}/${repo}/${id}`, ...rest });
 
+/** What everything from one upload has in its key: repository, run, attempt and artifact. */
+export const uploadOf = r => r.key.split('/').slice(1, 6).join('/');
+
 /** GitHub's price per minute relative to Linux. */
 const WEIGHT = { linux: 1, windows: 2, macos: 10 };
 function osOf(labels = []) {

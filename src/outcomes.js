@@ -16,5 +16,10 @@ export const passed = x => x?.outcome === 'passed';
 export const failed = x => x.outcome === 'failed' || x.outcome === 'error';
 /** Not good enough: a flaky test passed in the end, and still can't be relied on. */
 export const bad = x => failed(x) || x.outcome === 'flaky';
+/**
+ * What one run says about a test. Several can have the same name, such as one test in two browsers, and nothing tells them
+ * apart. So the name passes only if none of them failed: otherwise one that always fails looks like a flake.
+ */
+export const worst = results => results.find(failed) ?? results.find(bad) ?? results.find(passed) ?? results[0];
 /** Cancelled, skipped and not-run say nothing about the code. */
 export const decisive = x => failed(x) || passed(x);

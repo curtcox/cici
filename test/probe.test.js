@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { probe } from '../src/probe.js';
-import { repository, tests } from './fixture.js';
+import { repository, tests, twins } from './fixture.js';
 
 /** Counts its runs. A test that needs an odd number fails every second time, so testing the probe takes no luck. */
 const EVERY_SECOND = `import fs from 'node:fs'; const n = Number(fs.existsSync('n.txt') && fs.readFileSync('n.txt', 'utf8')) + 1; fs.writeFileSync('n.txt', String(n));`;
@@ -27,6 +27,11 @@ test('finds planted flaky, slow and order-dependent tests, names the cause, and 
 test('stops when its time is up and says what is left', async t => {
   const repo = repository(t, { 'a.test.js': tests({ a: '' }) });
   assert.deepEqual(await probe({ config: repo.config(), state: repo.state(), minutes: 0 }).then(p => [p.probed, p.left]), [0, 1]);
+});
+
+test('two tests with one name are not a flaky test', async t => {
+  const repo = repository(t, { 'f.test.js': twins }), config = repo.config({ policies: { probeRepeats: { value: 2, why: 'quick' } } });
+  assert.deepEqual((await probe({ config, state: repo.state(), minutes: 1 })).findings, []);
 });
 
 test('when two suites run one file, each has its own findings, and a time that is not a number is refused', async t => {

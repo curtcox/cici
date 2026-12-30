@@ -37,6 +37,8 @@ export function repository(t, files) {
 }
 /** Source of a test file. */
 export const tests = (bodies, head = '') => `import { test } from 'node:test'; import assert from 'node:assert/strict';\n${head}\n${Object.entries(bodies).map(([n, b]) => `test('${n}', () => { ${b} });`).join('\n')}\n`;
+/** A test file in which two tests have one name, and the second always fails. */
+export const twins = tests({ same: '' }) + "test('same', () => { assert.ok(false); });";
 /** Two pieces of code, each with its own test. */
 export const source = { 'src/a.js': 'export const a = 1;', 'src/b.js': 'export const b = 1;', 'a.test.js': tests({ a: 'assert.equal(a, 1);' }, `import { a } from './src/a.js';`), 'b.test.js': tests({ b: 'assert.equal(b, 1);' }, `import { b } from './src/b.js';`) };
 export const outcomes = run => Object.fromEntries(run.results.map(r => [r.test, r.outcome]));

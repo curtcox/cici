@@ -2,7 +2,7 @@
 import { graph as readGraph } from './graph.js';
 import { runFiles, ADAPTERS } from './adapters.js';
 import { digester, history } from './local.js';
-import { bad, passed } from './outcomes.js';
+import { bad, passed, worst } from './outcomes.js';
 import { pool } from './pool.js';
 import { changedFiles, fileKey, select } from './select.js';
 import { DAY } from './time.js';
@@ -48,7 +48,7 @@ async function confirm(failing, fileOf, runFile, times) {
     const again = await runFile(file);
     // A process that failed for no test's fault is flaky if a second one works.
     const clean = again.length > 0 && !again.some(bad);
-    for (const r of mine) if (clean || passed(again.find(s => s.test === r.test))) r.outcome = 'flaky';
+    for (const r of mine) if (clean || passed(worst(again.filter(s => s.test === r.test)))) r.outcome = 'flaky';
   }
 }
 

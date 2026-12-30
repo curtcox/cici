@@ -5,8 +5,9 @@ import { newestVerdicts } from './commits.js';
 import { settled } from './flakes.js';
 import { median } from './median.js';
 import { findMisses, jobsOf, passedElsewhere } from './misses.js';
-import { bad, decisive, failed, passed } from './outcomes.js';
+import { bad, decisive, failed, passed, worst } from './outcomes.js';
 import { quiet } from './quiet.js';
+import { uploadOf } from './records.js';
 import { failingStep } from './steps.js';
 import { DAY } from './time.js';
 
@@ -103,9 +104,13 @@ function repeats(byWorkflow, policy) {
   }))).sort((a, b) => b.runnerMs - a.runnerMs);
 }
 
-/** Tests that both failed and passed on one commit, since a time. This finds the flakes too rare for a probe to see. */
+/**
+ * Tests that both failed and passed on one commit, since a time. This finds the flakes too rare for a probe to see. Uploads
+ * with different names aren't compared: those of a matrix come from runs that are meant to differ.
+ */
 function unstableTests(results, from) {
-  const mixed = groups(results, r => `${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
+  const answers = groups(results, r => `${uploadOf(r)}\n${r.check}\n${r.test}`).map(worst), artifact = r => uploadOf(r).split('/')[4];
+  const mixed = groups(answers, r => `${artifact(r)}\n${r.check}\n${r.test}\n${r.commit}`).filter(g => g.some(r => r.outcome === 'flaky') || (g.some(failed) && g.some(passed)));
   return groups(mixed.flat(), r => `${r.check}\n${r.test}`).map(g => ({ test: g[0].test, commits: new Set(g.map(r => r.commit)).size, last: g.findLast(bad).at })).filter(t => time(t.last) >= from);
 }
 

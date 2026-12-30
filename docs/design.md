@@ -92,6 +92,8 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
 - A failure followed by a pass on a rerun keeps both attempts, and the report lists the job as unstable. So is a job that failed
   at a command that passed on the same commit and system in another workflow. Only steps that GitHub named after their command
   count, because two steps called "Test" can do different things. A real difference between the two workflows looks the same.
+- **Tests with one name count as one test.** One test in two browsers has the same name in both, and nothing in a report tells them apart. So a name has passed
+  only if no test that has it failed. Otherwise one that always fails in one browser looks like a flake, and its job isn't red.
 - **A job that skipped its work is not a pass.** A job's record names the steps it `skipped`. A pass answers an earlier failure only if it
   ran the step that failed: otherwise the job stays red, a run that passed because of it counts neither way, and the next failure
   is not a missed problem. Some jobs have a step that only says that another one failed, and every good run skips it. So this
