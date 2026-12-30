@@ -11,7 +11,7 @@ import { store } from '../src/store.js';
 import { folder } from './fixture.js';
 import { apiArtifact, apiJob, apiRun, at, policy } from './helpers.js';
 
-function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
+function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null, policy: settings = policy }) {
   const dir = folder(t), calls = [];
   const fetch = async (url, options) => {
     const path = url.replace('https://api.github.com', '');
@@ -32,7 +32,7 @@ function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
     return reply(apiRun({ attempt, conclusion: 'failure' }));
   };
   const s = store(dir), api = github({ fetch, token: 'x', wait: async () => {} });
-  return { s, calls, dir, go: (now = at(2)) => collect({ api, store: s, repo: 'o/r', policy, now: Date.parse(now) }) };
+  return { s, calls, dir, go: (now = at(2)) => collect({ api, store: s, repo: 'o/r', policy: settings, now: Date.parse(now) }) };
 }
 const zipOf = (t, files) => {
   const dir = folder(t);
@@ -167,6 +167,34 @@ test('after a long break, collecting goes on where it stopped', async t => {
   for (const now of [at(2), at(40), at(80)]) await go(now);
   const since = calls.filter(c => c.includes('/runs?')).map(c => decodeURIComponent(c).match(/>=([\d-]+)/)[1]);
   assert.deepEqual(since, ['2025-12-03', '2025-12-03', '2026-01-05']);
+});
+
+test('older backfill runs get a turn when every collection brings in new runs', async t => {
+  const runs = [apiRun({ id: 1 }), apiRun({ id: 2, start: at(1, 1) })];
+  const { s, go } = setup(t, { runs, policy: { ...policy, maxRunsPerCollection: 1 } });
+  const seen = () => s.read('o/r').filter(r => r.kind === 'run').map(r => r.run);
+  for (let day = 2; day <= 4; day++) {
+    runs.push(apiRun({ id: day + 1, start: at(day - 1, 2) }));
+    const record = await go(at(day));
+    assert.deepEqual(seen(), Array.from({ length: day - 1 }, (_, i) => i + 1));
+    assert.equal(record.left, 2);
+  }
+});
+
+test('one broken run does not monopolize a one-attempt collection budget', async t => {
+  let down = true;
+  const runs = [apiRun({ id: 1 }), apiRun({ id: 2, start: at(1, 1) })];
+  const { s, go } = setup(t, { runs, policy: { ...policy, maxRunsPerCollection: 1 }, broken: path => (down && path.includes('/runs/1/') && path.includes('/jobs') ? 500 : null) });
+  const first = await go(at(2));
+  assert.deepEqual([first.added, first.left], [0, 2]);
+  const next = await go(at(3));
+  assert.deepEqual([next.added, next.left], [1, 1]);
+  down = false;
+  runs.push(apiRun({ id: 3, start: at(3, 1) }));
+  const resumed = await go(at(4));
+  assert.deepEqual([resumed.added, resumed.left], [1, 1]);
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'run').map(r => r.run), [1, 2]);
+  assert.equal((await go(at(5))).outcome, 'passed');
 });
 
 test('an answer that breaks off is asked for again, and one that never comes whole can be later', async () => {

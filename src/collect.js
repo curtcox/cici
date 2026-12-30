@@ -76,6 +76,8 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   checkRepo(repo);
   const requestsBefore = api.requests, problems = [];
   const keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
+  const lastTried = new Map(), retry = [];
+  for (const record of before) for (const key of record.retry ?? []) lastTried.set(key, Date.parse(record.at));
   // Rescan from the last successful collection's lookback, within the repository's original backfill boundary.
   const last = before.findLast(r => r.kind === 'collection' && passed(r));
   const first = before.find(r => r.kind === 'collection');
@@ -86,13 +88,16 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   try {
     const { default_branch: defaultBranch } = await api.get(`/repos/${repo}`);
     const runs = await finishedRuns(api, repo, since);
-    const missing = runs.flatMap(run => Array.from({ length: run.run_attempt ?? 1 }, (_, i) => ({ run, attempt: i + 1 })))
-      .filter(({ run, attempt }) => !keys.has(`run/${repo}/${run.id}/${attempt}`))
-      .sort((a, b) => (a.run.created_at < b.run.created_at ? -1 : 1));
-    left = Math.max(0, missing.length - policy.maxRunsPerCollection);
-    // Newest first when there are too many: recent evidence matters most.
-    const work = missing.slice(left);
-    for (const [index, { run, attempt }] of work.entries()) {
+    const missing = runs.flatMap(run => Array.from({ length: run.run_attempt ?? 1 }, (_, i) => {
+      const attempt = i + 1, key = `run/${repo}/${run.id}/${attempt}`;
+      return { run, attempt, key, queuedAt: Math.max(Date.parse(run.created_at), lastTried.get(key) ?? -Infinity) };
+    })).filter(w => !keys.has(w.key));
+    // Serve old work first. A failed attempt goes behind work already waiting, ahead of later arrivals.
+    missing.sort((a, b) => a.queuedAt - b.queuedAt || a.run.id - b.run.id || a.attempt - b.attempt);
+    const work = missing.slice(0, policy.maxRunsPerCollection);
+    left = missing.length - work.length;
+    for (const [index, { run, attempt, key }] of work.entries()) {
+      const started = api.requests;
       try {
         const latest = attempt === (run.run_attempt ?? 1);
         const details = latest ? run : await api.get(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}`);
@@ -106,10 +111,12 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         added++;
       } catch (error) {
         problems.push(`run ${run.id}: ${error.message}`);
+        if (api.requests > started) retry.push(key);
         if (error.rateLimited || error.budgetReached) {
           left += work.length - index;
           break;
         }
+        left++;
       }
     }
   } catch (error) {
@@ -120,7 +127,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   const record = makeRecord('collection', { repo, at, id: at }, {
     outcome: problems.length ? 'error' : 'passed',
     since, added, left, requests: api.requests - requestsBefore, problems: [...new Set(problems)].slice(0, 20),
-    ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() }),
+    ...(retry.length && { retry }), ...(api.rateLimit && { rateLimit: api.rateLimit }), ...(api.retryAt > now && { retryAt: new Date(api.retryAt).toISOString() }),
     ...(rateScope && { rateScope })
   });
   store.write([record]);
