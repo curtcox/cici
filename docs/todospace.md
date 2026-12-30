@@ -58,6 +58,13 @@ Step 2's `cici.json` has one entry like this for each of `spec`, `cli`, `ui`, `s
 Four weeks after step 2, keep it if it led to at least one change in todospace, such as a flaky test repaired or a faster run. If cici ever passes a run that `pnpm test` fails, go back
 to step 1 until it is understood.
 
-## What couldn't be checked
+## What step 1 found on the first day
 
-todospace's workflow runs weren't read, so how long CI takes there, and how often it fails, isn't known. Step 1 answers that. Times are from one machine here, not GitHub's.
+All 153 runs since 21 December were read, with no gaps.
+
+- **CI takes 2.4 minutes at the median,** faster than the times above from here: 19 s for `check:arch`, 15 s for the types, 36 s for `pnpm test`, 17 s to install Chromium and
+  23 s for the browser tests. So running parts side by side would save less than a minute, and leaving out tests even less. **Speed is a weak reason to go on.**
+- **11 of 147 pushes failed, 6 of them at the browser tests.** The run's record says only which step failed, not which test, and that is what step 2 would add.
+- 9 pushes got as far as `deploy`, since it is new. The first failed because its secrets weren't set, and passed when run again.
+
+Which steps were skipped isn't recorded for these 153 runs, because cici learned that an hour later.
