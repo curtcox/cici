@@ -13,7 +13,7 @@ const KEEPS = new Set(['decide', 'judge', 'overturn', 'respond', 'tasks', 'answe
 export function setup(t, files = { 'src/a.js': 'export const a = 1;' }, config = {}) {
   const repo = repository(t, files);
   repo.put({ 'cici.json': JSON.stringify({ repos: ['o/r'], base: 'HEAD', tests: [{ name: 'unit', adapter: 'node-test', files: ['*.test.js'] }], ...config }) });
-  repo.commit('Set up');
+  repo.save('Set up');
   const cici = (...args) => { const r = spawnSync(process.execPath, [CLI, ...args, ...(KEEPS.has(args[0]) ? ['--store', '.git/store'] : [])], { cwd: repo.root, encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '' } }); return { code: r.status, out: r.stdout, err: r.stderr }; };
   return { ...repo, cici, evidence: store(join(repo.root, '.git/store')), read: name => readFileSync(join(repo.root, name), 'utf8') };
 }
