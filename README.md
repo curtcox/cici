@@ -1,8 +1,8 @@
 # CI report
 
-Evidence up to 2026-12-30 03:48 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 03:49 UTC. "Recent" means the last 14 days.
 
-**4 of 11 workflows red.** 0 measures better, 1 worse, 3 the same, 8 with too few runs to say.
+**4 of 12 workflows red.** 0 measures better, 1 worse, 3 the same, 10 with too few runs to say.
 
 ## What to do
 
@@ -64,17 +64,21 @@ Evidence up to 2026-12-30 03:48 UTC. "Recent" means the last 14 days.
 | curtcox/twistedpear | CI telemetry | time | 31 s | 35 s | **worse** |
 | curtcox/twistedpear | CI telemetry | pass rate | 100% | 100% | same |
 
-Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: Probe; curtcox/twistedpear: CodeQL nightly.
+Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: Probe; curtcox/cici: Try; curtcox/twistedpear: CodeQL nightly.
 
 ## What was tried, and whether it helped
 
-No change has been tried.
+| Repo | Change | Measure | Expected | Measured | Before | After | Trial | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| curtcox/cici | `8930c06b` Run each node:test file in one process instead of two | time of all tests | -10% | -13% | 9.7 s | 8.4 s | better | not decided |
+
+Both versions took turns on one machine. Only a change that is better, and checks no less, is kept.
 
 ## The numbers
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 155 | 17.5 s | 19 s | 0% | 1 h | 1 h |
+| curtcox/cici | 157 | 17.5 s | 19 s | 0% | 1 h | 1 h |
 | curtcox/twistedpear | 31 | 1.8 min | none | 100% | 68 h | 118 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
