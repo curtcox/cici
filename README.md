@@ -98,7 +98,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 303 | 18 s | 22 s | 0% | 3 h | 3 h |
+| curtcox/cici | 305 | 18 s | 22 s | 0% | 3 h | 3 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 201 | 1.2 min | 2.7 min | 0% | 10 h | 10 h |
@@ -116,7 +116,7 @@ Time to a full answer runs from a push to `main` until the last workflow finishe
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 102 of 102 | 0 files | 5% | 101 full runs | 0 times |
+| curtcox/cici | 102 of 102 | 0 files | 5% | 102 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 | curtcox/cronly | unknown | all | not used | not used | unknown |
 | curtcox/todospace | unknown | all | 1% | 12 full runs | 0 times |
