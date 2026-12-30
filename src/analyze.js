@@ -60,9 +60,9 @@ export const firstFailureMs = run => {
   return ends.length ? Math.min(...ends) : null;
 };
 
-/** For each commit on the default branch: from its first push run being created to its last one finishing. */
+/** For each default-branch push: from the first workflow being created to the last initial attempt finishing. */
 function trustedMs(runs) {
-  return groups(runs.filter(r => r.event === 'push' && r.onDefault), r => r.commit)
+  return groups(runs.filter(r => r.event === 'push' && r.onDefault && (r.attempt ?? 1) === 1), r => r.commit)
     .filter(g => g.every(decisive))
     .map(g => Math.max(...g.map(r => time(r.endedAt))) - Math.min(...g.map(r => time(r.createdAt))));
 }

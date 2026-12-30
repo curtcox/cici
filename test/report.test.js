@@ -37,6 +37,13 @@ test('time spent red uses completion times and ignores superseded answers', () =
   assert.equal(redMs([run(1, { x: 'failure' }, { end: at(2) }), run(3, { x: 'success' }, { end: at(4) })], from, end), 2 * 86_400_000, 'the old answer counts until a newer one arrives');
 });
 
+test('time to a full answer measures the original push workflows before any reruns', () => {
+  const ci = run(20, { x: 'success' });
+  const deploy = run(20, { x: 'success' }, { id: 2, name: 'Deploy', start: at(20, 0, 2) });
+  const retry = { ...run(25, { x: 'success' }, { id: ci.run, commit: ci.commit, attempt: 2 }), createdAt: ci.createdAt };
+  assert.equal(look([ci, deploy, retry]).trustedMs, 180_000);
+});
+
 test('a job that passes and fails on one commit is unstable; a retry does not hide it', () => {
   const a = look([run(20, { x: 'failure' }, { id: 1 }), run(20, { x: 'success' }, { id: 1, attempt: 2 }), run(21, { x: 'success' })]);
   assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], repeated: 1 });

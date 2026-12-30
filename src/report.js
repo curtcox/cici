@@ -116,7 +116,7 @@ function notWorking(repos, policy, now) {
 const numbers = repos => [
   ...table(['Repo', 'Recent runs', 'Median time to first failure', 'Median time to a full answer', 'Time spent red', 'Runner time', 'Weighted for price'],
     repos.map(({ repo, a }) => [text(repo), a.recentRuns, duration(a.firstFailureMs), duration(a.trustedMs), percent(a.redShare), hours(a.runnerMs), hours(a.weightedMs)])),
-  'Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo\'s worst workflow. Weighting uses GitHub\'s price ratios; standard runners are free for public repos.', ''
+  'Time to a full answer runs from a push to `main` until the last workflow finishes its first attempt. Time spent red is for the repo\'s worst workflow. Weighting uses GitHub\'s price ratios; standard runners are free for public repos.', ''
 ];
 
 function tests(repos) {
