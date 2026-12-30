@@ -41,15 +41,14 @@ function reuse(wanted, digestOf, byDigest, { fresh, at }) {
 }
 
 /**
- * Runs the files of failures again, to tell a flaky test from a broken one. The whole file, not only the test, so
- * one that needs its neighbours is not called flaky. Changes the outcome of those that are.
+ * Repeats the whole file for a named failure, or the original batch if its file is unknown. A test that fails
+ * must report a pass to count as flaky. A process error needs a retry without failures.
  */
-async function confirm(failing, fileOf, runFile, times) {
-  for (const [file, mine] of Map.groupBy(failing, fileOf)) for (let i = 0; i < times; i++) {
-    const again = await runFile(file);
-    // A process that failed for no test's fault is flaky if a second one works.
+async function confirm(failing, processResult, files, retry, times) {
+  for (const [file, mine] of Map.groupBy(failing, r => r.file)) for (let i = 0; i < times; i++) {
+    const { results: again } = await retry(file === null ? files : [file]);
     const clean = again.length > 0 && !again.some(bad);
-    for (const r of mine) if (clean || passed(worst(again.filter(s => s.test === r.test)))) r.outcome = 'flaky';
+    for (const r of mine) if (r === processResult ? clean : passed(worst(again.filter(s => s.test === r.test)))) r.outcome = 'flaky';
   }
 }
 
@@ -77,10 +76,10 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
   let firstFailureMs = null;
   const runBatch = async ({ suite, files }) => {
     const go = list => runFiles({ root, suite, files: list, timeout: policy.fileTimeoutMs, signal });
-    const { results: found, output } = await go(files);
+    const { results: found, processResult, output } = await go(files);
     const failing = found.filter(bad);
     if (failing.length && !signal?.aborted) firstFailureMs ??= Math.round(performance.now() - start);
-    await confirm(failing, r => r.file ?? files[0], async file => (await go([file])).results, policy.confirmRuns);
+    await confirm(failing, processResult, files, go, policy.confirmRuns);
     // What was stopped halfway is not a result: a flaky test could be kept as a broken one.
     if (signal?.aborted) return;
     // Someone may have edited a file during the run. Then nobody knows which version was tested, so it is not reusable.

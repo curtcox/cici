@@ -66,7 +66,7 @@ function nameOf({ name, file }, root, adapter) {
 
 /**
  * Runs some of a suite's files, or only some tests in them.
- * @returns {Promise<{results: {file: string, test: string, outcome: string, ms: number}[], ms: number, output: string}>}
+ * @returns {Promise<{results: object[], processResult: object | null, ms: number, output: string}>}
  */
 export async function runFiles({ root, suite, files, only, seed, parallel, env = {}, timeout = 600_000, signal }) {
   const adapter = ADAPTERS[suite.adapter];
@@ -91,14 +91,18 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
     // Runners report the tests a name filter left out as skipped.
     }).filter(r => !only || only.includes(r.test) || r.outcome !== 'skipped');
     // A runner that failed without a failing test, or wrote no report, still failed.
-    const whole = (test, outcome) => results.push({ file: one, test: `${one ?? suite.name} > ${test}`, outcome, ms });
+    let processResult = null;
+    const whole = (test, outcome) => {
+      processResult = { file: one, test: `${one ?? suite.name} > ${test}`, outcome, ms };
+      results.push(processResult);
+    };
     const isCommand = suite.adapter === 'command', hasFailure = results.some(failed);
     if (isCommand && !found) whole(suite.run, code === 0 ? 'passed' : code === null ? 'error' : 'failed');
     else if (code !== 0 && !hasFailure) whole('(did not finish)', 'error');
     // Node reports even a file without tests. Nothing at all means that the file ended the process before its tests had run.
     else if (adapter.oneFileEach && !only && !results.length) whole('(no results)', 'error');
     else if (!found) whole('(no report)', 'error');
-    return { results, ms, output: output.slice(-4000) };
+    return { results, processResult, ms, output: output.slice(-4000) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 /** A test runner started by another behaves differently, so its marks on the environment are removed. */

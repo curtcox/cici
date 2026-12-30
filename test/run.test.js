@@ -73,6 +73,28 @@ test('a test that always fails is not a flake because another one with its name 
   assert.deepEqual(run.results.map(r => r.outcome), ['passed', 'failed']);
 });
 
+test('a failing test that disappears on retry has no passing result', async t => {
+  const repo = repository(t, { 'f.test.js': tests({ other: '' }, `
+    import fs from 'node:fs';
+    if (!fs.existsSync('.git/first')) {
+      fs.writeFileSync('.git/first', '');
+      test('missing on retry', () => assert.fail());
+    }
+  `) });
+  const run = await go(repo, { base: null });
+  assert.deepEqual(outcomes(run), { 'f.test.js > missing on retry': 'failed', 'f.test.js > other': 'passed' });
+});
+
+test('a runner error without a file is retried on the entire batch', async t => {
+  const runner = `import { writeFileSync } from 'node:fs';
+    if (process.argv.includes('b.test.js')) process.exit(1);
+    writeFileSync(process.argv.find(x => x.startsWith('--outputFile=')).slice(13), '<testcase classname="a.test.js" name="t"/>');`;
+  const repo = repository(t, { '.gitignore': 'node_modules', 'a.test.js': '', 'b.test.js': '', 'node_modules/vitest/vitest.mjs': runner });
+  const config = { tests: [{ name: 'unit', adapter: 'vitest', files: ['*.test.js'] }] };
+  const run = await go(repo, { base: null, scope: 'full' }, config);
+  assert.deepEqual(outcomes(run), { 'unit > (did not finish)': 'error' });
+});
+
 test('a run that is stopped starts nothing more, and keeps no result it was still checking', async t => {
   const stop = new AbortController(), log = `import fs from 'node:fs'; fs.mkdirSync('.git/ran', { recursive: true }); fs.writeFileSync('.git/ran/' + process.pid, '');`;
   // Fails at once, so the run is stopped while the failure is being repeated.
