@@ -87,6 +87,34 @@ test('stops at once when the API allowance is used up', async t => {
   assert.equal(calls.filter(c => c.includes('/jobs')).length, 1);
 });
 
+test('a run is read again later when GitHub only asks to slow down', async t => {
+  const waits = [];
+  let slow = true, seconds = '20';
+  const fetch = async url => (url.endsWith('/zip') && slow ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '9', 'retry-after': seconds } })
+    : new Response(url.endsWith('/zip') ? zipOf(t, { 'a.xml': '<testcase name="a"/>' }) : JSON.stringify({ default_branch: 'main', workflow_runs: [apiRun()], jobs: [apiJob()], artifacts: [{ id: 7, name: 'cici-results', expired: false }] })));
+  const s = store(folder(t)), go = now => collect({ api: github({ fetch, token: 'x', wait: async ms => waits.push(ms) }), store: s, repo: 'o/r', policy, now: Date.parse(now) });
+  assert.match((await go(at(2))).problems[0], /^run 1: 403/);
+  assert.deepEqual(waits, [20_000, 20_000, 20_000], 'as long as it asks');
+  seconds = '3600';
+  assert.equal((await go(at(2, 1))).outcome, 'error');
+  assert.equal(waits.length, 3, 'but not for an hour');
+  slow = false;
+  assert.equal((await go(at(2, 2))).outcome, 'passed');
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'result').map(r => r.test), ['a']);
+});
+
+test('every run is found although GitHub lists only the newest 1000', async t => {
+  // Two for each minute, so that where one list ends, the next begins with a run that was already seen.
+  const runs = Array.from({ length: 1500 }, (_, i) => apiRun({ id: i + 1, start: at(1, 0, i >> 1) })).reverse();
+  const fetch = async url => {
+    const { pathname, searchParams } = new URL(url), [, until = '9'] = (searchParams.get('created') ?? '').split('..'), page = Number(searchParams.get('page'));
+    const listed = runs.filter(r => r.created_at <= until).slice(0, 1000).slice(100 * (page - 1), 100 * page);
+    return new Response(JSON.stringify(pathname.endsWith('/runs') ? { workflow_runs: listed } : { default_branch: 'main', jobs: [], artifacts: [] }));
+  };
+  const collection = await collect({ api: github({ fetch, token: 'x' }), store: store(folder(t)), repo: 'o/r', policy: { ...policy, maxRunsPerCollection: 1 }, now: Date.parse(at(3)) });
+  assert.deepEqual([collection.added, collection.left, collection.problems], [1, 1499, ['1499 runs left for the next collection']]);
+});
+
 test('unzip refuses names that act as patterns', t => {
   const { files, left } = unzip(zipOf(t, { 'a.xml': 'A', '[a].xml': 'B', 'd/c.xml': 'C' }));
   assert.deepEqual([files.map(f => [f.name, f.text]).sort(), left], [[['a.xml', 'A'], ['d/c.xml', 'C']], 1]);

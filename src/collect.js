@@ -49,6 +49,21 @@ async function testResults(api, run, problems) {
   return records;
 }
 
+/** GitHub lists only the newest of a search, up to this many, and doesn't say that there are more. */
+const LISTED = 1000;
+
+/** Every run that has finished and was created since a time. */
+async function finishedRuns(api, repo, since) {
+  const found = new Map();
+  for (let created = `>=${since}`; ;) {
+    const before = found.size, runs = await api.all(`/repos/${repo}/actions/runs?status=completed&created=${encodeURIComponent(created)}`, 'workflow_runs', LISTED);
+    for (const run of runs) found.set(run.id, run);
+    if (runs.length < LISTED) return [...found.values()];
+    if (found.size === before) throw new Error(`More than ${LISTED} runs were created at once, and GitHub doesn't list the rest`);
+    created = `${since}..${runs.map(r => r.created_at).sort()[0]}`;
+  }
+}
+
 /** Collects one repository. Returns the collection's own record, which says what was read and what failed. */
 export async function collect({ api, store, repo, policy, now = Date.now(), log = () => {} }) {
   checkRepo(repo);
@@ -59,7 +74,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   let added = 0, left = 0;
   try {
     const { default_branch: defaultBranch } = await api.get(`/repos/${repo}`);
-    const runs = await api.all(`/repos/${repo}/actions/runs?status=completed&created=${encodeURIComponent(`>=${since}`)}`, 'workflow_runs');
+    const runs = await finishedRuns(api, repo, since);
     const missing = runs.flatMap(run => Array.from({ length: run.run_attempt ?? 1 }, (_, i) => ({ run, attempt: i + 1 })))
       .filter(({ run, attempt }) => !keys.has(`run/${repo}/${run.id}/${attempt}`))
       .sort((a, b) => (a.run.created_at < b.run.created_at ? -1 : 1));

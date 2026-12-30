@@ -3,15 +3,18 @@
  * be gone at another time.
  */
 const API = process.env.GITHUB_API_URL ?? 'https://api.github.com';
+/** The longest that a request waits because GitHub asks it to. After that, the next collection can try. */
+const PATIENCE = 60_000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN, fetch = globalThis.fetch, wait = sleep, retries = 3 } = {}) {
   const client = { requests: 0, get, bytes, all };
 
   async function request(route, accept) {
-    let last;
+    let last, asked = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
-      if (attempt) await wait(1000 * 2 ** attempt);
+      if (attempt) await wait(Math.max(asked, 1000 * 2 ** attempt));
+      asked = 0;
       client.requests++;
       let response;
       try {
@@ -25,9 +28,11 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
       }
       if (response.ok) return response;
       const { status } = response, exhausted = response.headers.get('x-ratelimit-remaining') === '0';
-      last = Object.assign(new Error(`${status} for ${route}`), { status, later: exhausted || status >= 500 || status === 429 });
+      // Too many requests at once is a 403 as well, and only this header tells it from one that will never be allowed.
+      asked = 1000 * (Number(response.headers.get('retry-after')) || 0);
+      last = Object.assign(new Error(`${status} for ${route}`), { status, later: exhausted || asked > 0 || status >= 500 || status === 429 });
       // An exhausted allowance lasts up to an hour, so retrying now only spends time.
-      if (exhausted || (status < 500 && ![403, 429].includes(status))) break;
+      if (exhausted || asked > PATIENCE || (status < 500 && ![403, 429].includes(status))) break;
     }
     throw last;
   }
