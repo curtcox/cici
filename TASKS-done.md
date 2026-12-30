@@ -97,6 +97,10 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Three lost evidence: runs during a break of more than three days, results whose download broke off, and the results of a run's first attempt.
   Also: bisect blamed an innocent commit when given one of another branch, a report from an earlier run counted as new, a response that was switched off stayed on the list, a repository that isn't measured was accepted, and in CI the probe always began with the same files.
   Each was reproduced first and has a test. src/judge and src/git.js are unchanged, so the judge's measurement stands.
+- [x] Pay down technical debt in test results and collection ^debt-5 needs:js who:claude done:2026-12-30
+  A failing test must pass on retry to count as flaky. An error with no file is retried on the whole batch.
+  The test cache checks inputs read through runner settings. The latest test summary shows one workflow attempt, and the history still includes the others.
+  A failed first collection keeps the original backfill window, so older runs remain in scope when collection resumes.
 
 ## For the owner
 

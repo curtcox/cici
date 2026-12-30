@@ -19,7 +19,10 @@ function setup(t, { runs, zip, jobs = () => [apiJob()], broken = () => null }) {
     if (bad) return new Response('{}', { status: bad, headers: { 'x-ratelimit-remaining': bad === 403 ? '0' : '9' } });
     const reply = body => new Response(JSON.stringify(body));
     if (path === '/repos/o/r') return reply({ default_branch: 'main' });
-    if (path.includes('/runs?')) return reply({ workflow_runs: runs });
+    if (path.includes('/runs?')) {
+      const since = new URL(url).searchParams.get('created').slice(2);
+      return reply({ workflow_runs: runs.filter(r => r.created_at >= since) });
+    }
     if (path.endsWith('/zip')) return new Response(zip);
     if (path.includes('/artifacts')) return reply({ artifacts: zip ? [apiArtifact(), apiArtifact({ id: 8, name: 'other' })] : [] });
     const attempt = Number(path.match(/attempts\/(\d+)/)?.[1]);
@@ -77,6 +80,18 @@ test('a failed collection is recorded as a gap, and the next one looks as far ba
   assert.equal((await go(at(2, 1))).added, 1);
   const since = calls.filter(c => c.includes('/runs?')).map(c => decodeURIComponent(c).match(/>=([\d-]+)/)[1]);
   assert.deepEqual(since, ['2025-12-03', '2025-12-03']);
+});
+
+test('the first backfill keeps its original window across failed collections', async t => {
+  let down = true;
+  const old = apiRun({ start: '2025-12-04T00:00:00.000Z' });
+  const { s, go } = setup(t, { runs: [old], broken: path => (down && path.includes('/jobs') ? 500 : null) });
+  assert.equal((await go(at(2))).outcome, 'error');
+  assert.equal((await go(at(4))).outcome, 'error');
+  down = false;
+  const recovered = await go(at(6));
+  assert.deepEqual([recovered.outcome, recovered.since, recovered.added], ['passed', '2025-12-03T00:00:00.000Z', 1]);
+  assert.deepEqual(s.read('o/r').filter(r => r.kind === 'run').map(r => r.run), [old.id]);
 });
 
 test('after a long break, collecting goes on where it stopped', async t => {
