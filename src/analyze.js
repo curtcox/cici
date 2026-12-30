@@ -38,11 +38,15 @@ function redWorkflows(byWorkflow, policy) {
   });
 }
 
-/** How long a workflow's newest answer was "failed", between two times. */
+/** How long the newest completed run in a start-ordered history said "failed", between two times. */
 export function redMs(runs, from, to) {
-  let total = 0, since = null;
-  for (const run of runs.filter(decisive)) {
-    const at = time(run.endedAt);
+  const ended = runs.map((run, index) => ({ run, index, at: time(run.endedAt) }))
+    .filter(({ run, at }) => decisive(run) && Number.isFinite(at) && at <= to)
+    .sort((a, b) => a.at - b.at || b.index - a.index);
+  let total = 0, since = null, newest = -1;
+  for (const { run, index, at } of ended) {
+    if (index < newest) continue;
+    newest = index;
     if (failed(run)) since ??= at;
     else if (since != null) { total += overlap(since, at, from, to); since = null; }
   }

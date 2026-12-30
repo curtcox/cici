@@ -29,6 +29,14 @@ test('time spent red counts only the part inside the window', () => {
   assert.equal(redMs(runs, end(2), end(4)), 86_400_000);
 });
 
+test('time spent red uses completion times and ignores superseded answers', () => {
+  const from = Date.parse(at(1)), end = Date.parse(at(5));
+  const older = run(1, { x: 'failure' }, { end: at(4) });
+  assert.equal(redMs([older, run(2, { x: 'success' })], from, end), 0, 'an old failure arrives after the newer pass');
+  assert.equal(redMs([older, run(2, { x: 'failure' }, { end: at(3) })], from, end), 2 * 86_400_000, 'the newer failure arrives first');
+  assert.equal(redMs([run(1, { x: 'failure' }, { end: at(2) }), run(3, { x: 'success' }, { end: at(4) })], from, end), 2 * 86_400_000, 'the old answer counts until a newer one arrives');
+});
+
 test('a job that passes and fails on one commit is unstable; a retry does not hide it', () => {
   const a = look([run(20, { x: 'failure' }, { id: 1 }), run(20, { x: 'success' }, { id: 1, attempt: 2 }), run(21, { x: 'success' })]);
   assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], repeated: 1 });
