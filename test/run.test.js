@@ -67,6 +67,12 @@ test('a test file that dies, or never starts, is a failure', async t => {
   assert.ok(run.results.every(r => r.outcome !== 'passed'), JSON.stringify(outcomes(run)));
 });
 
+test('a test file that quits early without an error is a failure, and one that is only a script still counts', async t => {
+  const repo = repository(t, source);
+  repo.put({ 'a.test.js': tests({ quits: 'process.exit(0);', never: 'assert.ok(false);' }), 'b.test.js': `import assert from 'node:assert'; assert.ok(true);` });
+  assert.deepEqual(outcomes(await go(repo)), { 'a.test.js > (no results)': 'error', 'b.test.js > b.test.js': 'passed' });
+});
+
 test('a suite that is only a command is one test, or as many as it reports', async t => {
   const repo = repository(t, source), suite = run => ({ tests: [{ name: 'lint', adapter: 'command', run }] });
   assert.deepEqual(outcomes(await go(repo, {}, suite('true'))), { 'lint > true': 'passed' });

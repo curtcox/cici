@@ -16,12 +16,16 @@ const title = (test, joiner) => test.split(' > ').slice(1).map(escape).join(join
 /** Playwright gives nested names in one piece, and matches on the file's name, the titles and the tags, with spaces between. */
 const playwrightTitle = test => `(^|[ /])${escape(basename(test.split(' > ')[0]))} ${title(test, ' ').replaceAll(' › ', ' ')}( @\\S+)*$`;
 
+/** Node starts a process for each test file, which costs as much again as a short file. One that has a process already needs no other. From 22.8. */
+const [major, minor] = process.versions.node.split('.').map(Number);
+const ALONE = major > 22 || minor >= 8 ? ['--experimental-test-isolation=none'] : [];
+
 export const ADAPTERS = {
   // Node sorts files itself and leaves their names out of its report, so each file gets its own process.
   'node-test': {
     oneFileEach: true,
     command: ({ files, report, only, parallel }) => ({
-      args: [process.execPath, '--test', `--test-concurrency=${parallel ?? 1}`, '--test-reporter=junit', `--test-reporter-destination=${report}`,
+      args: [process.execPath, '--test', ...ALONE, `--test-concurrency=${parallel ?? 1}`, '--test-reporter=junit', `--test-reporter-destination=${report}`,
         ...(only ?? []).map(t => `--test-name-pattern=/^${title(t, ' ')}$/`), ...files]
     })
   },
@@ -74,6 +78,8 @@ export async function runFiles({ root, suite, files, only, seed, parallel, env =
     if (isCommand && !found) whole(suite.run, code === 0 ? 'passed' : code === null ? 'error' : 'failed');
     else if (code !== 0 && !hasFailure) whole('(did not finish)', 'error');
     else if (!found) whole('(no report)', 'error');
+    // Node reports even a file without tests. Nothing at all means that the file ended the process before its tests had run.
+    else if (adapter.oneFileEach && !only && !results.length) whole('(no results)', 'error');
     return { results, ms, output: output.slice(-4000) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
