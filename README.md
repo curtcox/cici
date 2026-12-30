@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 18:04 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 18:17 UTC. "Recent" means the last 14 days.
 
 **4 of 19 workflows red.** 0 measures better, 3 worse, 7 the same, 18 with too few runs to say.
 
@@ -10,7 +10,7 @@ Evidence up to 2026-12-30 18:04 UTC. "Recent" means the last 14 days.
   - CI: ci-green (failing since 2026-08-24, at "Require every CI dependency to succeed")
   - CI: devstudio-loop (failing since 2026-08-24, at "Run npm run test:devstudio-loop")
   - CI: freenet-offline (failing since 2026-08-24, at "Verify reproducible contract artifacts")
-  - CI: miniapp-conformance (failing since 2026-08-24, at "Run npm run test:handbook")
+  - CI: miniapp-conformance (failing since 2026-08-24, now at "Run npm run test:handbook" since 2026-08-27)
   - CodeQL nightly: analyze (java-kotlin, ubuntu-latest, none) (failing since 2026-08-17, at "Run github/codeql-action/analyze@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd")
   - and 3 more
 - **Now:** curtcox/twistedpear, red. Fix it before other work:
@@ -54,9 +54,9 @@ Evidence up to 2026-12-30 18:04 UTC. "Recent" means the last 14 days.
 
 **curtcox/twistedpear: Nightly** has failed 164 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-30.
 
-- ios-sim: **always red**, 134 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
+- ios-sim: **always red**, 134 failures in a row since 2026-08-18, now at "Run bash conformance/ios-sim/ci-required.sh" since 2026-08-21, and before that at "Run npm ci"
 - Nightly gate — Dependency advisory scan: **always red**, 119 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
-- Nightly gate — Protocol mutation score: **always red**, 5 failures in a row since 2026-08-16, at "Run npm ci"
+- Nightly gate — Protocol mutation score: **always red**, 5 failures in a row since 2026-08-16, now at "Run npm ci" since 2026-08-18, and before that at "Run node scripts/checks/run.mjs --tier=nightly --only=mutation"
 
 **curtcox/twistedpear: CodeQL nightly** has failed 20 runs in a row since 2026-08-17. It last ran on 2026-12-28.
 
@@ -65,7 +65,7 @@ Evidence up to 2026-12-30 18:04 UTC. "Recent" means the last 14 days.
 **curtcox/twistedpear: CI** has failed 67 runs in a row since 2026-08-24, and has never passed in the recorded history. It last ran on 2026-08-28.
 
 - freenet-offline: **always red**, 67 failures in a row since 2026-08-24, at "Verify reproducible contract artifacts"
-- miniapp-conformance: **always red**, 67 failures in a row since 2026-08-24, at "Run npm run test:handbook"
+- miniapp-conformance: **always red**, 67 failures in a row since 2026-08-24, now at "Run npm run test:handbook" since 2026-08-27, and before that at 5 other steps
 - devstudio-loop: **always red**, 67 failures in a row since 2026-08-24, at "Run npm run test:devstudio-loop"
 - ci-green: **always red**, 67 failures in a row since 2026-08-24, at "Require every CI dependency to succeed"
 - Gate — Multi-language function complexity: 2 failures in a row since 2026-08-28, at "Run Multi-language function complexity"
@@ -105,10 +105,10 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 241 | 15.5 s | 21 s | 0% | 2 h | 2 h |
+| curtcox/cici | 243 | 15.5 s | 21 s | 0% | 2 h | 2 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
-| curtcox/todospace | 186 | 1.5 min | 2.6 min | 0% | 9 h | 9 h |
+| curtcox/todospace | 188 | 1.5 min | 2.6 min | 0% | 9 h | 9 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -116,17 +116,17 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit, recently | Slowest |
 |---|---|---|---|
-| curtcox/cici | 148 passed | test/background.test.js &#62; a newer background run replaces the older one | test/package.test.js &#62; the installed package has every file it needs, and not the cases (2.2 s)<br>test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (1.7 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (0.9 s) |
+| curtcox/cici | 154 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.6 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (2 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.2 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
-| curtcox/todospace | 1229 passed | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares | e2e/tests/sync.spec.ts &#62; keeps a file and an organization in step (7.3 s)<br>worker/test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>e2e/tests/settings.spec.ts &#62; renames, pauses, declares queues and changes a policy (4.4 s) |
+| curtcox/todospace | 1229 passed | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares | e2e/tests/sync.spec.ts &#62; keeps a file and an organization in step (7.6 s)<br>worker/test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>e2e/tests/settings.spec.ts &#62; renames, pauses, declares queues and changes a policy (5.2 s) |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
 | curtcox/cici | 102 of 102 | 0 files | 5% | 79 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 | curtcox/cronly | unknown | all | not used | not used | unknown |
-| curtcox/todospace | unknown | all | 0% | 5 full runs | 0 times |
+| curtcox/todospace | unknown | all | 0% | 6 full runs | 0 times |
 
 ## Problems that reached the default branch
 
@@ -143,7 +143,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 117 | 7 | 4 | 4 | 102 | 2 | 0 |
+| curtcox/cici | 118 | 7 | 4 | 4 | 103 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
