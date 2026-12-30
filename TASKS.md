@@ -40,8 +40,9 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
 - [x] Say when the failing step changed during a red streak ^streak-step needs:js who:claude done:2026-12-30
   The report shows the newest step with the oldest date. twistedpear's miniapp-conformance failed at six different steps in one "streak".
   The report dates the job's failure and the step's separately when the step changed (src/steps.js; docs/design.md has the rule and its limit). On twistedpear: miniapp-conformance, ios-sim and the mutation gate changed step, and installs that broke in between don't count.
-- [ ] Set apart a repository that nobody has pushed to for weeks ^quiet-repo needs:js who:claude
+- [x] Set apart a repository that nobody has pushed to for weeks ^quiet-repo needs:js who:claude done:2026-12-30
   All that is under "Now" is twistedpear's, whose last push was on 2026-08-28. Its scheduled runs since then took 585 runner hours on the same code.
+  After 21 days without a new commit (quietDays) a repository's findings wait, apart from the list of what to do, cici tasks and the headline (src/quiet.js; docs/design.md has the rule and its limit). Repeated runs and jobs that broke lately stay listed. For twistedpear 12 findings wait and 3 stay.
 - [ ] Show one cause once ^one-cause needs:js who:claude
   twistedpear's nine urgent items had about six causes: ci-green and Site checks only repeat what other jobs found.
 - [x] Run Vitest and Playwright from a workspace's folders ^workspaces needs:js who:claude done:2026-12-30

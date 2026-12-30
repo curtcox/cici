@@ -93,6 +93,11 @@ export const DEFAULTS = {
     why: 'After this a quarantined test fails the run again, so quarantine cannot replace a repair',
     wrongIf: 'Repairs usually take longer for good reasons'
   },
+  quietDays: {
+    value: 21,
+    why: 'Longer than a holiday. After that nobody is at work on it, and its old problems hide those of the repositories in use',
+    wrongIf: 'Someone was still at work on a repository that was set apart'
+  },
   missDays: {
     value: 14,
     why: 'Older problems that got through are counted, but nobody remembers enough to act on them',

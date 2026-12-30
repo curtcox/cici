@@ -159,6 +159,16 @@ test('a reply counts only if its reviewer was shown the whole prompt', t => {
   assert.deepEqual(readdirSync(join(root, '.git/again')), ['cut.md', 'split.md'], 'they are to be reviewed again');
 });
 
+test('tasks leaves out what waits in a quiet repository, says so, and lists it when asked for that one', t => {
+  const { cici, evidence } = setup(t);
+  evidence.write([run(1, { unit: 'failure' })]);
+  assert.equal(cici('respond').code, 0);
+  const all = cici('tasks'), one = cici('tasks', '--repo', 'o/r');
+  assert.deepEqual([all.code, all.out], [0, '']);
+  assert.match(all.err, /^o\/r is quiet: 1 left out\. --repo o\/r lists them\n$/);
+  assert.match(one.out, /^- \[ \] \(A\) o\/r: red: CI: unit\n/);
+});
+
 test('respond, tasks, answer and report follow a missed problem to its answer', t => {
   const { cici, evidence, read } = setup(t), today = new Date(), start = n => new Date(today - n * 3_600_000).toISOString();
   evidence.write([run(1, { unit: 'success' }, { start: start(3) }), run(2, { unit: 'failure' }, { start: start(2) })]);

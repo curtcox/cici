@@ -5,6 +5,7 @@ import { settled } from './flakes.js';
 import { median } from './median.js';
 import { findMisses, jobsOf, passedElsewhere } from './misses.js';
 import { bad, decisive, failed, passed } from './outcomes.js';
+import { quiet } from './quiet.js';
 import { failingStep } from './steps.js';
 import { DAY } from './time.js';
 
@@ -142,7 +143,7 @@ export function analyze(records, { policy, now = Date.now() }) {
   // A stored miss was right when it was found. Runs read since then can show that it was a flake.
   const missed = new Set(runs.length ? findMisses(runs[0].repo, runs).map(m => m.key) : []);
   return {
-    recentRuns: recent.length, first: runs[0]?.at ?? null,
+    quiet: quiet(runs, { policy, now }), recentRuns: recent.length, first: runs[0]?.at ?? null,
     workflows: main.length, red: redWorkflows(main, policy), trends: trends(main, now, policy),
     redShare: main.length && runs.length ? Math.max(...main.map(w => redMs(w, from, now))) / (now - from) : null,
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),

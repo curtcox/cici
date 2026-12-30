@@ -98,6 +98,10 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
   applies only when work of 10 seconds or more was skipped with it. Two limits: a quick job that skips quick work still counts as passed,
   and records from before 2026-12-30 don't say what was skipped. GitHub has deleted that for older runs, so they stay as they are.
   On a copy of twistedpear's evidence with the skips filled in, its iOS job shows as red since 2026-08-25, and 4 of 61 missed problems go away.
+- **A quiet repository is set apart.** That is one where CI has seen no new commit for 21 days (`quietDays`). Commits on Dependabot's and Renovate's branches don't count until they are merged.
+  Its problems stay open, but leave the list of what to do, `cici tasks` and the headline, because they hid those of the repositories in use. Two kinds stay listed: runs that repeat
+  a known answer, which cost the same whether anyone looks or not, and jobs that began to fail in the last 21 days. Nobody changed the code, so something outside broke those, and
+  a finished project can still be in use. One limit: work that never reaches CI isn't seen.
 - **A row of failures can have several causes, one after another.** When a job fails at another step than it did before, the report dates both: since when the job
   fails, and since when it fails there. A step fails until it is known to have passed. A job that stopped earlier never got to it, so a broken install in between changes nothing.
   Records name what a failed job skipped, which settles that. Older ones, up to 2026-12-30, don't. There, a job got to a step only if it did all the slow work that always comes before it.

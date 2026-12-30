@@ -1,5 +1,6 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
 import { median } from './median.js';
+import { openResponses } from './quiet.js';
 import { proposals, responsePolicy } from './respond.js';
 import { DAY } from './time.js';
 
@@ -23,9 +24,14 @@ const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '--
 const where = ({ step, stepSince, before }) => (!step ? '' : !before.length ? `, at "${text(step)}"`
   : `, now at "${text(step)}" since ${day(stepSince)}, and before that at ${before.length === 1 ? `"${text(before[0])}"` : `${before.length} other steps`}`);
 
+/** What is red in use comes first, and then the same for quiet repositories. */
 function red(repos) {
+  const [inUse, apart] = [redIn(repos.filter(({ a }) => !a.quiet)), redIn(repos.filter(({ a }) => a.quiet))];
+  return [...(inUse.length ? inUse : ['Nothing is red.', '']), ...(apart.length ? ['**In quiet repositories:**', '', ...apart] : [])];
+}
+
+function redIn(repos) {
   const all = repos.flatMap(({ repo, a }) => a.red.map(r => ({ repo, ...r })));
-  if (!all.length) return ['Nothing is red.', ''];
   return all.sort((a, b) => (a.since < b.since ? -1 : 1)).flatMap(r => [
     `**${text(r.repo)}: ${text(r.workflow)}** has failed ${inARow(r.streak, 'run')} since ${day(r.since)}${r.neverPassed ? ', and has never passed in the recorded history' : ''}. It last ran on ${day(r.last)}.`, '',
     ...r.jobs.slice(0, 8).map(j => `- ${text(j.name)}: ${j.always ? '**always red**, ' : ''}${inARow(j.streak, 'failure')} since ${day(j.since)}${where(j)}${j.avoided ? `. Since then it passed ${plural(j.avoided, 'time')} without doing that work, which doesn't count` : ''}`),
@@ -73,25 +79,30 @@ function judged(repos) {
   ];
 }
 
-function todo(repos, responses) {
-  const open = repos.flatMap(({ repo, a }) => a.responses.filter(r => !r.closedAt).map(r => ({ repo, ...r })));
+function todo(repos, responses, options) {
+  const open = repos.flatMap(({ repo, a }) => openResponses(a, options).act.map(r => ({ repo, ...r })));
   const closed = repos.flatMap(({ a }) => a.responses.filter(r => r.closedAt));
   const lines = [...Map.groupBy(open.sort((x, y) => (x.action === y.action ? (x.at < y.at ? -1 : 1) : x.action === 'now' ? -1 : 1)), r => `${r.repo}\n${r.finding}`).values()].flatMap(g => [
     `- ${g[0].action === 'now' ? '**Now:** ' : ''}${text(g[0].repo)}, ${text(g[0].finding)}. ${responses[g[0].finding].do}:`,
     ...g.slice(0, 5).map(r => `  - ${text(r.subject)} (${text(r.detail)})`), ...(g.length > 5 ? [`  - and ${g.length - 5} more`] : [])
   ]);
-  return [...(lines.length ? lines : ['Nothing.']), '', ...(closed.length ? [`${plural(closed.length, 'finding')} resolved so far, in ${duration(median(closed.map(r => r.ms)))} at the median.`, ''] : [])];
+  const apart = repos.filter(({ a }) => a.quiet).map(({ repo, a }) => {
+    const n = openResponses(a, options).wait.length;
+    return `**${text(repo)} is quiet.** Its last new commit was on ${day(a.quiet.since)}, so ${n ? `${plural(n, 'finding')} wait${n === 1 ? 's' : ''} until someone works on it again` : 'nothing here waits for anyone'}.${a.quiet.runs ? ` ${plural(a.quiet.runs, 'run')} since then took ${hours(a.quiet.runnerMs)} of runner time.` : ''}`;
+  });
+  return [...(lines.length ? lines : ['Nothing.']), '', ...apart.flatMap(line => [line, '']), ...(closed.length ? [`${plural(closed.length, 'finding')} resolved so far, in ${duration(median(closed.map(r => r.ms)))} at the median.`, ''] : [])];
 }
 
 /** One line for the whole page. */
-function overview(repos) {
+function overview(all) {
+  const repos = all.filter(({ a }) => !a.quiet), apart = all.length - repos.length;
   const sum = f => repos.reduce((n, { a }) => n + f(a), 0), verdicts = repos.flatMap(({ a }) => a.trends.flatMap(t => t.items.map(i => i.verdict)));
   const count = v => verdicts.filter(x => x === v).length;
-  return [`**${sum(a => a.red.length)} of ${plural(sum(a => a.workflows), 'workflow')} red.** ${plural(count('better'), 'measure')} better, ${count('worse')} worse, ${count('same')} the same, ${count(FEW)} with too few runs to say.`, ''];
+  return [`**${sum(a => a.red.length)} of ${plural(sum(a => a.workflows), 'workflow')} red.** ${plural(count('better'), 'measure')} better, ${count('worse')} worse, ${count('same')} the same, ${count(FEW)} with too few runs to say.${apart ? ` Not counting ${apart === 1 ? 'one quiet repository' : `${apart} quiet repositories`}.` : ''}`, ''];
 }
 
 function notWorking(repos, policy, now) {
-  const suggested = repos.flatMap(({ repo, a }) => proposals(a.responses, { policy, now }).map(p => `- ${text(repo)}: ${text(p)}`));
+  const suggested = repos.filter(({ a }) => !a.quiet).flatMap(({ repo, a }) => proposals(a.responses, { policy, now }).map(p => `- ${text(repo)}: ${text(p)}`));
   return suggested.length ? ['Responses that are not working:', '', ...suggested, ''] : [];
 }
 
@@ -154,7 +165,7 @@ function gaps(repos) {
 export function report(repos, { policy, now, responses = responsePolicy() }) {
   const days = policy.trendDays;
   const sections = {
-    'What to do': [...todo(repos, responses), ...notWorking(repos, policy, now)],
+    'What to do': [...todo(repos, responses, { policy, now }), ...notWorking(repos, policy, now)],
     'What is red': red(repos),
     'What is getting better or worse': changes(repos, days),
     'What was tried, and whether it helped': tried(repos),

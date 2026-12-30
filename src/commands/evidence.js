@@ -9,6 +9,7 @@ import { findMisses, selectionMisses } from '../misses.js';
 import { passed } from '../outcomes.js';
 import { DEFAULTS } from '../policy.js';
 import { openStore, publishStore } from '../publish.js';
+import { openResponses } from '../quiet.js';
 import { costRecord } from '../records.js';
 import { report as render } from '../report.js';
 import { currentFindings, respond as respondTo } from '../respond.js';
@@ -28,9 +29,12 @@ export function respond({ config, store }) {
 }
 
 export function tasks({ values, config, store }) {
-  const { repos, responses } = config(), evidence = store(), line = s => s.replace(/\s+/g, ' ').slice(0, 200);
-  for (const repo of repos.filter(r => !values.repo || r === values.repo)) for (const r of evidence.read(repo).filter(r => r.kind === 'response' && !r.closedAt)) {
-    console.log(`- [ ] ${r.action === 'now' ? '(A) ' : ''}${repo}: ${line(r.finding)}: ${line(r.subject)}\n  ${line(r.detail)}. ${responses[r.finding].do}.`);
+  const { repos, policy, responses } = config(), evidence = store(), now = Date.now(), line = s => s.replace(/\s+/g, ' ').slice(0, 200);
+  for (const repo of repos.filter(r => !values.repo || r === values.repo)) {
+    const { act, wait } = openResponses(analyze(evidence.read(repo), { policy, now }), { policy, now });
+    // Whoever asks for one repository wants all of it.
+    for (const r of values.repo ? [...act, ...wait] : act) console.log(`- [ ] ${r.action === 'now' ? '(A) ' : ''}${repo}: ${line(r.finding)}: ${line(r.subject)}\n  ${line(r.detail)}. ${responses[r.finding].do}.`);
+    if (!values.repo && wait.length) console.error(`${repo} is quiet: ${wait.length} left out. --repo ${repo} lists them`);
   }
 }
 
