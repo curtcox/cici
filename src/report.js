@@ -162,8 +162,11 @@ function gaps(repos) {
   const found = repos.flatMap(({ repo, a }) => {
     if (!a.collection) return [`- ${text(repo)}: never collected; imported history only`];
     const start = !a.completeSince ? [`- ${text(repo)}: no collection has finished without problems yet`]
-      : a.first < a.completeSince ? [`- ${text(repo)}: complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : [];
-    return [...start, ...a.collection.problems.map(p => `- ${text(repo)}: ${text(p)}`)];
+      : a.first < a.completeSince ? [`- ${text(repo)}: workflow runs complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : [];
+    const current = new Set(a.collection.problems), olderGaps = a.artifactGaps.filter(p => !current.has(p));
+    const shown = [...current, ...olderGaps.slice(-5)].map(p => `- ${text(repo)}: ${text(p)}`);
+    if (olderGaps.length > 5) shown.push(`- ${text(repo)}: ${plural(olderGaps.length - 5, 'more saved result gap')}`);
+    return [...start, ...shown];
   });
   return [...(found.length ? found : ['None known.']), ''];
 }

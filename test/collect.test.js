@@ -3,8 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { analyze } from '../src/analyze.js';
 import { collect, unzip } from '../src/collect.js';
 import { github } from '../src/github.js';
+import { report } from '../src/report.js';
 import { store } from '../src/store.js';
 import { folder } from './fixture.js';
 import { apiArtifact, apiJob, apiRun, at, policy } from './helpers.js';
@@ -181,6 +183,16 @@ test('results that cannot be fetched now are fetched next time; those that never
   const broken = setup(t, { runs: [apiRun()], zip: 'not a zip' });
   await broken.go();
   assert.equal(broken.s.read('o/r').filter(r => r.kind === 'run').length, 1);
+});
+
+test('an unreadable artifact stays visible after the next collection succeeds', async t => {
+  const zip = zipOf(t, { 'unit.xml': '<testcase name="a"/>' });
+  const { s, go } = setup(t, { runs: [apiRun()], zip, broken: path => (path.endsWith('/zip') ? 410 : null) });
+  assert.equal((await go()).outcome, 'error');
+  assert.equal((await go(at(3))).outcome, 'passed');
+  const now = Date.parse(at(4)), options = { policy, now };
+  const page = report([{ repo: 'o/r', a: analyze(s.read('o/r'), options) }], options);
+  assert.match(page, /o\/r: results of run 1: 410/);
 });
 
 test('stops at once when the API allowance is used up', async t => {

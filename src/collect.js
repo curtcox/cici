@@ -96,9 +96,11 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
         const details = latest ? run : await api.get(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}`);
         const jobs = await api.all(`/repos/${repo}/actions/runs/${run.id}/attempts/${attempt}/jobs`, 'jobs');
         const record = runRecord({ repo, run: { ...details, run_attempt: attempt }, jobs, defaultBranch, keepStepMs: policy.keepStepMs });
-        const tests = await testResults(api, record, problems);
+        const artifactGaps = [], tests = await testResults(api, record, artifactGaps);
+        if (artifactGaps.length) record.artifactGaps = artifactGaps;
         // Tests first: once the run is stored it is never read again.
         store.write([...tests, record]);
+        for (const problem of artifactGaps) problems.push(problem);
         added++;
       } catch (error) {
         problems.push(`run ${run.id}: ${error.message}`);
