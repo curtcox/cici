@@ -1,6 +1,7 @@
 /** Turns one repository's evidence into the answers the report gives. */
 import { avoided, proven } from './avoided.js';
 import { newestVerdicts } from './commits.js';
+import { settled } from './flakes.js';
 import { median } from './median.js';
 import { findMisses, jobsOf, passedElsewhere } from './misses.js';
 import { bad, decisive, failed, passed } from './outcomes.js';
@@ -131,7 +132,7 @@ export function analyze(records, { policy, now = Date.now() }) {
   const known = records.filter(r => time(r.at) <= now);
   // Anyone can open a pull request that uploads made-up results, so only the default branch's describe the repository.
   const past = known.filter(r => !UPLOADED.has(r.kind) || r.onDefault !== false);
-  const runs = past.filter(r => r.kind === 'run');
+  const runs = settled(past);
   const main = groups(runs.filter(r => r.onDefault), r => r.path ?? r.workflow).map(proven);
   const from = now - policy.trendDays * DAY;
   const recent = runs.filter(r => time(r.at) >= from);

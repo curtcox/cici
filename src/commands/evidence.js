@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyze } from '../analyze.js';
 import { collect as collectRepo } from '../collect.js';
+import { settled } from '../flakes.js';
 import { github } from '../github.js';
 import { findMisses, selectionMisses } from '../misses.js';
 import { passed } from '../outcomes.js';
@@ -17,7 +18,7 @@ export function respond({ config, store }) {
   for (const repo of repos) {
     let records = evidence.read(repo);
     const known = new Set(records.filter(r => r.kind === 'miss').map(r => r.key));
-    const misses = [...findMisses(repo, records.filter(r => r.kind === 'run')), ...selectionMisses(records.filter(r => r.kind === 'selection'))].filter(m => !known.has(m.key));
+    const misses = [...findMisses(repo, settled(records)), ...selectionMisses(records.filter(r => r.kind === 'selection'))].filter(m => !known.has(m.key));
     evidence.write(misses);
     records = evidence.read(repo);
     const changed = respondTo({ repo, records, findings: currentFindings(analyze(records, { policy, now }), { policy, now }), responses, now });

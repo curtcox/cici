@@ -98,6 +98,10 @@ Every record has `schema`, `kind`, `repo`, `at` and a `key`, so recording someth
   applies only when work of 10 seconds or more was skipped with it. Two limits: a quick job that skips quick work still counts as passed,
   and records from before 2026-12-30 don't say what was skipped. GitHub has deleted that for older runs, so they stay as they are.
   On a copy of twistedpear's evidence with the skips filled in, its iOS job shows as red since 2026-08-25, and 4 of 61 missed problems go away.
+- **A job that failed only because of a flaky test is `flaky`, not red.** The test is listed as work to do, and the job answers neither way: it isn't
+  "fix before other work", nor a missed problem. This is read from what the job uploaded: a finished cici run in which every test that failed passed again. An upload
+  doesn't name its job, so the failing step must have lasted at least as long as the tests, and there must be as many such uploads as failed
+  jobs. Otherwise the job stays red. One limit: a job that really was broken stays red until it passes without a flake.
 - cici's own results also carry `digest`, a hash of every file the test can reach, the lockfiles, settings, Node version,
   platform, time zone and language. It is null when the inputs can't be known, and such a result is never reused. That
   includes a test whose code names an environment variable that is set: a digest is public, and the value could be a secret.
