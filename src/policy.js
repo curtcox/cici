@@ -10,7 +10,7 @@ export const DEFAULTS = {
   },
   lookbackDays: {
     value: 3,
-    why: 'Runs are found by when they started, so this must exceed the longest run plus any missed collections',
+    why: 'Runs are found by when they started, so this must exceed the longest run. It is counted back from the last collection that worked',
     wrongIf: 'A run older than this is found by hand and is missing from the store'
   },
   maxRunsPerCollection: {

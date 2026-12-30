@@ -64,6 +64,22 @@ test('a failed collection is recorded as a gap, and the next one looks as far ba
   assert.deepEqual(since, ['2025-12-03', '2025-12-03']);
 });
 
+test('after a long break, collecting goes on where it stopped', async t => {
+  const { calls, go } = setup(t, { runs: [] });
+  for (const now of [at(2), at(3), at(80)]) await go(now);
+  const since = calls.filter(c => c.includes('/runs?')).map(c => decodeURIComponent(c).match(/>=([\d-]+)/)[1]);
+  assert.deepEqual(since, ['2025-12-03', '2025-12-30', '2025-12-31']);
+});
+
+test('an answer that breaks off is asked for again, and one that never comes whole can be later', async () => {
+  let left = 2;
+  const cut = () => new Response(new ReadableStream({ start: c => c.error(new TypeError('terminated')) }));
+  const api = github({ token: 'x', wait: async () => {}, fetch: async () => (left-- > 0 ? cut() : new Response('{"a":1}')) });
+  assert.deepEqual([await api.get('/x'), api.requests], [{ a: 1 }, 3]);
+  left = Infinity;
+  await assert.rejects(api.bytes('/x', 10), { later: true, message: 'terminated for /x' });
+});
+
 test('results that cannot be fetched now are fetched next time; those that never can be are a gap', async t => {
   const zip = zipOf(t, { 'a.xml': '<testcase name="a"/>', '[b].xml': '<testcase name="b"/>' });
   let status = 500;

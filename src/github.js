@@ -8,9 +8,8 @@ const PATIENCE = 60_000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN, fetch = globalThis.fetch, wait = sleep, retries = 3 } = {}) {
-  const client = { requests: 0, get, bytes, all };
-
-  async function request(route, accept) {
+  /** @param {(response: Response) => Promise<any>} read gets the body, which can break off like any other part of the answer */
+  async function request(route, read) {
     let last, asked = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (attempt) await wait(Math.max(asked, 1000 * 2 ** attempt));
@@ -20,13 +19,13 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
       try {
         response = await fetch(`${API}${route}`, {
           signal: AbortSignal.timeout(30_000),
-          headers: { accept, 'x-github-api-version': '2022-11-28', 'user-agent': 'cici', ...(token && { authorization: `Bearer ${token}` }) }
+          headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'cici', ...(token && { authorization: `Bearer ${token}` }) }
         });
+        if (response.ok) return await read(response);
       } catch (error) {
         last = Object.assign(new Error(`${error.message} for ${route}`), { later: true });
         continue;
       }
-      if (response.ok) return response;
       const { status } = response, exhausted = response.headers.get('x-ratelimit-remaining') === '0';
       // Too many requests at once is a 403 as well, and only this header tells it from one that will never be allowed.
       asked = 1000 * (Number(response.headers.get('retry-after')) || 0);
@@ -36,12 +35,9 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
     }
     throw last;
   }
-  async function get(route) {
-    return (await request(route, 'application/vnd.github+json')).json();
-  }
+  const get = route => request(route, response => response.json());
   async function bytes(route, limit) {
-    const response = await request(route, 'application/vnd.github+json');
-    const body = Buffer.from(await response.arrayBuffer());
+    const body = await request(route, async response => Buffer.from(await response.arrayBuffer()));
     if (body.length > limit) throw new Error(`${route} is ${body.length} bytes, over the ${limit} limit`);
     return body;
   }
@@ -55,5 +51,6 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
     }
     return items.slice(0, max);
   }
+  const client = { requests: 0, get, bytes, all };
   return client;
 }

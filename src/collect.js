@@ -69,8 +69,9 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   checkRepo(repo);
   const requestsBefore = api.requests, problems = [];
   const before = store.read(repo), keys = new Set(before.filter(r => r.kind === 'run').map(r => r.key));
-  const collected = before.some(r => r.kind === 'collection' && passed(r));
-  const since = new Date(now - (collected ? policy.lookbackDays : policy.backfillDays) * DAY).toISOString();
+  // Counted from the last one that worked, however long ago. Otherwise what ran while collecting was broken or switched off would never be read.
+  const last = before.findLast(r => r.kind === 'collection' && passed(r));
+  const since = new Date(last ? Date.parse(last.at) - policy.lookbackDays * DAY : now - policy.backfillDays * DAY).toISOString();
   let added = 0, left = 0;
   try {
     const { default_branch: defaultBranch } = await api.get(`/repos/${repo}`);
