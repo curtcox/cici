@@ -3,6 +3,7 @@ import { graph as readGraph } from './graph.js';
 import { runFiles, ADAPTERS } from './adapters.js';
 import { digester, history } from './local.js';
 import { bad, passed, worst } from './outcomes.js';
+import { plural } from './plural.js';
 import { pool } from './pool.js';
 import { changedFiles, fileKey, select } from './select.js';
 import { DAY } from './time.js';
@@ -112,7 +113,7 @@ export function summary(run) {
   const n = o => run.results.filter(r => !r.quarantined && r.outcome === o).length;
   const parts = [[n('passed'), 'passed'], [n('reused'), 'passed earlier on the same inputs'], [n('failed') + n('error'), 'FAILED'], [n('flaky'), 'FLAKY (failed, then passed)'], [n('skipped'), 'skipped'], [run.results.filter(r => r.quarantined).length, 'quarantined']];
   const lines = [`${parts.filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(', ') || 'No tests ran'}. ${(run.ms / 1000).toFixed(1)} s.`];
-  if (run.scope !== 'full' && run.selection.left) lines.push(`${run.selection.left} test files not run: nothing they use differs from ${/^[0-9a-f]{40,}$/.test(run.base) ? run.base.slice(0, 8) : run.base}.`);
+  if (run.scope !== 'full' && run.selection.left) lines.push(`${plural(run.selection.left, 'test file')} not run: nothing they use differs from ${/^[0-9a-f]{40,}$/.test(run.base) ? run.base.slice(0, 8) : run.base}.`);
   if (run.selection.missed.length) lines.push(`Selection would have missed: ${run.selection.missed.join('; ')}`);
   if (!run.finished) lines.push('Stopped before the end, so this is not a full answer.');
   return lines.join('\n');

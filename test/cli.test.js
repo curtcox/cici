@@ -52,7 +52,7 @@ test('a misspelled or missing configuration is an error, whichever command reads
 test('test explains its choice without running, then runs, saves and fails with the tests', t => {
   const { cici, put, read, root } = setup(t, source);
   put({ 'src/a.js': 'export const a = 2;' });
-  assert.match(cici('test', '--explain').out, /unit: a\.test\.js\n  it uses src\/a\.js\n1 test files would run, 1 would not\./);
+  assert.match(cici('test', '--explain').out, /unit: a\.test\.js\n  it uses src\/a\.js\n1 test file would run, 1 would not\./);
   assert.ok(!existsSync(join(root, '.git/cici/results.ndjson')));
   const failing = cici('test', '--out', '.git/out');
   assert.deepEqual([failing.code, JSON.parse(read('.git/out/run.json')).failed], [1, ['a.test.js > a']]);
@@ -69,7 +69,7 @@ test('status is a yes only for a finished run; bisect and probe say what they fo
   const culprit = commit('Break it');
   assert.match(cici('bisect', 'a.test.js > a').err, /Which test, and --good/);
   assert.match(cici('bisect', 'a.test.js > a', '--good', good).out, new RegExp(`Broken by ${culprit.slice(0, 8)} of .*: Break it\nThis test finds it in`));
-  assert.match(cici('probe', 'b.test.js').out, /1 of 1 tests are independent\. 0 findings in 1 files\./);
+  assert.match(cici('probe', 'b.test.js').out, /1 of 1 tests are independent\. 0 findings in 1 file\./);
   assert.match(cici('probe', 'nowhere.test.js').err, /No suite has the file nowhere\.test\.js/);
 });
 

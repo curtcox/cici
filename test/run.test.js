@@ -44,7 +44,7 @@ test('what was left out is reported as not run, and a full run shows what select
   repo.put({ 'src/a.js': 'export const a = 1; //' });
   const chosen = await go(repo);
   assert.deepEqual(outcomes(chosen), { 'a.test.js > a': 'passed' });
-  assert.match(summary(chosen), /1 test files not run/);
+  assert.match(summary(chosen), /1 test file not run/);
   const full = await go(repo, { scope: 'full' });
   assert.deepEqual(full.selection.missed, ['b.test.js > b']);
   assert.deepEqual(full.failed, ['b.test.js > b']);

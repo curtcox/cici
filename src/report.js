@@ -1,6 +1,7 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
 import { byCause, onePerCause, together } from './causes.js';
 import { median } from './median.js';
+import { plural } from './plural.js';
 import { openResponses } from './quiet.js';
 import { proposals, responsePolicy } from './respond.js';
 import { DAY } from './time.js';
@@ -16,7 +17,6 @@ export function duration(ms) {
 }
 const day = iso => iso.slice(0, 10);
 const percent = x => (x == null ? 'none' : `${Math.round(x * 100)}%`);
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const inARow = (n, word) => (n === 1 ? `1 ${word}` : `${n} ${word}s in a row`);
 const hours = ms => (ms < 3_600_000 ? duration(ms) : `${Math.round(ms / 3_600_000)} h`);
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(r => `| ${r.join(' | ')} |`), ''];

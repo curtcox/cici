@@ -34,7 +34,7 @@ test('a background run compares with the commit its base meant when it started',
   startBackground(repo.root, { base: 'HEAD', scope: 'selected' });
   const status = await answered(repo);
   assert.equal(status.state, 'failed', status.message);
-  assert.match(status.message, /1 test files not run: nothing they use differs from [0-9a-f]{8}\.\n[^]*FAILED {2}a\.test\.js > a$/);
+  assert.match(status.message, /1 test file not run: nothing they use differs from [0-9a-f]{8}\.\n[^]*FAILED {2}a\.test\.js > a$/);
   assert.throws(() => startBackground(repo.root, { base: 'nowhere', scope: 'selected' }), /nowhere/, 'at once, not in a status read later');
 });
 

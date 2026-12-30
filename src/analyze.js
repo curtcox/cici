@@ -6,6 +6,7 @@ import { settled } from './flakes.js';
 import { median } from './median.js';
 import { findMisses, jobsOf, passedElsewhere } from './misses.js';
 import { bad, decisive, failed, passed, worst } from './outcomes.js';
+import { plural } from './plural.js';
 import { quiet } from './quiet.js';
 import { uploadOf } from './records.js';
 import { failingStep } from './steps.js';
@@ -161,7 +162,7 @@ export function analyze(records, { policy, now = Date.now() }) {
     completeSince: collections.find(c => c.outcome === 'passed')?.since ?? null,
     costs: past.filter(r => r.kind === 'cost'),
     selection: selections(past, from), testFindings: testFindings(past), probe: past.findLast(r => r.kind === 'probe') ?? null,
-    misses: past.filter(r => r.kind === 'miss' && (r.foundBy !== 'default branch' || missed.has(r.key))).map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${m.jobs.length} jobs passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
+    misses: past.filter(r => r.kind === 'miss' && (r.foundBy !== 'default branch' || missed.has(r.key))).map(m => ({ ...m, detail: m.foundBy === 'default branch' ? `${plural(m.jobs.length, 'job')} passed at ${m.passedAt.slice(0, 8)} and failed here. The quickest, ${m.quickest}, took ${Math.round((m.checkMs ?? 0) / 1000)} s` : `failed at ${m.failedAt?.slice(0, 8)} after being left out` })),
     // The newest trial of each change.
     experiments: groups(past.filter(r => r.kind === 'experiment'), r => r.tried).map(g => g.at(-1)),
     responses: past.filter(r => r.kind === 'response'), verdicts: newestVerdicts(past)

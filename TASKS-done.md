@@ -91,6 +91,12 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   Two lost evidence: only the newest 1000 runs of a busy repository were found, and a run's test results were dropped when GitHub only asked to slow down.
   A stopped command left its tests and worktrees behind. Unused options and arguments, and misspelled suite settings, were ignored.
   Each was reproduced before it was fixed, and has a test that fails without the fix. src/judge and src/git.js stay as they are, because a change there needs a new measurement.
+- [x] Pay down more technical debt: Node 24 and later, and more answers that are wrong in silence ^debt-4 needs:js who:claude done:2026-12-30
+  On Node 24 and 26 cici's own tests failed, because the test runner now reports whole paths. Fixed, and CI runs on Node 26 too.
+  A test that always fails was called flaky, and its job not red, when another test with the same name passed. todospace has such a pair.
+  Three lost evidence: runs during a break of more than three days, results whose download broke off, and the results of a run's first attempt.
+  Also: bisect blamed an innocent commit when given one of another branch, a report from an earlier run counted as new, a response that was switched off stayed on the list, a repository that isn't measured was accepted, and in CI the probe always began with the same files.
+  Each was reproduced first and has a test. src/judge and src/git.js are unchanged, so the judge's measurement stands.
 
 ## For the owner
 

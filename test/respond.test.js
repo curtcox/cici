@@ -49,10 +49,10 @@ test('a flake, a pull request, and a check that never passed are not missed prob
 test('a command that passed in another workflow on the same commit is flaky, not missed', () => {
   const job = (day, name, step, outcome, os = 'linux') => { const r = run(day, { [name]: outcome === 'failed' ? 'failure' : 'success' }, { name, id: `${day}-${name}` }); Object.assign(r.jobs[0], { os, steps: [{ name: step, outcome, ms: 20_000 }] }); return r; };
   const both = (step, os) => [job(1, 'CI', step, 'passed'), job(1, 'Deploy', step, 'passed', os), job(2, 'CI', step, 'passed'), job(2, 'Deploy', step, 'failed', os)];
-  const found = runs => { const past = [...runs, ...findMisses('o/r', runs)]; return findings(past, ms(3)).filter(f => ['missed', 'flaky'].includes(f.finding)).map(f => `${f.finding} ${f.subject}, ${f.detail.slice(0, 13)}`); };
+  const found = runs => { const past = [...runs, ...findMisses('o/r', runs)]; return findings(past, ms(3)).filter(f => ['missed', 'flaky'].includes(f.finding)).map(f => `${f.finding} ${f.subject}, ${f.detail.slice(0, 13)}`.trim()); };
   assert.deepEqual(found(both('Run npm test')), ['flaky Deploy: Deploy, failed 1 of 2']);
-  assert.deepEqual(found(both('Test')), ['missed commit c2, 1 jobs passed'], 'a name someone chose can hide another command');
-  assert.deepEqual(found(both('Run npm test', 'windows')), ['missed commit c2, 1 jobs passed'], 'another system');
+  assert.deepEqual(found(both('Test')), ['missed commit c2, 1 job passed'], 'a name someone chose can hide another command');
+  assert.deepEqual(found(both('Run npm test', 'windows')), ['missed commit c2, 1 job passed'], 'another system');
   assert.deepEqual(found([...both('Run npm test').slice(0, 2), job(2, 'CI', 'Run npm test', 'failed'), job(2, 'Deploy', 'Run npm test', 'failed')]), ['missed commit c2, 2 jobs passed'], 'broken in both');
 });
 

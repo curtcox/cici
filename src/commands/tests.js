@@ -7,6 +7,7 @@ import { graph as readGraph } from '../graph.js';
 import { git } from '../git.js';
 import { interrupted } from '../interrupt.js';
 import { history, localState, stateDir } from '../local.js';
+import { plural } from '../plural.js';
 import { probe as findDefects } from '../probe.js';
 import { runTests, summary } from '../run.js';
 import { changedFiles, select } from '../select.js';
@@ -19,7 +20,7 @@ const save = (dir, name, value) => { if (dir) { mkdirSync(dir, { recursive: true
 function explain({ root, tests, state }, base) {
   const choice = select({ changed: changedFiles(root, base), suites: tests.suites, graph: readGraph(root, tests.repo), repo: tests.repo, history: history(state.read()).byFile });
   for (const s of choice.selected) console.log(`${s.suite}: ${s.file}\n  ${s.why}${s.path?.length > 2 ? `: ${s.path.join(' -> ')}` : ''}`);
-  console.log(`${choice.selected.length} test files would run, ${choice.left.length} would not.`);
+  console.log(`${plural(choice.selected.length, 'test file')} would run, ${choice.left.length} would not.`);
 }
 
 /** Options that a way of running tests has no use for. */
@@ -52,7 +53,7 @@ export function status() {
 export async function probe({ values, argument }) {
   const { tests, state } = here(), found = await findDefects({ config: tests, state, minutes: values.minutes === undefined ? undefined : Number(values.minutes), files: argument && [argument], signal: interrupted(), log: console.log });
   save(values.out, 'probe.json', found);
-  console.log(`${found.independent} of ${found.probed} tests are independent. ${found.findings.length} findings in ${found.files.length} files${found.left ? `; ${found.left} files left for next time` : ''}.`);
+  console.log(`${found.independent} of ${found.probed} tests are independent. ${plural(found.findings.length, 'finding')} in ${plural(found.files.length, 'file')}${found.left ? `; ${plural(found.left, 'file')} left for next time` : ''}.`);
 }
 
 async function tryOut({ values, argument }) {

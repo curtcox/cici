@@ -2,6 +2,7 @@
  * What to do about each kind of finding. Like every policy these are guesses: cici.json can change them, and the
  * report says when a response is not working.
  */
+import { plural } from './plural.js';
 import { makeRecord } from './records.js';
 import { DAY } from './time.js';
 
@@ -34,7 +35,7 @@ export function currentFindings(a, { policy, now }) {
   for (const w of a.red) for (const j of w.jobs) add(j.always ? 'always-red' : 'red', `${w.workflow}: ${j.name}`, `failing since ${j.since.slice(0, 10)}${j.step ? `, ${j.before.length ? 'now ' : ''}at "${j.step}"${j.before.length ? ` since ${j.stepSince.slice(0, 10)}` : ''}` : ''}`);
   for (const f of a.testFindings) add(f.finding, f.test, `${f.detail}${f.state?.length ? `; perhaps through ${f.state.join(', ')}` : ''}`);
   for (const j of a.unstable.jobs) add('flaky', `${j.workflow}: ${j.name}`, `failed ${j.failed} of ${j.runs} runs on the same commit`);
-  for (const t of a.tests.unstable) add('flaky', t.test, `failed on ${t.commits} commit${t.commits === 1 ? '' : 's'} where it also passed, last on ${t.last.slice(0, 10)}`);
+  for (const t of a.tests.unstable) add('flaky', t.test, `failed on ${plural(t.commits, 'commit')} where it also passed, last on ${t.last.slice(0, 10)}`);
   for (const r of a.repeats.filter(r => r.current)) add('repeats', r.workflow, `${r.runs} runs of ${r.commit.slice(0, 8)}`);
   for (const t of a.trends) for (const i of t.items) if (i.verdict === 'worse') add('worse', `${t.workflow}: ${i.name}`, 'worse than the period before');
   for (const m of a.misses.filter(m => !m.answer && m.at >= recent)) add('missed', m.subject, m.detail);

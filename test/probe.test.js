@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { probe } from '../src/probe.js';
+import { probe, turns } from '../src/probe.js';
 import { repository, tests, twins } from './fixture.js';
 
 /** Counts its runs. A test that needs an odd number fails every second time, so testing the probe takes no luck. */
@@ -24,6 +24,14 @@ test('finds planted flaky, slow and order-dependent tests, names the cause, and 
   assert.equal(found.left, 0);
 });
 
+test('files take turns, also on a machine that remembers nothing', () => {
+  const files = ['a', 'b', 'c', 'd'], first = (last, at) => { const rank = turns(last, at); return files.toSorted((x, y) => (rank(x) < rank(y) ? -1 : 1))[0]; };
+  const weeks = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + 7 * i)).toISOString());
+  assert.deepEqual([...new Set(weeks.map(at => first({}, at)))].sort(), files);
+  assert.equal(first({ a: weeks[2], b: weeks[1], c: weeks[3], d: weeks[4] }, weeks[5]), 'b');
+  assert.equal(first({ a: weeks[2], b: weeks[1], d: weeks[4] }, weeks[5]), 'c', 'one that was never looked at');
+});
+
 test('stops when its time is up and says what is left', async t => {
   const repo = repository(t, { 'a.test.js': tests({ a: '' }) });
   assert.deepEqual(await probe({ config: repo.config(), state: repo.state(), minutes: 0 }).then(p => [p.probed, p.left]), [0, 1]);
@@ -38,6 +46,6 @@ test('when two suites run one file, each has its own findings, and a time that i
   const repo = repository(t, { '.gitignore': 'n.txt', 'f.test.js': tests({ f: 'assert.ok(n % 2);' }, EVERY_SECOND) }), suite = name => ({ name, adapter: 'node-test', files: ['f.test.js'] });
   const config = repo.config({ tests: [suite('one'), suite('two')], policies: { probeRepeats: { value: 2, why: 'quick' }, parallelRuns: { value: 1, why: 'they share a counter' } } });
   const found = await probe({ config, state: repo.state(), minutes: 1 });
-  assert.deepEqual(found.findings.map(f => [f.suite, f.finding]), [['one', 'flaky'], ['two', 'flaky']]);
+  assert.deepEqual(found.findings.map(f => [f.suite, f.finding]).sort(), [['one', 'flaky'], ['two', 'flaky']]);
   await assert.rejects(probe({ config, state: repo.state(), minutes: NaN }), /--minutes needs a number/);
 });

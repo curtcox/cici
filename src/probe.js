@@ -2,6 +2,7 @@
  * Looks for tests that are defects: flaky, dependent on other tests, or slow. It runs them more ways than
  * normal testing does, so it works to a time limit and goes on next time where it stopped.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADAPTERS, runFiles } from './adapters.js';
@@ -82,6 +83,14 @@ function findings(log) {
   };
 }
 
+/**
+ * Whose turn it is: first the file that was looked at longest ago. A new machine in CI doesn't know when that was, so there the
+ * order is another one each time. In a fixed order, the files after the time limit would never have their turn.
+ */
+export function turns(last, at) {
+  return key => `${last[key] ?? '0'} ${createHash('sha256').update(`${at}\n${key}`).digest('hex')}`;
+}
+
 /** @returns {Promise<{at: string, probed: number, independent: number, files: string[], left: number, findings: object[]}>} */
 export async function probe({ config, state, minutes = config.policy.probeMinutes, files: onlyFiles, signal, log = () => {}, now = Date.now() }) {
   if (!(minutes >= 0)) throw new Error('--minutes needs a number');
@@ -94,7 +103,9 @@ export async function probe({ config, state, minutes = config.policy.probeMinute
     return [...Map.groupBy(results, r => r.test).values()].map(worst);
   };
   const all = suites.flatMap(suite => suite.files.map(file => ({ suite, file, key: fileKey(suite.name, file) })))
-    .filter(x => !onlyFiles || onlyFiles.includes(x.file)).sort((a, b) => ((last[a.key] ?? '') < (last[b.key] ?? '') ? -1 : 1));
+    .filter(x => !onlyFiles || onlyFiles.includes(x.file));
+  const rank = turns(last, at);
+  all.sort((a, b) => (rank(a.key) < rank(b.key) ? -1 : 1));
   if (onlyFiles && !all.length) throw new Error(`No suite has the file ${onlyFiles.join(', ')}`);
 
   await pool(all, policy.parallelRuns, async item => {
