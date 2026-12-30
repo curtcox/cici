@@ -136,7 +136,7 @@ function tests(repos) {
 function missed(repos, days, now) {
   const row = ({ repo, a }) => {
     const seen = a.misses.filter(m => m.foundBy === 'default branch'), recent = seen.filter(m => Date.parse(m.at) >= now - days * DAY), times = seen.map(m => m.unnoticedMs);
-    return [text(repo), recent.length, seen.length, duration(median(times)), seen.length ? duration(Math.max(...times)) : 'none', a.misses.filter(m => m.answer).length];
+    return [text(repo), recent.length, seen.length, duration(median(times)), seen.length ? duration(Math.max(...times)) : 'none', seen.filter(m => m.answer).length];
   };
   return [...table(['Repo', 'Recent', 'Ever recorded', 'Median time unnoticed, at least', 'Longest', 'Answered'], repos.map(row)),
     'Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.', ''];

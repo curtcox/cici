@@ -101,6 +101,10 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
   A failing test must pass on retry to count as flaky. An error with no file is retried on the whole batch.
   The test cache checks inputs read through runner settings. The latest test summary shows one workflow attempt, and the history still includes the others.
   A failed first collection keeps the original backfill window, so older runs remain in scope when collection resumes.
+- [x] Find and fix lost CI evidence and wrong reports ^debt-6 needs:js who:claude done:2026-12-30
+  An incomplete GitHub list is retried. A bad report file keeps its siblings, and expired or unreadable results leave a gap that later collections keep visible.
+  Each failed job needs its own flaky upload. Test flake history compares equivalent runs and keeps the latest failure date. Targeted probes keep findings outside their scope and use the latest attempt.
+  Time spent red accounts for overlapping runs. Historical reports respect completion and decision dates, and the answered count uses the same missed problems as the rest of its table.
 
 ## For the owner
 

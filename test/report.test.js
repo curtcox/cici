@@ -117,6 +117,16 @@ test('imported history is not called complete, and AI use with an unknown price 
   assert.throws(() => costRecord({ repo: 'o/r', at: at(1), purpose: 'x', model: 'm', tokens: NaN }), /whole tokens/);
 });
 
+test('answered problems use the same set of misses as the other report counts', () => {
+  const misses = [
+    { foundBy: 'default branch', at: at(20), unnoticedMs: 60_000, answer: null },
+    { foundBy: 'full run after selection', at: at(21), answer: { check: 'unit' } }
+  ];
+  const a = { ...look([]), misses };
+  const page = report([{ repo: 'o/r', a }], { policy, now: Date.parse(at(22)) });
+  assert.match(page, /\| o\/r \| 1 \| 1 \| 1 min \| 1 min \| 0 \|/);
+});
+
 test('a misspelled or unexplained policy is refused', () => {
   assert.throws(() => policyValues({ trendDay: { value: 1, why: 'x' } }), /unknown policy/);
   assert.throws(() => policyValues({ trendDays: { value: 1 } }), /needs a "why"/);
