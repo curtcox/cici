@@ -126,11 +126,14 @@ function testSummary(results, from) {
 
 /** Findings of the newest probe of each file. A later probe without the finding means it is gone. */
 function testFindings(past) {
-  const probes = past.filter(r => r.kind === 'probe'), newest = new Map();
-  for (const p of probes) for (const f of p.files) newest.set(f, p.source.run);
-  // A probe that covered everything no longer knows files that were deleted or renamed.
-  const whole = probes.findLast(p => p.left === 0);
-  return past.filter(r => r.kind === 'finding' && newest.get(r.file) === r.source.run && !(whole && whole.at > r.at));
+  const newest = new Map();
+  for (const p of past.filter(r => r.kind === 'probe')) {
+    // A repository-wide probe also clears findings from deleted or renamed files.
+    if (p.left === 0 && p.scope !== 'selected') newest.clear();
+    const upload = uploadOf(p);
+    for (const f of p.files) newest.set(f, upload);
+  }
+  return past.filter(r => r.kind === 'finding' && newest.get(r.file) === uploadOf(r));
 }
 function selections(past, from) {
   const list = past.filter(r => r.kind === 'selection' && r.finished), recent = list.filter(r => time(r.at) >= from);

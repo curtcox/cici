@@ -91,7 +91,7 @@ export function turns(last, at) {
   return key => `${last[key] ?? '0'} ${createHash('sha256').update(`${at}\n${key}`).digest('hex')}`;
 }
 
-/** @returns {Promise<{at: string, probed: number, independent: number, files: string[], left: number, findings: object[]}>} */
+/** @returns {Promise<{at: string, scope: 'selected' | 'full', probed: number, independent: number, files: string[], left: number, findings: object[]}>} */
 export async function probe({ config, state, minutes = config.policy.probeMinutes, files: onlyFiles, signal, log = () => {}, now = Date.now() }) {
   if (!(minutes >= 0)) throw new Error('--minutes needs a number');
   const { root, policy } = config, suites = config.suites.filter(s => !s.always), end = performance.now() + minutes * 60_000;
@@ -117,7 +117,7 @@ export async function probe({ config, state, minutes = config.policy.probeMinute
   await repeatAlone({ root, policy, run, found });
   if (performance.now() < end) await runTogether(all, suites, { root, policy, run, found });
   replaceFile(memory, JSON.stringify(last));
-  return { at, probed: found.probed.size, independent: found.independent(), files: found.files, left: all.length - found.files.length, findings: found.list };
+  return { at, scope: onlyFiles ? 'selected' : 'full', probed: found.probed.size, independent: found.independent(), files: found.files, left: all.length - found.files.length, findings: found.list };
 }
 
 /** Tests whose result depends on which others ran first, and which one that is. */

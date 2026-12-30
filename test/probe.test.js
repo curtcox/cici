@@ -34,7 +34,11 @@ test('files take turns, also on a machine that remembers nothing', () => {
 
 test('stops when its time is up and says what is left', async t => {
   const repo = repository(t, { 'a.test.js': tests({ a: '' }) });
-  assert.deepEqual(await probe({ config: repo.config(), state: repo.state(), minutes: 0 }).then(p => [p.probed, p.left]), [0, 1]);
+  const config = repo.config({ policies: { probeRepeats: { value: 1, why: 'quick' } } });
+  const { probed, left, scope } = await probe({ config, state: repo.state(), minutes: 0 });
+  assert.deepEqual([probed, left, scope], [0, 1, 'full']);
+  const selected = await probe({ config, state: repo.state(), files: ['a.test.js'], minutes: 1 });
+  assert.deepEqual([selected.left, selected.scope], [0, 'selected']);
 });
 
 test('two tests with one name are not a flaky test', async t => {

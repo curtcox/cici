@@ -39,7 +39,11 @@ export function fromProbe(run, job, data) {
     ...list(data.findings, 5000).filter(f => FINDINGS.has(f?.finding) && string(f.test)).map((f, i) => ({
       ...base(run, 'finding', job, `/${i}`), finding: f.finding, file: string(f.file), test: string(f.test), detail: string(f.detail), ms: count(f.ms), state: list(f.state, 5).map(x => string(x, 200)).filter(Boolean)
     })),
-    { ...base(run, 'probe', job, ''), probed: count(data.probed), independent: count(data.independent), files: list(data.files, 1e5).map(f => string(f)).filter(Boolean), left: count(data.left) }
+    {
+      ...base(run, 'probe', job, ''), probed: count(data.probed), independent: count(data.independent),
+      files: list(data.files, 1e5).map(f => string(f)).filter(Boolean), left: count(data.left),
+      ...(['selected', 'full'].includes(data.scope) && { scope: data.scope })
+    }
   ];
 }
 

@@ -77,6 +77,20 @@ test('a later probe of the file without the finding closes it; a probe of other 
   assert.deepEqual([count([]), count(probe(2, ['b.test.js'], [])), count(probe(2, ['a.test.js'], [])), count(probe(2, ['b.test.js'], [], 0))], [1, 1, 0, 0]);
 });
 
+test('a targeted probe covers only its files and a rerun supersedes the earlier attempt', () => {
+  const probe = (day, files, found, { attempt = 1, scope = 'full', left = 0 } = {}) => fromProbe(run(day, {}, { id: 1, attempt }), 'p', {
+    probed: files.length, independent: files.length, files, left, scope,
+    findings: found.map(file => ({ finding: 'slow', test: `${file} > t`, file, detail: 'takes 2000 ms' }))
+  });
+  const first = probe(1, ['a.test.js', 'b.test.js'], ['a.test.js', 'b.test.js']);
+  const retry = probe(2, ['a.test.js'], [], { attempt: 2, scope: 'selected' });
+  const a = analyze([...first, ...retry], { policy, now: ms(3) });
+  assert.deepEqual(a.testFindings.map(f => f.file), ['b.test.js']);
+  assert.equal(a.probe.scope, 'selected');
+  const finish = probe(3, ['a.test.js'], [], { attempt: 3 });
+  assert.deepEqual(analyze([...first, ...retry, ...finish], { policy, now: ms(4) }).testFindings, []);
+});
+
 test('a test whose result changed on one commit is work, until it has not happened for a while', () => {
   const tested = (day, commit, outcomes, id = day) => fromTestRun(run(day, {}, { commit, id }), 'c', { results: Object.entries(outcomes).map(([test, outcome]) => ({ suite: 'u', test, outcome })), selection: { selected: [], left: 0, missed: [] }, finished: true });
   const records = [...tested(1, 'c1', { retried: 'flaky', rerun: 'failed', broken: 'failed' }), ...tested(2, 'c1', { retried: 'passed', rerun: 'passed', broken: 'failed' }, 7), ...tested(3, 'c3', { broken: 'passed' })];
