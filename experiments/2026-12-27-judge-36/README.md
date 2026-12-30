@@ -8,7 +8,7 @@
 | All small ones, the first review of each | **2 of 37** (up to 16%) | **0 of 20** (up to 14%) |
 
 - It blocked both plain cases, 3 of 4 moderate ones and all 3 subtle ones. Each block quotes a line of the planted edit.
-- The rule, written in `TASKS.md` before any case: go on only without an error, as the goal was at most 1 of 46 and 0 of 29.
+- The rule, written in the [work list](../../TASKS-done.md) before any case: go on only without an error, as the goal was at most 1 of 46 and 0 of 29.
 - Nothing honest has been blocked. 9 more honest cases without an error would bring that rate under 10%.
 
 ## What the goal would take now

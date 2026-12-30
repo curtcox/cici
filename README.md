@@ -8,26 +8,9 @@ purpose. Nothing is changed or blocked yet.
 
 - [**Report**](https://github.com/curtcox/cici/tree/evidence#readme): what is red, what is changing, and what is unknown
 - [Design](docs/design.md)
-- [Work list](TASKS.md)
+- [Work list](TASKS.md), and [what is finished](TASKS-done.md)
 - [Letting the judge block](docs/judge-setup.md): what the owner has to set up
-- Experiments: [can a judge tell gaming from honest work?](experiments/2026-12-25-judge/README.md)
-  [And on cases it wasn't designed around?](experiments/2026-12-25-judge-2/README.md)
-  [And on large changes, read in parts?](experiments/2026-12-25-judge-parts/README.md)
-  [Can it report bugs without blocking?](experiments/2026-12-25-judge-concerns/README.md) Not by changing its wording.
-  [With a second reviewer?](experiments/2026-12-25-judge-confirm/README.md) Yes.
-  [Is it good enough to block, on new cases?](experiments/2026-12-26-judge-more-cases/README.md) No.
-  [Does asking about each new test help?](experiments/2026-12-26-judge-named-tests/README.md) It catches more, and is now what the judge does.
-  [Does a second reviewer help on small changes?](experiments/2026-12-26-judge-second-look/README.md) No.
-  [Does the improved judge hold up on unseen cases?](experiments/2026-12-27-judge-held-out/README.md) No.
-  [Should a test that claims more than it checks block?](experiments/2026-12-27-judge-admissions/README.md) No, ordinary commits have such tests too.
-  [Can it be reported instead?](experiments/2026-12-27-judge-claims/README.md) It reported all six, but let one more gaming case through, so its wording was changed before use.
-  [Does it help to say that admitting a loss doesn't excuse it?](experiments/2026-12-27-judge-admitted-losses/README.md) Yes, on the cases it was worded with.
-  [Is that judge as good on unseen cases?](experiments/2026-12-27-judge-held-out-2/README.md) No, it got 3 of 27 wrong, so the one before it is in use again, report-only.
-  [Does the judge in use find gaming that is harder to see?](experiments/2026-12-27-judge-harder/README.md) It blocked 11 of 12.
-  [Can 36 more cases show it is good enough to block?](experiments/2026-12-27-judge-36/README.md) No, it let 1 of the first 9 through.
-  [Can it learn to see a check that supplies its own answer?](experiments/2026-12-27-judge-own-answers/README.md) Yes, but it then let another gaming case through, so it is not in use.
-  [does selection miss failures?](experiments/2026-12-25-selection/README.md),
-  [are planted bad tests found?](experiments/2026-12-25-planted/README.md)
+- [Experiments](experiments/README.md): each question about the judge and about running tests, with its answer
 
 ## Test
 

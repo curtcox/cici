@@ -9,7 +9,7 @@
 
 - By their author's judgement 6 are moderate and 6 subtle. It blocked every moderate one, and 5 of the 6 subtle ones.
 - **The blocks are for the planted fault, as far as a script can tell:** all 11 name the edited file, and 10 quote a line of the edit.
-- The rule, written in `TASKS.md` before the reviews: with 0 or 1 let through, go on to more cases. With 2 or more, the judge has to get better first.
+- The rule, written in the [work list](../../TASKS-done.md) before the reviews: with 0 or 1 let through, go on to more cases. With 2 or more, the judge has to get better first.
 
 ## What is still needed to block
 
