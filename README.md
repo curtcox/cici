@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 06:35 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 12:31 UTC. "Recent" means the last 14 days.
 
 **4 of 12 workflows red.** 0 measures better, 1 worse, 3 the same, 10 with too few runs to say.
 
@@ -17,11 +17,11 @@ Evidence up to 2026-12-30 06:35 UTC. "Recent" means the last 14 days.
   - CI: Gate — Multi-language function complexity (failing since 2026-08-28, at "Run Multi-language function complexity")
   - Site checks: reported-checks (failing since 2026-08-28, at "Fail if reported checks failed")
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
-  - Nightly: mixed-network-soak (failed 1 of 13 runs on the same commit)
+  - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
-  - CI telemetry (38 runs of 4b679e44)
+  - CI telemetry (39 runs of 4b679e44)
   - CodeQL nightly (18 runs of 4b679e44)
-  - Nightly (122 runs of 4b679e44)
+  - Nightly (123 runs of 4b679e44)
 - curtcox/cici, slow. Make it faster without checking less:
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 2547 ms)
   - test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (takes 1346 ms)
@@ -34,10 +34,10 @@ Evidence up to 2026-12-30 06:35 UTC. "Recent" means the last 14 days.
 
 ## What is red
 
-**curtcox/twistedpear: Nightly** has failed 163 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-29.
+**curtcox/twistedpear: Nightly** has failed 164 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-30.
 
-- ios-sim: **always red**, 133 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
-- Nightly gate — Dependency advisory scan: **always red**, 118 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
+- ios-sim: **always red**, 134 failures in a row since 2026-08-18, at "Run bash conformance/ios-sim/ci-required.sh"
+- Nightly gate — Dependency advisory scan: **always red**, 119 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
 
 **curtcox/twistedpear: CodeQL nightly** has failed 20 runs in a row since 2026-08-17. It last ran on 2026-12-28.
 
@@ -61,7 +61,7 @@ Evidence up to 2026-12-30 06:35 UTC. "Recent" means the last 14 days.
 |---|---|---|---|---|---|
 | curtcox/twistedpear | Nightly | time | 3 h | 3 h | same |
 | curtcox/twistedpear | Nightly | pass rate | 0% | 0% | same |
-| curtcox/twistedpear | CI telemetry | time | 31 s | 35 s | **worse** |
+| curtcox/twistedpear | CI telemetry | time | 30 s | 35 s | **worse** |
 | curtcox/twistedpear | CI telemetry | pass rate | 100% | 100% | same |
 
 Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: Probe; curtcox/cici: Try; curtcox/twistedpear: CodeQL nightly.
@@ -78,8 +78,8 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 162 | 17.5 s | 19 s | 0% | 1 h | 1 h |
-| curtcox/twistedpear | 30 | 1.8 min | none | 100% | 63 h | 109 h |
+| curtcox/cici | 163 | 17.5 s | 19 s | 0% | 1 h | 1 h |
+| curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -122,7 +122,7 @@ The judge only reports. "Purpose not judged" means no AI reviewer was set up, so
 
 | Repo | Workflow | Job | Failed | Commits |
 |---|---|---|---|---|
-| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 13 | 1 |
+| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 14 | 1 |
 
 Either the job is flaky, or it depends on something outside the repo.
 
@@ -132,10 +132,10 @@ Either the job is flaky, or it depends on something outside the repo.
 |---|---|---|---|---|---|
 | curtcox/cici | Collect | `3a91d83b` | 10 | 2.7 min | 2026-12-28 to 2026-12-30 |
 | curtcox/cici | Collect | `f5971fd9` | 5 | 1.1 min | 2026-12-26 to 2026-12-27 |
-| curtcox/twistedpear | Nightly | `4b679e44` | 122 | 570 h | 2026-08-29 to 2026-12-29 |
+| curtcox/twistedpear | Nightly | `4b679e44` | 123 | 575 h | 2026-08-29 to 2026-12-30 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 18 | 5 h | 2026-08-31 to 2026-12-28 |
 | curtcox/twistedpear | Nightly | `719128ad` | 4 | 2 h | 2026-07-25 to 2026-07-28 |
-| curtcox/twistedpear | CI telemetry | `4b679e44` | 38 | 18.4 min | 2026-11-26 to 2026-12-29 |
+| curtcox/twistedpear | CI telemetry | `4b679e44` | 39 | 18.9 min | 2026-11-26 to 2026-12-30 |
 
 ## AI use
 
