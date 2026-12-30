@@ -1,5 +1,5 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
-import { median } from './analyze.js';
+import { median } from './median.js';
 import { proposals, responsePolicy } from './respond.js';
 import { DAY } from './time.js';
 

@@ -1,13 +1,10 @@
 /** Turns one repository's evidence into the answers the report gives. */
 import { newestVerdicts } from './commits.js';
+import { median } from './median.js';
 import { bad, decisive, failed, passed } from './outcomes.js';
 import { DAY } from './time.js';
 
 const time = iso => Date.parse(iso);
-export function median(values) {
-  const v = values.filter(x => x != null).sort((a, b) => a - b);
-  return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : null;
-}
 const groups = (list, f) => [...Map.groupBy(list, f).values()];
 
 /** The unbroken failures at the end of a time-ordered list. What says nothing about the code neither breaks nor extends it. */

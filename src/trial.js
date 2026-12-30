@@ -5,10 +5,10 @@
 import { mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { median } from './analyze.js';
 import { commitOf } from './commits.js';
 import { git, withWorktree } from './git.js';
 import { localState } from './local.js';
+import { median } from './median.js';
 import { bad, passed } from './outcomes.js';
 import { runTests } from './run.js';
 import { readConfig } from './suites.js';

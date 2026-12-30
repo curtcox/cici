@@ -1,19 +1,11 @@
 /** Runs the tests a change could break, likeliest failures first, and says what was and was not run. */
 import { graph as readGraph } from './graph.js';
 import { runFiles, ADAPTERS } from './adapters.js';
-import { digester, history, snapshotTree } from './local.js';
+import { digester, history } from './local.js';
 import { bad, passed } from './outcomes.js';
+import { pool } from './pool.js';
 import { changedFiles, fileKey, select } from './select.js';
 import { DAY } from './time.js';
-
-/** Does `work` on every item, `width` at a time, in order of starting. */
-export async function pool(items, width, work) {
-  const queue = [...items.entries()], out = [];
-  await Promise.all(Array.from({ length: Math.min(width, queue.length) }, async () => {
-    for (let next; (next = queue.shift());) out[next[0]] = await work(next[1]);
-  }));
-  return out;
-}
 
 /** Groups files into processes: one each for runners that need it, otherwise a small first batch and the rest. */
 export function batches(picked, suites, policy) {
@@ -107,7 +99,7 @@ export async function runTests({ config, state, base = config.base, scope = 'sel
 
   const failed = results.filter(r => bad(r) && !holding.has(r.test));
   return {
-    at, commit, tree: snapshotTree(root), base, scope, ms: Math.round(performance.now() - start), firstFailureMs,
+    at, commit, base, scope, ms: Math.round(performance.now() - start), firstFailureMs,
     env: { os: process.platform, node: process.versions.node },
     selection: { changed: changed.length, all: choice.all, selected: choice.selected, left: choice.left.length, missed: failed.filter(r => r.outcome !== 'flaky' && !isChosen(r)).map(r => r.test) },
     results: results.map(r => ({ ...r, ...(holding.has(r.test) && { quarantined: holding.get(r.test) }) })),

@@ -6,12 +6,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADAPTERS, runFiles } from './adapters.js';
 import { readJson, replaceFile } from './files.js';
+import { median } from './median.js';
 import { bad, passed } from './outcomes.js';
-import { pool } from './run.js';
+import { pool } from './pool.js';
 import { fileKey } from './select.js';
 
 const title = test => test.split(' > ').at(-1);
-const middle = numbers => numbers.sort((a, b) => a - b)[numbers.length >> 1];
 
 /**
  * Runs one file several times beside others. Tests with one steady answer are checked for depending on their
@@ -26,7 +26,7 @@ async function repeatFile({ suite, file, key }, { root, policy, run, found }) {
     found.probed.add(test);
     if (failures && passes) { found.mixed.push({ suite, file, key, test, failures, runs: list.length }); continue; }
     if (passes || failures) steady.set(test, passes ? 'passed' : 'failed');
-    const ms = middle(list.map(r => r.ms ?? 0));
+    const ms = Math.round(median(list.map(r => r.ms ?? 0)));
     if (ms >= policy.slowTestMs) found.add({ finding: 'slow', suite: suite.name, file, test, ms, detail: `takes ${ms} ms` });
   }
   found.steady.set(key, steady);
