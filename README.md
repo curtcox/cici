@@ -1,6 +1,6 @@
 # CI report
 
-Evidence up to 2026-12-30 04:44 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 06:35 UTC. "Recent" means the last 14 days.
 
 **4 of 12 workflows red.** 0 measures better, 1 worse, 3 the same, 10 with too few runs to say.
 
@@ -17,7 +17,7 @@ Evidence up to 2026-12-30 04:44 UTC. "Recent" means the last 14 days.
   - CI: Gate — Multi-language function complexity (failing since 2026-08-28, at "Run Multi-language function complexity")
   - Site checks: reported-checks (failing since 2026-08-28, at "Fail if reported checks failed")
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
-  - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
+  - Nightly: mixed-network-soak (failed 1 of 13 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
   - CI telemetry (38 runs of 4b679e44)
   - CodeQL nightly (18 runs of 4b679e44)
@@ -78,8 +78,8 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 161 | 17.5 s | 19 s | 0% | 1 h | 1 h |
-| curtcox/twistedpear | 31 | 1.8 min | none | 100% | 68 h | 118 h |
+| curtcox/cici | 162 | 17.5 s | 19 s | 0% | 1 h | 1 h |
+| curtcox/twistedpear | 30 | 1.8 min | none | 100% | 63 h | 109 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -122,7 +122,7 @@ The judge only reports. "Purpose not judged" means no AI reviewer was set up, so
 
 | Repo | Workflow | Job | Failed | Commits |
 |---|---|---|---|---|
-| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 14 | 1 |
+| curtcox/twistedpear | Nightly | mixed-network-soak | 1 of 13 | 1 |
 
 Either the job is flaky, or it depends on something outside the repo.
 
