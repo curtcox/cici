@@ -45,7 +45,11 @@ export function github({ token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKE
   async function all(route, key, max = 2000) {
     const items = [];
     for (let page = 1; items.length < max; page++) {
-      const batch = (await get(`${route}${route.includes('?') ? '&' : '?'}per_page=100&page=${page}`))[key] ?? [];
+      const batch = await request(`${route}${route.includes('?') ? '&' : '?'}per_page=100&page=${page}`, async response => {
+        const body = await response.json();
+        if (!Array.isArray(body?.[key])) throw new Error(`Expected a ${key} list`);
+        return body[key];
+      });
       items.push(...batch);
       if (batch.length < 100) break;
     }

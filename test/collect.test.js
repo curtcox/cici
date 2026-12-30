@@ -97,6 +97,26 @@ test('a failed collection is recorded as a gap, and the next one looks as far ba
   assert.deepEqual(since, ['2025-12-03', '2025-12-03']);
 });
 
+test('missing jobs in a successful API response are retried before marking a run collected', async t => {
+  let malformed = true, jobs = 0;
+  const fetch = async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/jobs')) jobs++;
+    return Response.json(path.endsWith('/jobs') ? (malformed ? {} : { jobs: [apiJob()] })
+      : path.endsWith('/artifacts') ? { artifacts: [] }
+        : path.endsWith('/runs') ? { workflow_runs: [apiRun()] } : { default_branch: 'main' });
+  };
+  const s = store(folder(t)), api = github({ fetch, token: 'x', wait: async () => {}, retries: 1 });
+  const go = now => collect({ api, store: s, repo: 'o/r', policy, now: Date.parse(now) });
+  const first = await go(at(2));
+  assert.deepEqual([first.outcome, first.added, jobs], ['error', 0, 2]);
+  assert.match(first.problems[0], /expected a jobs list/i);
+  malformed = false;
+  const second = await go(at(3));
+  assert.deepEqual([second.outcome, second.added, jobs], ['passed', 1, 3]);
+  assert.equal(s.read('o/r').find(r => r.kind === 'run').jobs.length, 1);
+});
+
 test('the first backfill keeps its original window across failed collections', async t => {
   let down = true;
   const old = apiRun({ start: '2025-12-04T00:00:00.000Z' });
