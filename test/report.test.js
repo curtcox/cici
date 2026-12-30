@@ -4,6 +4,7 @@ import { analyze, redMs } from '../src/analyze.js';
 import { policyValues } from '../src/policy.js';
 import { costRecord } from '../src/records.js';
 import { report, text } from '../src/report.js';
+import { fromTestRun } from '../src/uploads.js';
 import { at, policy, run } from './helpers.js';
 
 const look = (records, now = at(30)) => analyze(records, { policy, now: Date.parse(now) });
@@ -31,6 +32,19 @@ test('time spent red counts only the part inside the window', () => {
 test('a job that passes and fails on one commit is unstable; a retry does not hide it', () => {
   const a = look([run(20, { x: 'failure' }, { id: 1 }), run(20, { x: 'success' }, { id: 1, attempt: 2 }), run(21, { x: 'success' })]);
   assert.deepEqual(a.unstable, { jobs: [{ workflow: 'CI', name: 'x', commits: 1, failed: 1, runs: 2 }], repeated: 1 });
+});
+
+test('latest test results use only the latest attempt and still show flakes in the history', () => {
+  const upload = (day, attempt, job, outcome, ms) => fromTestRun(run(day, { x: 'success' }, { id: 1, attempt, commit: 'c1' }), job, {
+    selection: {}, results: [{ suite: 'unit', test: 't', outcome, ms }]
+  });
+  const first = upload(19, 1, 'cici-results-linux', 'failed', 3000);
+  const second = [...upload(20, 2, 'cici-results-linux', 'passed', 1000), ...upload(20, 2, 'cici-results-macos', 'passed', 2000)];
+  const a = look([...first, ...second]);
+  assert.deepEqual(a.tests, {
+    recorded: 3, latest: { passed: 2 }, unstable: [{ test: 't', commits: 1, last: at(19) }], slowest: [{ test: 't', ms: 2000 }, { test: 't', ms: 1000 }]
+  });
+  assert.deepEqual(look(first.map(({ attempt, ...r }) => r)).tests.latest, { failed: 1 }, 'older records can omit the attempt');
 });
 
 test('trends need enough runs, and say which way is better', () => {

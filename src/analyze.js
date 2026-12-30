@@ -116,7 +116,10 @@ function unstableTests(results, from) {
 }
 
 function testSummary(results, from) {
-  const latest = results.length ? results.filter(r => r.source.run === results.at(-1).source.run) : [];
+  const newest = results.at(-1);
+  const sameRun = newest ? results.filter(r => r.source.run === newest.source.run) : [];
+  const attempt = sameRun.reduce((last, r) => Math.max(last, r.attempt ?? 1), 0);
+  const latest = sameRun.filter(r => (r.attempt ?? 1) === attempt);
   const count = Object.fromEntries(groups(latest, r => r.outcome).map(g => [g[0].outcome, g.length]));
   return { recorded: results.length, latest: count, unstable: unstableTests(results, from), slowest: latest.toSorted((a, b) => b.ms - a.ms).slice(0, 3).map(r => ({ test: r.test, ms: r.ms })) };
 }
