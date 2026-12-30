@@ -70,7 +70,7 @@ Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: 
 
 | Repo | Change | Measure | Expected | Measured | Before | After | Trial | Outcome |
 |---|---|---|---|---|---|---|---|---|
-| curtcox/cici | `8930c06b` Run each node:test file in one process instead of two | time of all tests | -10% | -13% | 9.7 s | 8.4 s | better | not decided |
+| curtcox/cici | `8930c06b` Run each node:test file in one process instead of two | time of all tests | -10% | -13% | 9.7 s | 8.4 s | better | **kept**: 13.0% faster on the machine CI uses, 10 of 10 pairs, and no test missing or failing |
 
 Both versions took turns on one machine. Only a change that is better, and checks no less, is kept.
 
