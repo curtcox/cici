@@ -10,9 +10,9 @@ Commits are counted since 2026-11-30, because push dates mislead: most repositor
 | Repository | Commits, 30 days | Last 7 days | Test files | Workflows | For a first conversion |
 |---|---:|---:|---:|---:|---|
 | **todospace** | 214, all since 21 December | 79 | 133 | **1** | **One job runs every test, and production waits for it** |
-| device-based-auth | 841 | 153 | 462 | 7 | The busiest. Seven workflows, with tests in five languages |
+| device-based-auth | 841 | 153 | 462 | 7 | The busiest. Seven workflows, with tests in JavaScript, Python and Go |
 | subetha | 560 | 71 | 237 | 9 | Also Rust, Python and mobile builds |
-| hashbin.org | 273 | 42 | 209 | 9 | Its API tests are shell scripts |
+| hashbin.org | 273 | 42 | 209 | 9 | Its API tests are mostly shell scripts |
 | tally | 155 | 8 | 52 | 4 | Quieter now |
 | cloudmail | 69 | 22 | 36 | 2 | Built like todospace, so it could be next |
 
