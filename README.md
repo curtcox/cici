@@ -9,7 +9,7 @@ purpose, and changes meant to make CI faster can be tried and measured. Nothing 
 - [**Report**](https://github.com/curtcox/cici/tree/evidence#readme): what is red, what is changing, and what is unknown
 - [Design](docs/design.md)
 - [Work list](TASKS.md), and [what is finished](TASKS-done.md)
-- [Proposal: measure cronly](docs/cronly.md), for the owner to decide
+- [Measuring cronly](docs/cronly.md): what was proposed, and when to stop
 - [Letting the judge block](docs/judge-setup.md): what the owner has to set up
 - [Experiments](experiments/README.md): each question about the judge and about running tests, with its answer
 

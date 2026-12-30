@@ -1,5 +1,5 @@
 {
-  "repos": ["curtcox/cici", "curtcox/twistedpear"],
+  "repos": ["curtcox/cici", "curtcox/twistedpear", "curtcox/cronly"],
   "tests": [{ "name": "unit", "adapter": "node-test", "files": ["test/*.test.js"] }],
   "policies": {},
   "generated": {

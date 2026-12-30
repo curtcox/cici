@@ -1,6 +1,6 @@
 # Proposal: measure cronly, report-only
 
-2026-12-30, for the owner to decide. cronly would be the first repository besides twistedpear that cici measures. **Start with
+2026-12-30. **Step 1 was approved by the owner on 2026-12-30 and has started.** cronly would be the first repository besides twistedpear that cici measures. **Start with
 one line in this repository, and nothing in cronly.** Nothing here can block, change or slow down a push or a deploy.
 
     "repos": ["curtcox/cici", "curtcox/twistedpear", "curtcox/cronly"]
