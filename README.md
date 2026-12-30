@@ -1,8 +1,8 @@
 # CI report
 
-Evidence up to 2026-12-30 14:27 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 14:30 UTC. "Recent" means the last 14 days.
 
-**4 of 16 workflows red.** 2 measures better, 2 worse, 6 the same, 12 with too few runs to say.
+**4 of 16 workflows red.** 0 measures better, 3 worse, 7 the same, 12 with too few runs to say.
 
 ## What to do
 
@@ -37,6 +37,7 @@ Evidence up to 2026-12-30 14:27 UTC. "Recent" means the last 14 days.
   - Deploy production: deploy (failed 1 of 2 runs on the same commit)
 - curtcox/cronly, worse. Find what changed, in the normal order of work:
   - Deploy production: time (worse than the period before)
+  - Tasks: time (worse than the period before)
 
 11 findings resolved so far, in 1.8 h at the median.
 
@@ -72,10 +73,10 @@ Evidence up to 2026-12-30 14:27 UTC. "Recent" means the last 14 days.
 | curtcox/twistedpear | CI telemetry | time | 30 s | 35 s | **worse** |
 | curtcox/twistedpear | CI telemetry | pass rate | 100% | 100% | same |
 | curtcox/cronly | Deploy production | time | 2.7 min | 3 min | **worse** |
-| curtcox/cronly | Deploy production | pass rate | 100% | 95% | same |
-| curtcox/cronly | CI | time | 2.4 min | 2.5 min | same |
-| curtcox/cronly | CI | pass rate | 86% | 100% | **better** |
-| curtcox/cronly | Tasks | time | 18 s | 15 s | **better** |
+| curtcox/cronly | Deploy production | pass rate | 96% | 95% | same |
+| curtcox/cronly | CI | time | 2.5 min | 2.5 min | same |
+| curtcox/cronly | CI | pass rate | 94% | 100% | same |
+| curtcox/cronly | Tasks | time | 13 s | 15 s | **worse** |
 | curtcox/cronly | Tasks | pass rate | 100% | 99% | same |
 
 Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: Probe; curtcox/cici: Try; curtcox/twistedpear: CodeQL nightly; curtcox/cronly: Architecture trend.
@@ -94,7 +95,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 194 | 17.5 s | 21 s | 0% | 2 h | 2 h |
+| curtcox/cici | 196 | 17.5 s | 21 s | 0% | 2 h | 2 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 
@@ -104,13 +105,13 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit, recently | Slowest |
 |---|---|---|---|
-| curtcox/cici | 121 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (1.8 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1 s) |
+| curtcox/cici | 121 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.3 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.7 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.4 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 102 of 102 | 0 files | 6% | 60 full runs | 0 times |
+| curtcox/cici | 102 of 102 | 0 files | 6% | 61 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 | curtcox/cronly | unknown | all | not used | not used | unknown |
 
@@ -120,7 +121,7 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 |---|---|---|---|---|---|
 | curtcox/cici | 2 | 2 | 17 s | 22 s | 2 |
 | curtcox/twistedpear | 0 | 61 | 2.7 min | 1 h | 0 |
-| curtcox/cronly | 3 | 3 | 2.5 min | 3 min | 0 |
+| curtcox/cronly | 3 | 6 | 2.6 min | 3 min | 0 |
 
 Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.
 
@@ -128,7 +129,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 91 | 7 | 4 | 4 | 76 | 2 | 0 |
+| curtcox/cici | 92 | 7 | 4 | 4 | 77 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
@@ -194,5 +195,3 @@ Either the job is flaky, or it depends on something outside the repo.
 ## Gaps in the evidence
 
 - curtcox/twistedpear: complete since 2026-11-25. Older history was imported and may lack runs
-- curtcox/cronly: no collection has finished without problems yet
-- curtcox/cronly: 127 runs left for the next collection
