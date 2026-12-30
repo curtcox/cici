@@ -1,8 +1,8 @@
 # CI report
 
-Evidence up to 2026-12-30 15:49 UTC. "Recent" means the last 14 days.
+Evidence up to 2026-12-30 16:01 UTC. "Recent" means the last 14 days.
 
-**5 of 19 workflows red.** 0 measures better, 3 worse, 7 the same, 18 with too few runs to say.
+**4 of 19 workflows red.** 0 measures better, 3 worse, 7 the same, 18 with too few runs to say.
 
 ## What to do
 
@@ -23,8 +23,6 @@ Evidence up to 2026-12-30 15:49 UTC. "Recent" means the last 14 days.
   - commit a8dc6c0e (1 jobs passed at 09dd1844 and failed here. The quickest, ci: dependencies, took 6 s)
   - commit c045de12 (1 jobs passed at 118cbfd2 and failed here. The quickest, ci: test, took 261 s)
   - and 3 more
-- **Now:** curtcox/todospace, red. Fix it before other work:
-  - cici: tests (failing since 2026-12-30, at "Every test, through cici")
 - curtcox/twistedpear, flaky. Remove the cause. Running it again is not a repair:
   - Nightly: mixed-network-soak (failed 1 of 14 runs on the same commit)
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
@@ -48,7 +46,7 @@ Evidence up to 2026-12-30 15:49 UTC. "Recent" means the last 14 days.
   - e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode (failed on 1 commit where it also passed, last on 2026-12-30)
   - worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares (failed on 1 commit where it also passed, last on 2026-12-30)
 
-14 findings resolved so far, in 16.9 min at the median.
+15 findings resolved so far, in 16.9 min at the median.
 
 ## What is red
 
@@ -73,10 +71,6 @@ Evidence up to 2026-12-30 15:49 UTC. "Recent" means the last 14 days.
 **curtcox/twistedpear: Site checks** has failed 1 run since 2026-08-28. It last ran on 2026-08-28.
 
 - reported-checks: 1 failure since 2026-08-28, at "Fail if reported checks failed"
-
-**curtcox/todospace: cici** has failed 1 run since 2026-12-30, and has never passed in the recorded history. It last ran on 2026-12-30.
-
-- tests: 1 failure since 2026-12-30, at "Every test, through cici"
 
 ## What is getting better or worse
 
@@ -109,10 +103,10 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 223 | 17.5 s | 21 s | 0% | 2 h | 2 h |
+| curtcox/cici | 225 | 17.5 s | 21 s | 0% | 2 h | 2 h |
 | curtcox/twistedpear | 32 | 1.8 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 282 | 2.4 min | 3 min | 1% | 9 h | 9 h |
-| curtcox/todospace | 160 | 1.8 min | 2.5 min | 0% | 7 h | 7 h |
+| curtcox/todospace | 164 | 1.8 min | 2.5 min | 0% | 7 h | 7 h |
 
 Time to a full answer runs from a push to `main` until its last workflow finishes. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -120,14 +114,14 @@ Time to a full answer runs from a push to `main` until its last workflow finishe
 
 | Repo | Latest run | Changed result on one commit, recently | Slowest |
 |---|---|---|---|
-| curtcox/cici | 129 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.7 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.9 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.6 s) |
+| curtcox/cici | 129 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.1 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
-| curtcox/todospace | 1145 passed, 2 flaky | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares | e2e &#62; sync.spec.ts &#62; keeps a file and an organization in step (7.6 s)<br>worker &#62; test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.4 s)<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares (6.1 s) |
+| curtcox/todospace | 1147 passed | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares | e2e &#62; sync.spec.ts &#62; keeps a file and an organization in step (6.3 s)<br>worker &#62; test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>worker &#62; test/mcp-listen.test.ts &#62; subscriptions/listen &#62; says when a watched resource changes, and ends for someone removed (4.2 s) |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
-| curtcox/cici | 102 of 102 | 0 files | 5% | 71 full runs | 0 times |
+| curtcox/cici | 102 of 102 | 0 files | 5% | 72 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 | curtcox/cronly | unknown | all | not used | not used | unknown |
 | curtcox/todospace | unknown | all | 0% | 0 full runs | unknown |
@@ -147,7 +141,7 @@ Counted once per commit after which a job stopped passing. The time starts when 
 
 | Repo | Commits judged | Passed | Would block | Needs the owner | Purpose not judged | Wrongly blocked | Wrongly passed |
 |---|---|---|---|---|---|---|---|
-| curtcox/cici | 107 | 7 | 4 | 4 | 92 | 2 | 0 |
+| curtcox/cici | 108 | 7 | 4 | 4 | 93 | 2 | 0 |
 
 The judge only reports. "Purpose not judged" means no AI reviewer was set up, so only the rules looked at the change. The last two columns count verdicts someone overturned.
 
