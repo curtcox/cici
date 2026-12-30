@@ -113,7 +113,8 @@ async function dependent({ go, suite, steady, order, policy }) {
   } else tests.slice(1).forEach(t => suspects.add(t));
   const found = [];
   for (const test of suspects) {
-    const after = async others => (await go({ only: [...others, test] })).find(r => r.test === test);
+    // A test that ran before and is skipped now was not selected, which says nothing about it.
+    const after = async others => (await go({ only: [...others, test] })).find(r => r.test === test && r.outcome !== 'skipped');
     const passesInFile = steady.get(test) === 'passed', single = await after([]);
     const asInFile = async others => passed(await after(others)) === passesInFile;
     // Without a result, the name could not be selected by itself, which proves nothing.

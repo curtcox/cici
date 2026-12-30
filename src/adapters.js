@@ -5,14 +5,16 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parseJUnit } from './junit.js';
 import { failed } from './outcomes.js';
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const local = (root, file) => join(root, 'node_modules', file);
-/** "file > suite > name" back to the part a runner can filter on. */
-const title = (test, joiner) => test.split(' > ').slice(1).join(joiner);
+/** A pattern for "file > suite > name" without the file, the way a runner joins the rest. */
+const title = (test, joiner) => test.split(' > ').slice(1).map(escape).join(joiner);
+/** Playwright gives nested names in one piece, and matches on the file's name, the titles and the tags, with spaces between. */
+const playwrightTitle = test => `(^|[ /])${escape(basename(test.split(' > ')[0]))} ${title(test, ' ').replaceAll(' › ', ' ')}( @\\S+)*$`;
 
 export const ADAPTERS = {
   // Node sorts files itself and leaves their names out of its report, so each file gets its own process.
@@ -20,7 +22,7 @@ export const ADAPTERS = {
     oneFileEach: true,
     command: ({ files, report, only, parallel }) => ({
       args: [process.execPath, '--test', `--test-concurrency=${parallel ?? 1}`, '--test-reporter=junit', `--test-reporter-destination=${report}`,
-        ...(only ?? []).map(t => `--test-name-pattern=/^${escape(title(t, ' '))}$/`), ...files]
+        ...(only ?? []).map(t => `--test-name-pattern=/^${title(t, ' ')}$/`), ...files]
     })
   },
   vitest: {
@@ -28,13 +30,14 @@ export const ADAPTERS = {
     command: ({ root, files, report, only, seed, parallel }) => ({
       args: [process.execPath, local(root, 'vitest/vitest.mjs'), 'run', '--retry=0', '--reporter=junit', `--outputFile=${report}`, '--passWithNoTests',
         ...(parallel === 1 ? ['--no-file-parallelism'] : []), ...(seed == null ? [] : ['--sequence.shuffle.tests', '--sequence.shuffle.files', `--sequence.seed=${seed}`]),
-        ...(only ? ['-t', `^(${only.map(t => escape(title(t, ' '))).join('|')})$`] : []), ...files]
+        // Vitest 5 joins names with " > ", and those before it with a space.
+        ...(only ? ['-t', `^(${only.map(t => title(t, '( >)? ')).join('|')})$`] : []), ...files]
     })
   },
   playwright: {
     command: ({ root, files, report, only, parallel }) => ({
       args: [process.execPath, local(root, '@playwright/test/cli.js'), 'test', '--retries=0', '--reporter=junit', ...(parallel ? [`--workers=${parallel}`] : []),
-        ...(only ? ['--grep', only.map(t => `${escape(title(t, ' ').replaceAll(' › ', ' '))}$`).join('|')] : []), ...files.map(f => `${escape(f)}$`)],
+        ...(only ? ['--grep', only.map(playwrightTitle).join('|')] : []), ...files.map(f => `${escape(f)}$`)],
       env: { PLAYWRIGHT_JUNIT_OUTPUT_FILE: report }
     })
   },
