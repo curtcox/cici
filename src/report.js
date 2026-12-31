@@ -1,6 +1,7 @@
 /** Renders the one-page report as Markdown, which GitHub shows without any hosting. */
 import { byCause, onePerCause, together } from './causes.js';
 import { median } from './median.js';
+import { passed } from './outcomes.js';
 import { plural } from './plural.js';
 import { openResponses } from './quiet.js';
 import { proposals, responsePolicy } from './respond.js';
@@ -16,6 +17,7 @@ export function duration(ms) {
   return `${Math.round(ms / DAY)} days`;
 }
 const day = iso => iso.slice(0, 10);
+const dateTime = iso => iso.slice(0, 16).replace('T', ' ');
 const percent = x => (x == null ? 'none' : `${Math.round(x * 100)}%`);
 const inARow = (n, word) => (n === 1 ? `1 ${word}` : `${n} ${word}s in a row`);
 const hours = ms => (ms < 3_600_000 ? duration(ms) : `${Math.round(ms / 3_600_000)} h`);
@@ -158,6 +160,27 @@ function aiUse(repos) {
   return rows.length ? table(['When', 'For', 'Model', 'Tokens', 'Price'], rows) : ['None recorded.', ''];
 }
 
+// Collect is scheduled every six hours. Allow an entire interval for a delayed run.
+const COLLECTION_OVERDUE_MS = DAY / 2;
+
+function collectionStatus(repos, now) {
+  const rows = repos.map(({ repo, a: { collection: c, lastCompleteAt } }) => {
+    if (!c) return [text(repo), '**Not collected**', 'None', 'None', 'Unknown'];
+    const paused = Date.parse(c.retryAt) > now;
+    const overdue = passed(c) && now - Date.parse(lastCompleteAt) >= COLLECTION_OVERDUE_MS;
+    let status = 'Caught up';
+    if (paused) status = `**Paused** until ${dateTime(c.retryAt)} UTC`;
+    else if (c.left || c.scan) status = '**Falling behind**';
+    else if (!passed(c)) status = c.retryAt ? '**Awaiting retry**' : '**Incomplete**';
+    else if (overdue) status = '**Overdue**';
+    const lowerBound = c.scan || c.requests === 0 || c.problems.some(p => /^At least \d+ runs left/.test(p));
+    const waiting = c.left ? `${lowerBound ? 'At least ' : ''}${c.left}` : passed(c) && !overdue && !paused ? '0' : 'Unknown';
+    return [text(repo), status, dateTime(c.at), lastCompleteAt ? dateTime(lastCompleteAt) : 'None', `${waiting}${c.scan ? ' (history scan in progress)' : ''}`];
+  });
+  return [...table(['Repository', 'Status', 'Latest attempt (UTC)', 'Last complete scan through (UTC)', 'Pending runs'], rows),
+    'A scan is overdue after 12 hours. Missing evidence is listed below.', ''];
+}
+
 function gaps(repos) {
   const found = repos.flatMap(({ repo, a }) => {
     if (!a.collection) return [`- ${text(repo)}: never collected; imported history only`];
@@ -175,6 +198,8 @@ function gaps(repos) {
 export function report(repos, { policy, now, responses = responsePolicy() }) {
   const days = policy.trendDays;
   const sections = {
+    'Collection status': collectionStatus(repos, now),
+    'Gaps in the evidence': gaps(repos),
     'What to do': [...todo(repos, responses, { policy, now }), ...notWorking(repos, policy, now)],
     'What is red': red(repos),
     'What is getting better or worse': changes(repos, days),
@@ -185,11 +210,10 @@ export function report(repos, { policy, now, responses = responsePolicy() }) {
     'The judge': judged(repos),
     'Jobs that both passed and failed on the same commit, recently': unstable(repos),
     'Runs that repeated a known answer': repeated(repos),
-    'AI use': aiUse(repos),
-    'Gaps in the evidence': gaps(repos)
+    'AI use': aiUse(repos)
   };
   return [
-    '# CI report', '', `Evidence up to ${new Date(now).toISOString().slice(0, 16).replace('T', ' ')} UTC. "Recent" means the last ${days} days.`, '',
+    '# CI report', '', `Report generated ${dateTime(new Date(now).toISOString())} UTC. "Recent" means the last ${days} days.`, '',
     ...overview(repos), ...Object.entries(sections).flatMap(([title, lines]) => [`## ${title}`, '', ...lines])
   ].join('\n');
 }

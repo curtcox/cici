@@ -150,6 +150,28 @@ test('the page says what is unknown, and markup in names is inert', () => {
   assert.equal(text('a\nb'), 'a b');
 });
 
+test('collection status distinguishes pauses, backlogs, fresh and stale evidence', () => {
+  const now = Date.parse(at(30, 12)), good = { kind: 'collection', at: at(30, 10), since: at(1), outcome: 'passed', left: 0, problems: [] };
+  const late = { ...good, at: at(30, 11), outcome: 'error', left: 7, problems: ['7 runs left for the next collection'] };
+  const paused = { ...late, at: at(30, 11, 30), retryAt: at(30, 12, 30), requests: 0 };
+  const scanning = { ...late, left: 0, scan: { from: at(20), until: at(21), through: at(30) } };
+  const overdue = { ...good, coveredAt: at(29) };
+  const entries = [
+    ['o/paused', [good, late, paused]], ['o/behind', [good, late]], ['o/scanning', [scanning]],
+    ['o/caught-up', [good]], ['o/overdue', [overdue]], ['o/never', []],
+    ['o/expired', [{ ...paused, left: 0, retryAt: at(30, 11, 45) }]]
+  ];
+  const page = report(entries.map(([repo, records]) => ({ repo, a: analyze(records, { policy, now }) })), { policy, now });
+  assert.match(page, /Report generated 2026-01-30 12:00 UTC/);
+  assert.match(page, /\| o\/paused \| \*\*Paused\*\* until 2026-01-30 12:30 UTC \| 2026-01-30 11:30 \| 2026-01-30 10:00 \| At least 7 \|/);
+  assert.match(page, /\| o\/behind \| \*\*Falling behind\*\* \| .* \| 7 \|/);
+  assert.match(page, /\| o\/scanning \| \*\*Falling behind\*\* \| .* \| Unknown \(history scan in progress\) \|/);
+  assert.match(page, /\| o\/caught-up \| Caught up \| .* \| 0 \|/);
+  assert.match(page, /\| o\/overdue \| \*\*Overdue\*\* \| 2026-01-30 10:00 \| 2026-01-29 00:00 \| Unknown \|/);
+  assert.match(page, /\| o\/never \| \*\*Not collected\*\* \|/);
+  assert.match(page, /\| o\/expired \| \*\*Awaiting retry\*\* \|/);
+});
+
 test('imported history is not called complete, and AI use with an unknown price says so', () => {
   const collection = { kind: 'collection', at: at(29), since: at(15), outcome: 'passed', problems: [] };
   const cost = costRecord({ repo: 'o/r', at: at(28), purpose: 'judge', model: 'm', tokens: 12345 });

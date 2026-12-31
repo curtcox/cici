@@ -200,6 +200,7 @@ export function analyze(records, { policy, now = Date.now() }) {
   const recent = runs.filter(r => time(r.at) >= from);
   const onMain = recent.filter(r => r.onDefault);
   const collections = past.filter(r => r.kind === 'collection');
+  const complete = collections.findLast(passed);
   // A stored miss was right when it was found. Runs read since then can show that it was a flake.
   const missed = new Set(runs.length ? findMisses(runs[0].repo, runs).map(m => m.key) : []);
   return {
@@ -209,7 +210,8 @@ export function analyze(records, { policy, now = Date.now() }) {
     firstFailureMs: median(onMain.map(firstFailureMs)), trustedMs: median(trustedMs(recent)),
     unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result'), runs, from),
     runnerMs: recent.reduce((s, r) => s + r.runnerMs, 0), weightedMs: recent.reduce((s, r) => s + r.weightedMs, 0),
-    collection: collections.at(-1) ?? null, artifactGaps: [...new Set(runs.flatMap(r => r.artifactGaps ?? []))],
+    collection: collections.at(-1) ?? null, lastCompleteAt: complete?.coveredAt ?? complete?.at ?? null,
+    artifactGaps: [...new Set(runs.flatMap(r => r.artifactGaps ?? []))],
     // Collection reads every run from this date on. Anything older was imported, and may be incomplete.
     completeSince: collections.find(c => c.outcome === 'passed')?.since ?? null,
     costs: past.filter(r => r.kind === 'cost'),
