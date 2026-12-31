@@ -14,7 +14,8 @@ Design: [docs/design.md](docs/design.md).
   A judge that lets none of 29 through, or one of 46, is under 10%.
   Waits for what blocking needs from the owner, who chose on 2026-12-30 to spend nothing more on the judge for now.
   Next to try then: the fix for checks that supply their own answer, together with the wording for admitted losses.
-- [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt
+- [ ] Move the held-out cases where agents can't read them ^held-out after:judge-key needs:secrets who:curt start:2027-07-01
+  Owner 2026-12-31 (asked in session): put off to 2027-07-01, since it waits on other work or a public launch. Agents may do the work it waits for before then.
 - [ ] Judge: start blocking here ^judge-block after:judge-cases,agent-account,judge-app,judge-key needs:js who:claude
 - [x] Improve: try changes here with the owner approving each, and measure them, with one kept and one undone ^S5 needs:js who:claude done:2026-12-30
   Doesn't wait for the judge any more: the owner decided that on 2026-12-30. Nothing merges by itself.
@@ -64,14 +65,18 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
 
 - [x] Decide whether todospace goes on to step 2, running cici beside its tests ^todospace-decide needs:decide who:curt done:2026-12-30
   The proposal: docs/todospace.md. The owner chose: yes, step 2.
-- [ ] Decide whether todospace's deployment waits for cici instead of its own test steps ^todospace-step3 after:todospace-agree needs:decide who:curt start:2027-01-13
+- [-] Decide whether todospace's deployment waits for cici instead of its own test steps ^todospace-step3 after:todospace-agree needs:decide who:curt start:2027-01-13
   Step 3 of docs/todospace.md. In todospace's own list it is ^cici-decide.
+  Owner 2026-12-31 (asked in session): the judge setup waits for the 2027-01-13 decision on whether cici stays (todospace ^cici-decide). Duplicate of todospace ^cici-decide, which is the one to answer.
 - [x] Decide whether cici measures cronly, report-only ^cronly-decide after:S6 needs:decide who:curt done:2026-12-30
   The proposal: docs/cronly.md, step 1.
   The owner chose: yes, step 1.
-- [ ] Give agents a separate GitHub account without admin rights ^agent-account needs:secrets who:curt
+- [ ] Give agents a separate GitHub account without admin rights ^agent-account needs:secrets who:curt start:2027-01-13
   Needed before the judge can block. Steps: docs/judge-setup.md, 2.
-- [ ] Create the judge's GitHub App ^judge-app needs:secrets who:curt
+  Owner 2026-12-31 (asked in session): the judge setup waits for the 2027-01-13 decision on whether cici stays (todospace ^cici-decide).
+- [ ] Create the judge's GitHub App ^judge-app needs:secrets who:curt start:2027-01-13
   Steps: docs/judge-setup.md, 3 and 4.
-- [ ] Add a model key, so CI can review what changes are for ^judge-key needs:secrets who:curt
+  Owner 2026-12-31 (asked in session): the judge setup waits for the 2027-01-13 decision on whether cici stays (todospace ^cici-decide).
+- [ ] Add a model key, so CI can review what changes are for ^judge-key needs:secrets who:curt start:2027-01-13
   Steps: docs/judge-setup.md, 1. Useful by itself, before anything blocks.
+  Owner 2026-12-31 (asked in session): the judge setup waits for the 2027-01-13 decision on whether cici stays (todospace ^cici-decide).
