@@ -233,6 +233,18 @@ test('an unreadable artifact stays visible after the next collection succeeds', 
   assert.match(page, /actions\/runs\/1\/attempts\/1\).*410/);
 });
 
+test('collection problems beyond the console preview are saved and visible in the report', async t => {
+  const runs = Array.from({ length: 25 }, (_, i) => apiRun({ id: i + 1 }));
+  const { s, go } = setup(t, { runs, broken: path => (path.includes('/jobs') ? 500 : null) });
+  const c = await go();
+  assert.equal(c.problems.length, 26, 'all 25 errors and the backlog count are saved');
+  const now = Date.parse(at(2, 1)), options = { policy, now };
+  const page = report([{ repo: 'o/r', a: analyze(s.read('o/r'), options) }], options);
+  assert.match(page, /<summary>Show 21 more collection problems<\/summary>/);
+  assert.match(page, /run 25: 500/);
+  assert.match(page, /25 runs left for the next collection/);
+});
+
 test('stops at once when the API allowance is used up', async t => {
   const { calls, go } = setup(t, { runs: [apiRun(), apiRun({ id: 2 }), apiRun({ id: 3 })], broken: path => (path.includes('/jobs') ? 403 : null) });
   assert.equal((await go()).outcome, 'error');

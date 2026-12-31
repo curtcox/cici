@@ -206,7 +206,7 @@ function gaps(repos) {
     });
     const artifacts = a.artifactGaps.toReversed().map(({ run, attempt, message }) =>
       `- ${runReference(repo, run, attempt)} — ${text(message.replace(/^results of run \d+: /, ''), Infinity)}`);
-    const items = [...boundary, ...current, ...expandable(attempts, 'pending attempt'), ...expandable(artifacts, 'result gap')];
+    const items = [...boundary, ...expandable(current, 'collection problem'), ...expandable(attempts, 'pending attempt'), ...expandable(artifacts, 'result gap')];
     return items.length ? [`**${text(repo)}**`, '', ...items, ''] : [];
   });
   return [...(found.length ? found : ['None known.']), ''];

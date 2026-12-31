@@ -156,7 +156,7 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
   const backlog = [];
   if (left) backlog.push(`${stage === 'attempts' ? '' : 'At least '}${left} runs left for the next collection`);
   if (scan) backlog.push('Workflow history scan will continue in the next collection');
-  const reported = [...new Set(problems)].slice(0, 20 - backlog.length).concat(backlog);
+  const distinct = [...new Set(problems)], reported = distinct.concat(backlog);
   const record = makeRecord('collection', { repo, at, id: at }, {
     outcome: reported.length ? 'error' : 'passed',
     since, added, left, requests: api.requests - requestsBefore, problems: reported,
@@ -165,7 +165,9 @@ export async function collect({ api, store, repo, policy, now = Date.now(), log 
     ...(rateScope && { rateScope })
   });
   store.write([record]);
-  log(`${repo}: ${added} new runs, ${record.requests} requests${reported.length ? `, problems: ${reported.join('; ')}` : ''}`);
+  const preview = distinct.slice(0, 20 - backlog.length).concat(backlog);
+  const more = reported.length - preview.length;
+  log(`${repo}: ${added} new runs, ${record.requests} requests${preview.length ? `, problems: ${preview.join('; ')}` : ''}${more ? `; ${more} more in evidence` : ''}`);
   return record;
 }
 
