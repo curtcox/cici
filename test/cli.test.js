@@ -231,7 +231,8 @@ test('a scheduled collection goes from GitHub to the evidence branch, and fails 
   assert.equal((await cici('publish')).out, 'Nothing new\n');
   const page = git('--git-dir=.git/origin.git', 'show', 'evidence:README.md');
   assert.match(page, /o\/r, red\. Fix it before other work:\n {2}- CI: unit/);
-  assert.match(page, /o\/gone: 404 for/, 'what could not be read is in the report');
+  assert.match(page, /\| o\/gone \| \*\*Incomplete\*\* \|/, 'the repository has no complete collection');
+  assert.match(page, /\*\*o\/gone\*\*\n\n- 404 for \/repos\/o\/gone/, 'the report names what the collector could not read');
 
   readable.clear();
   const nothing = await cici('collect');
