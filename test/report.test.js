@@ -163,11 +163,11 @@ test('collection status distinguishes pauses, backlogs, fresh and stale evidence
   ];
   const page = report(entries.map(([repo, records]) => ({ repo, a: analyze(records, { policy, now }) })), { policy, now });
   assert.match(page, /Report generated 2026-01-30 12:00 UTC/);
-  assert.match(page, /\| o\/paused \| \*\*Paused\*\* until 2026-01-30 12:30 UTC \| 2026-01-30 11:30 \| 2026-01-30 10:00 \| At least 7 \|/);
+  assert.match(page, /\| o\/paused \| \*\*Paused\*\* until 2026-01-30 12:30 UTC \| 2026-01-30 11:30 \| 2026-01-30 10:00 \| 2026-01-01 00:00 \| At least 7 \|/);
   assert.match(page, /\| o\/behind \| \*\*Falling behind\*\* \| .* \| 7 \|/);
   assert.match(page, /\| o\/scanning \| \*\*Falling behind\*\* \| .* \| Unknown \(history scan in progress\) \|/);
   assert.match(page, /\| o\/caught-up \| Caught up \| .* \| 0 \|/);
-  assert.match(page, /\| o\/overdue \| \*\*Overdue\*\* \| 2026-01-30 10:00 \| 2026-01-29 00:00 \| Unknown \|/);
+  assert.match(page, /\| o\/overdue \| \*\*Overdue\*\* \| 2026-01-30 10:00 \| 2026-01-29 00:00 \| 2026-01-01 00:00 \| Unknown \|/);
   assert.match(page, /\| o\/never \| \*\*Not collected\*\* \|/);
   assert.match(page, /\| o\/expired \| \*\*Awaiting retry\*\* \|/);
 });
@@ -200,9 +200,17 @@ test('imported history is not called complete, and AI use with an unknown price 
   const collection = { kind: 'collection', at: at(29), since: at(15), outcome: 'passed', problems: [] };
   const cost = costRecord({ repo: 'o/r', at: at(28), purpose: 'judge', model: 'm', tokens: 12345 });
   const page = report([{ repo: 'o/r', a: look([run(1, { x: 'success' }), cost, collection]) }], { policy, now: Date.parse(at(30)) });
-  assert.match(page, /Runs before 2026-01-15 00:00 UTC may be incomplete/);
+  assert.match(page, /\| o\/r \| \*\*Overdue\*\* \| .* \| 2026-01-15 00:00 \| Unknown \|/);
   assert.match(page, /judge \| m \| 12,345 \| unknown/);
   assert.throws(() => costRecord({ repo: 'o/r', at: at(1), purpose: 'x', model: 'm', tokens: NaN }), /whole tokens/);
+});
+
+test('the initial coverage boundary is visible even when there is no imported history', () => {
+  const c = { kind: 'collection', at: at(30, 11), since: at(15), outcome: 'passed', left: 0, problems: [] };
+  const now = Date.parse(at(30, 12));
+  const page = report([{ repo: 'o/r', a: analyze([run(18, { x: 'success' }), c], { policy, now }) }], { policy, now });
+  assert.match(page, /\| o\/r \| Caught up \| 2026-01-30 11:00 \| 2026-01-30 11:00 \| 2026-01-15 00:00 \| 0 \|/);
+  assert.match(page, /runs before the first full scan may be missing/i);
 });
 
 test('answered problems use the same set of misses as the other report counts', () => {

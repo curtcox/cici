@@ -116,6 +116,9 @@ Finished tasks moved from [TASKS.md](TASKS.md) by `tasklines archive`. Their nam
 - [x] Check that the live collector catches up after backlogs and cooldowns ^collection-catchup needs:js who:claude done:2026-12-30
   The live cronly backfill recorded 300 attempts, then the remaining 127. All 427 matched GitHub. A replay of those same run IDs with a simulated cooldown recovered all 427 attempts and sent no requests while paused.
   Older attempts now get a turn during continuous arrivals, and repeatedly failing attempts yield to other pending work. Oversized scans resume in smaller date ranges. Paused collections retain the last known backlog count until they can list runs again. [Live collection after the scan fix](https://github.com/curtcox/cici/actions/runs/52865967540).
+- [x] Show collection status and unresolved evidence gaps ^collection-report needs:js who:claude done:2026-12-31
+  The report shows freshness, pending runs, and scan boundaries for each repository. Replaying the published cronly history shows 127 pending runs before catch-up and zero after it. A simulated cooldown on the same history shows the retry time and at least 127 pending runs.
+  Older result errors and attempts still missing remain visible. Collections save all recorded problems, and the report lets readers expand the longer lists.
 
 ## For the owner
 

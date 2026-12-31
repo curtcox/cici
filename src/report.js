@@ -164,8 +164,8 @@ function aiUse(repos) {
 const COLLECTION_OVERDUE_MS = DAY / 2;
 
 function collectionStatus(repos, now) {
-  const rows = repos.map(({ repo, a: { collection: c, lastCompleteAt, pendingAttempts } }) => {
-    if (!c) return [text(repo), '**Not collected**', 'None', 'None', 'Unknown'];
+  const rows = repos.map(({ repo, a: { collection: c, lastCompleteAt, completeSince, pendingAttempts } }) => {
+    if (!c) return [text(repo), '**Not collected**', 'None', 'None', 'None', 'Unknown'];
     const paused = Date.parse(c.retryAt) > now;
     const overdue = passed(c) && now - Date.parse(lastCompleteAt) >= COLLECTION_OVERDUE_MS;
     const left = Math.max(c.left ?? 0, pendingAttempts.length);
@@ -176,10 +176,11 @@ function collectionStatus(repos, now) {
     else if (overdue) status = '**Overdue**';
     const lowerBound = c.scan || c.requests === 0 || pendingAttempts.length || c.problems.some(p => /^At least \d+ runs left/.test(p));
     const waiting = left ? `${lowerBound ? 'At least ' : ''}${left}` : passed(c) && !overdue && !paused ? '0' : 'Unknown';
-    return [text(repo), status, dateTime(c.at), lastCompleteAt ? dateTime(lastCompleteAt) : 'None', `${waiting}${c.scan ? ' (history scan in progress)' : ''}`];
+    return [text(repo), status, dateTime(c.at), lastCompleteAt ? dateTime(lastCompleteAt) : 'None',
+      completeSince ? dateTime(completeSince) : 'None', `${waiting}${c.scan ? ' (history scan in progress)' : ''}`];
   });
-  return [...table(['Repository', 'Status', 'Latest attempt (UTC)', 'Last complete scan through (UTC)', 'Pending runs'], rows),
-    'A scan is overdue after 12 hours. Missing evidence is listed below.', ''];
+  return [...table(['Repository', 'Status', 'Latest attempt (UTC)', 'Last full scan through (UTC)', 'First full scan from (UTC)', 'Pending runs'], rows),
+    'A scan is overdue after 12 hours. Runs before the first full scan may be missing. Known gaps are listed below.', ''];
 }
 
 function runReference(repo, run, attempt) {
@@ -196,8 +197,7 @@ function expandable(items, name) {
 
 function gaps(repos) {
   const found = repos.flatMap(({ repo, a }) => {
-    const boundary = !a.collection ? [`- ${a.first ? 'Never collected. Only imported history is available.' : 'No collection recorded.'}`]
-      : a.first && a.completeSince && a.first < a.completeSince ? [`- Runs before ${dateTime(a.completeSince)} UTC may be incomplete.`] : [];
+    const boundary = !a.collection ? [`- ${a.first ? 'Never collected. Only imported history is available.' : 'No collection recorded.'}`] : [];
     const saved = new Set(a.artifactGaps.map(g => g.message));
     const current = (a.collection?.problems ?? []).filter(p => !saved.has(p)).map(p => `- ${text(p, Infinity)}`);
     const attempts = a.pendingAttempts.map(key => {
@@ -209,7 +209,7 @@ function gaps(repos) {
     const items = [...boundary, ...expandable(current, 'collection problem'), ...expandable(attempts, 'pending attempt'), ...expandable(artifacts, 'result gap')];
     return items.length ? [`**${text(repo)}**`, '', ...items, ''] : [];
   });
-  return [...(found.length ? found : ['None known.']), ''];
+  return [...(found.length ? found : ['No specific missing evidence recorded.']), ''];
 }
 
 /** @param {{repo: string, a: object}[]} repos analyses @param {object} policy @param {number} now */
