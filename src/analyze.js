@@ -183,6 +183,22 @@ function asOf(record, now) {
   return record;
 }
 
+function collectionGaps(runs, collections) {
+  const collected = new Set(runs.map(r => r.key));
+  const pendingAttempts = [...new Set(collections.flatMap(c => c.retry ?? []))].filter(key => !collected.has(key));
+  const artifactGaps = runs.flatMap(r => (r.artifactGaps ?? []).map(message => ({ run: r.run, attempt: r.attempt ?? 1, message })));
+  const saved = new Set(artifactGaps.map(g => g.message));
+  // Older collectors logged permanent result gaps only on the collection, without an attempt number.
+  for (const c of collections) for (const message of c.problems ?? []) {
+    const run = /^results of run (\d+): /.exec(message)?.[1];
+    if (run && !saved.has(message)) {
+      artifactGaps.push({ run, message });
+      saved.add(message);
+    }
+  }
+  return { artifactGaps, pendingAttempts };
+}
+
 /** @param {object[]} records one repository's evidence, oldest first */
 export function analyze(records, { policy, now = Date.now() }) {
   const known = records.filter(r => time(r.at) <= now).map(r => asOf(r, now));
@@ -211,7 +227,7 @@ export function analyze(records, { policy, now = Date.now() }) {
     unstable: unstableJobs(recent), repeats: repeats(main, policy), tests: testSummary(past.filter(r => r.kind === 'result'), runs, from),
     runnerMs: recent.reduce((s, r) => s + r.runnerMs, 0), weightedMs: recent.reduce((s, r) => s + r.weightedMs, 0),
     collection: collections.at(-1) ?? null, lastCompleteAt: complete?.coveredAt ?? complete?.at ?? null,
-    artifactGaps: [...new Set(runs.flatMap(r => r.artifactGaps ?? []))],
+    ...collectionGaps(runs, collections),
     // Collection reads every run from this date on. Anything older was imported, and may be incomplete.
     completeSince: collections.find(c => c.outcome === 'passed')?.since ?? null,
     costs: past.filter(r => r.kind === 'cost'),

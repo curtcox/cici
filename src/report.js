@@ -8,7 +8,7 @@ import { proposals, responsePolicy } from './respond.js';
 import { DAY } from './time.js';
 
 /** Names come from other repositories, so nothing in them may act as markup. */
-export const text = s => String(s).replace(/[\r\n]+/g, ' ').slice(0, 160).replace(/[\\`*_{}[\]<>|#~]/g, c => `&#${c.charCodeAt(0)};`);
+export const text = (s, length = 160) => String(s).replace(/[\r\n]+/g, ' ').slice(0, length).replace(/[\\`*_{}[\]<>|#~]/g, c => `&#${c.charCodeAt(0)};`);
 export function duration(ms) {
   if (ms == null) return 'none';
   if (ms < 60_000) return `${Math.round(ms / 100) / 10} s`;
@@ -164,32 +164,50 @@ function aiUse(repos) {
 const COLLECTION_OVERDUE_MS = DAY / 2;
 
 function collectionStatus(repos, now) {
-  const rows = repos.map(({ repo, a: { collection: c, lastCompleteAt } }) => {
+  const rows = repos.map(({ repo, a: { collection: c, lastCompleteAt, pendingAttempts } }) => {
     if (!c) return [text(repo), '**Not collected**', 'None', 'None', 'Unknown'];
     const paused = Date.parse(c.retryAt) > now;
     const overdue = passed(c) && now - Date.parse(lastCompleteAt) >= COLLECTION_OVERDUE_MS;
+    const left = Math.max(c.left ?? 0, pendingAttempts.length);
     let status = 'Caught up';
     if (paused) status = `**Paused** until ${dateTime(c.retryAt)} UTC`;
-    else if (c.left || c.scan) status = '**Falling behind**';
+    else if (left || c.scan) status = '**Falling behind**';
     else if (!passed(c)) status = c.retryAt ? '**Awaiting retry**' : '**Incomplete**';
     else if (overdue) status = '**Overdue**';
-    const lowerBound = c.scan || c.requests === 0 || c.problems.some(p => /^At least \d+ runs left/.test(p));
-    const waiting = c.left ? `${lowerBound ? 'At least ' : ''}${c.left}` : passed(c) && !overdue && !paused ? '0' : 'Unknown';
+    const lowerBound = c.scan || c.requests === 0 || pendingAttempts.length || c.problems.some(p => /^At least \d+ runs left/.test(p));
+    const waiting = left ? `${lowerBound ? 'At least ' : ''}${left}` : passed(c) && !overdue && !paused ? '0' : 'Unknown';
     return [text(repo), status, dateTime(c.at), lastCompleteAt ? dateTime(lastCompleteAt) : 'None', `${waiting}${c.scan ? ' (history scan in progress)' : ''}`];
   });
   return [...table(['Repository', 'Status', 'Latest attempt (UTC)', 'Last complete scan through (UTC)', 'Pending runs'], rows),
     'A scan is overdue after 12 hours. Missing evidence is listed below.', ''];
 }
 
+function runReference(repo, run, attempt) {
+  const label = text(`run ${run}${attempt ? `, attempt ${attempt}` : ''}`);
+  if (!/^\d+$/.test(run) || (attempt && !/^\d+$/.test(attempt))) return label;
+  return `[${label}](https://github.com/${repo}/actions/runs/${run}${attempt ? `/attempts/${attempt}` : ''})`;
+}
+
+function expandable(items, name) {
+  if (items.length <= 5) return items;
+  const more = items.slice(5);
+  return [...items.slice(0, 5), '', '<details>', `<summary>Show ${plural(more.length, `more ${name}`)}</summary>`, '', ...more, '', '</details>', ''];
+}
+
 function gaps(repos) {
   const found = repos.flatMap(({ repo, a }) => {
-    if (!a.collection) return [`- ${text(repo)}: never collected; imported history only`];
-    const start = !a.completeSince ? [`- ${text(repo)}: no collection has finished without problems yet`]
-      : a.first < a.completeSince ? [`- ${text(repo)}: workflow runs complete since ${day(a.completeSince)}. Older history was imported and may lack runs`] : [];
-    const current = new Set(a.collection.problems), olderGaps = a.artifactGaps.filter(p => !current.has(p));
-    const shown = [...current, ...olderGaps.slice(-5)].map(p => `- ${text(repo)}: ${text(p)}`);
-    if (olderGaps.length > 5) shown.push(`- ${text(repo)}: ${plural(olderGaps.length - 5, 'more saved result gap')}`);
-    return [...start, ...shown];
+    const boundary = !a.collection ? [`- ${a.first ? 'Never collected. Only imported history is available.' : 'No collection recorded.'}`]
+      : a.first && a.completeSince && a.first < a.completeSince ? [`- Runs before ${dateTime(a.completeSince)} UTC may be incomplete.`] : [];
+    const saved = new Set(a.artifactGaps.map(g => g.message));
+    const current = (a.collection?.problems ?? []).filter(p => !saved.has(p)).map(p => `- ${text(p, Infinity)}`);
+    const attempts = a.pendingAttempts.map(key => {
+      const [, , , run, attempt] = key.split('/');
+      return `- ${runReference(repo, run, attempt)} still needs collection`;
+    });
+    const artifacts = a.artifactGaps.toReversed().map(({ run, attempt, message }) =>
+      `- ${runReference(repo, run, attempt)} — ${text(message.replace(/^results of run \d+: /, ''), Infinity)}`);
+    const items = [...boundary, ...current, ...expandable(attempts, 'pending attempt'), ...expandable(artifacts, 'result gap')];
+    return items.length ? [`**${text(repo)}**`, '', ...items, ''] : [];
   });
   return [...(found.length ? found : ['None known.']), ''];
 }

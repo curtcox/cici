@@ -144,7 +144,7 @@ test('the page says what is unknown, and markup in names is inert', () => {
   const a = look([run(20, { '<img src=x> [a](b) | c': 'failure' })]);
   const page = report([{ repo: 'o/r', a }], { policy, now: Date.parse(at(30)) });
   assert.ok(!page.includes('<img') && !page.includes('[a](b)'));
-  assert.match(page, /never collected; imported history only/);
+  assert.match(page, /\*\*Not collected\*\*/);
   assert.match(page, /no test results uploaded/);
   assert.match(page, /What was tried, and whether it helped\n\nNo change has been tried\./);
   assert.equal(text('a\nb'), 'a b');
@@ -172,11 +172,35 @@ test('collection status distinguishes pauses, backlogs, fresh and stale evidence
   assert.match(page, /\| o\/expired \| \*\*Awaiting retry\*\* \|/);
 });
 
+test('a recovered collection still shows unresolved attempts and older result gaps', () => {
+  const recovered = run(10, { x: 'success' }, { id: 900 });
+  const first = { ...run(11, { x: 'success' }, { id: 100 }), artifactGaps: ['results of run 100: report expired'] };
+  const retry = { ...run(12, { x: 'success' }, { id: 100, attempt: 2 }), artifactGaps: first.artifactGaps };
+  const warning = {
+    kind: 'collection', at: at(20), since: at(1), outcome: 'error',
+    problems: ['results of run 88: an older artifact expired', '627: temporary error'],
+    retry: ['run/o/r/627/2', recovered.key]
+  };
+  const caughtUp = { kind: 'collection', at: at(30, 10), since: at(1), outcome: 'passed', left: 0, problems: [] };
+  const records = [recovered, first, retry, ...Array.from({ length: 5 }, (_, i) => ({
+    ...run(13 + i, { x: 'success' }, { id: i + 200 }), artifactGaps: [`results of run ${i + 200}: report expired`]
+  })), warning, caughtUp];
+  const now = Date.parse(at(30, 12)), page = report([{ repo: 'o/r', a: analyze(records, { policy, now }) }], { policy, now });
+  assert.match(page, /\| o\/r \| \*\*Falling behind\*\* \| .* \| At least 1 \|/);
+  assert.match(page, /actions\/runs\/627\/attempts\/2\) still needs collection/);
+  assert.doesNotMatch(page, /actions\/runs\/900/);
+  assert.match(page, /actions\/runs\/88\).*an older artifact expired/);
+  assert.match(page, /actions\/runs\/100\/attempts\/1/);
+  assert.match(page, /actions\/runs\/100\/attempts\/2/);
+  assert.match(page, /<summary>Show 3 more result gaps<\/summary>/);
+  assert.doesNotMatch(page, /627: temporary error/);
+});
+
 test('imported history is not called complete, and AI use with an unknown price says so', () => {
   const collection = { kind: 'collection', at: at(29), since: at(15), outcome: 'passed', problems: [] };
   const cost = costRecord({ repo: 'o/r', at: at(28), purpose: 'judge', model: 'm', tokens: 12345 });
   const page = report([{ repo: 'o/r', a: look([run(1, { x: 'success' }), cost, collection]) }], { policy, now: Date.parse(at(30)) });
-  assert.match(page, /complete since 2026-01-15\. Older history/);
+  assert.match(page, /Runs before 2026-01-15 00:00 UTC may be incomplete/);
   assert.match(page, /judge \| m \| 12,345 \| unknown/);
   assert.throws(() => costRecord({ repo: 'o/r', at: at(1), purpose: 'x', model: 'm', tokens: NaN }), /whole tokens/);
 });

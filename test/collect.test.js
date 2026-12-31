@@ -230,7 +230,7 @@ test('an unreadable artifact stays visible after the next collection succeeds', 
   assert.equal((await go(at(3))).outcome, 'passed');
   const now = Date.parse(at(4)), options = { policy, now };
   const page = report([{ repo: 'o/r', a: analyze(s.read('o/r'), options) }], options);
-  assert.match(page, /o\/r: results of run 1: 410/);
+  assert.match(page, /actions\/runs\/1\/attempts\/1\).*410/);
 });
 
 test('stops at once when the API allowance is used up', async t => {
