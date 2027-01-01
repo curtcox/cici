@@ -45,6 +45,8 @@ const HELP = `cici: continuous improvement for continuous integration
 
   cici respond                   record what is wrong, missed or fixed since last time, by policy
   cici tasks [--repo <name>]     the open responses as Tasklines tasks, for TASKS.md
+  cici tell [--dry-run]          report them as tasks to the todospace instance in the config, finish those of problems that
+                                 are gone, and bring back the answers to missed ones. Needs TODOSPACE_ORG, and the dba command
   cici answer <problem>          close a missed problem: --check <the check added> or --why-not <reason>
   cici open                      check out the evidence branch into --store
   cici collect                   collect finished runs of the repos in cici.json
@@ -60,7 +62,7 @@ const text = { type: 'string' }, flag = { type: 'boolean' };
 const options = {
   help: flag, store: text, config: text, repo: text, at: text, model: text, out: text, base: text, full: flag, fresh: flag, explain: flag, background: flag, minutes: text,
   good: text, bad: text, root: text, prompt: text, reply: text, unjudged: flag, to: text, why: text, cases: text, replies: text, prompts: text, transcripts: text, totals: flag,
-  save: text, expect: text, pairs: text, check: text, 'why-not': text, tokens: text, usd: text
+  save: text, expect: text, 'dry-run': flag, pairs: text, check: text, 'why-not': text, tokens: text, usd: text
 };
 const defaults = { store: '.cici', config: 'cici.json', root: '.' };
 
@@ -70,7 +72,7 @@ const TAKES = {
   try: ['argument', 'expect', 'why', 'pairs', 'out'], decide: ['argument', 'to', 'why', 'store', 'config'], bisect: ['argument', 'good', 'bad'],
   judge: ['argument', 'unjudged', 'root', 'repo', 'base', 'prompt', 'reply', 'model', 'store', 'config'], overturn: ['argument', 'to', 'why', 'store', 'config'],
   cases: ['argument', 'out', 'cases', 'replies', 'prompts', 'transcripts', 'totals', 'save', 'model', 'config'],
-  respond: ['store', 'config'], tasks: ['repo', 'store', 'config'], answer: ['argument', 'check', 'why-not', 'store', 'config'],
+  respond: ['store', 'config'], tasks: ['repo', 'store', 'config'], tell: ['dry-run', 'store', 'config'], answer: ['argument', 'check', 'why-not', 'store', 'config'],
   open: ['store'], collect: ['store', 'config'], report: ['at', 'store', 'config'], publish: ['store'], cost: ['argument', 'repo', 'model', 'tokens', 'usd', 'at', 'store', 'config'], policy: ['config']
 };
 const commands = { ...testCommands, ...judgeCommands, ...evidenceCommands };

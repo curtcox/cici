@@ -13,7 +13,7 @@ import { repository, source, tests, until } from './fixture.js';
 
 const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 /** Commands that read or write evidence. */
-const KEEPS = new Set(['decide', 'judge', 'overturn', 'respond', 'tasks', 'answer', 'report', 'cost']);
+const KEEPS = new Set(['decide', 'judge', 'overturn', 'respond', 'tasks', 'tell', 'answer', 'report', 'cost']);
 /** A repository to run cici in. `cici(...)` gives what it printed and its exit code. */
 function setup(t, files = { 'src/a.js': 'export const a = 1;' }, config = {}) {
   const repo = repository(t, files);
@@ -28,7 +28,7 @@ test('a wrong command or option is an error in one line, and help lists every co
   assert.deepEqual([cici('--nope').code, cici('nope').code, cici('constructor').code], [1, 2, 2]);
   assert.match(cici('--nope').err, /^cici: Unknown option '--nope'[^\n]*\n$/);
   const help = cici('--help').out;
-  for (const name of ['test', 'status', 'probe', 'try', 'decide', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
+  for (const name of ['test', 'status', 'probe', 'try', 'decide', 'bisect', 'judge', 'overturn', 'cases', 'respond', 'tasks', 'tell', 'answer', 'open', 'collect', 'report', 'publish', 'cost', 'policy']) assert.match(help, new RegExp(`^  cici ${name}\\b`, 'm'));
 });
 
 test('an option or argument that a command has no use for is refused, and nothing runs', t => {

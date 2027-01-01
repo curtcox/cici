@@ -10,7 +10,7 @@ purpose, and changes meant to make CI faster can be tried and measured. Nothing 
 - [Design](docs/design.md)
 - [Work list](TASKS.md), and [what is finished](TASKS-done.md)
 - [Measuring cronly](docs/cronly.md): what was proposed, and when to stop
-- [Converting todospace](docs/todospace.md): cici has run its tests beside its own CI since 2026-12-30
+- [todospace and cici](docs/todospace.md): cici runs todospace's tests beside its own CI, and todospace gives out cici's work and what cici finds
 - [Letting the judge block](docs/judge-setup.md): what the owner has to set up
 - [Experiments](experiments/README.md): each question about the judge and about running tests, with its answer
 
@@ -81,6 +81,8 @@ Node 22 or later, no dependencies. `cici.json` lists the repositories to measure
     GITHUB_TOKEN=... node src/cli.js collect
     node src/cli.js report
     node src/cli.js policy                     # every setting, its reason, and what would show it is wrong
+
+    node src/cli.js tell                       # findings as tasks at todospace, and answers from there
 
 [Collect](.github/workflows/collect.yml) does this every six hours and after each CI run here. A public repository
 needs no change to be measured. To record its individual tests too, have its CI upload an artifact named

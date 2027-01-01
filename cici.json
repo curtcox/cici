@@ -2,6 +2,14 @@
   "repos": ["curtcox/cici", "curtcox/twistedpear", "curtcox/cronly", "curtcox/todospace"],
   "tests": [{ "name": "unit", "adapter": "node-test", "files": ["test/*.test.js"] }],
   "policies": {},
+  "todospace": {
+    "url": "https://todospace.org",
+    "report": "https://github.com/curtcox/cici/blob/evidence/README.md",
+    "repos": {
+      "curtcox/cici": { "queue": "cici", "needs": ["js"] },
+      "curtcox/todospace": { "queue": "todospace", "needs": ["ts", "tests"] }
+    }
+  },
   "generated": {
     "curtcox/twistedpear": [{
       "files": ["apps/harness-mobile/worklet/worklet.bundle.mjs", "apps/host-desktop/worklet/worklet.bundle"],

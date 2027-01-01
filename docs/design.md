@@ -39,7 +39,7 @@ watched repo                         this repo
 ------------                         ---------
 tests run (no secrets) --results-->  collector --> evidence branch --> report
 candidate branch ------------------> judge -----> lands on main, or sends back
-                                     responder --> tasks in the repo's TASKS.md
+                                     responder --> tasks in the repo's TASKS.md, or its queue at todospace
                                      improver ---> candidate branch, like any other author
 ```
 

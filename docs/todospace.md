@@ -1,4 +1,4 @@
-# Proposal: convert todospace to cici
+# todospace and cici
 
 2026-12-30. todospace is the first repository, besides this one, whose tests cici runs. **Steps 1 and 2 are in place:** the owner agreed to both, and
 cici's job has been on todospace's `main` since 2026-12-30 (`dd82c51`). It is compared with `ci.yml` until 2027-01-13. Step 3 is still to be decided.
@@ -86,3 +86,38 @@ Which steps were skipped isn't recorded for the 153 runs of step 1, because cici
 - **Whether that made cici's step slower can't be told from GitHub's times.** It took 114 to 129 s in the four runs before, and 124 to 185 s in the six after. The same version varies too much from run to run.
   Side by side on one machine, starting most suites twice did cost time, so a full run no longer does that, and [takes 17% less time there](../experiments/2026-12-30-first-batch/README.md).
   todospace has it since `7ca8c1e`. Its first run took 144 s, which says nothing either way.
+
+## cici uses todospace
+
+Since 2027-01-01 it goes both ways. The owner chose that day to keep cici's work list in step with todospace, and to send its findings there.
+
+**The work list.** [TASKS.md](../TASKS.md) is kept in step with the queue `cici` by `todospace sync TASKS.md --queue cici`, with `TASKS.md.sync.json` as the record of what both agreed on.
+An agent asks that queue for work, and reports it there with the commit as evidence. Without a sign-in to todospace, work from TASKS.md as before. todospace's AGENTS.md says how, under Conventions.
+
+**The findings.** `cici tell` reports what was found in cici and todospace as tasks, in the queue of each. `"todospace"` in `cici.json` says which repositories, which queue, and what a worker needs to be able to do.
+
+- **One task for a finding, while it is open.** Nothing is sent again until something changes. If cici loses its record of having reported one, todospace still knows it by its key.
+- **cici finishes the task** when it no longer finds the problem. A test that was repaired stays on cici's list for two weeks, so a worker usually finishes it first.
+- **A missed problem is a question:** a check was added, or no check is worth adding, and why. Whoever answers in todospace has answered cici: the next collection records it as `cici answer` does.
+  A question nobody answers stays open there, also when the report no longer lists it.
+- **Limits.** If a worker finishes a task and the problem comes back while cici still lists it, no second task is made. And what a worker says of a flaky or slow test stays in todospace.
+
+`cici tell --dry-run` says what would be sent. On your own machine it takes `TODOSPACE_ORG`, and `TODOSPACE_DBA`, the dba profile that `todospace sign-in` made.
+
+### What the owner sets up
+
+Until then the collection leaves this step out, and nothing else about it changes. No secret is stored anywhere.
+
+1. Let cici's collection sign in, and nothing else. The policy is for `collect.yml` on `main` of this repository, and for reporting and finishing tasks in two queues. In a checkout of this repository, on a device that may ask for it:
+
+   ```bash
+   dba workload policies add --file docs/todospace-policy.json
+   ```
+
+   Approve it at devicebasedauth.org. It prints an id, `wtp_…`.
+2. In this repository's Settings, Secrets and variables, Actions, Variables, add `TODOSPACE_POLICY` with that id, and `TODOSPACE_ORG` with `org_01MAR0WE8JT7BSCMB33D6CRAVC`.
+
+To stop it, delete either variable, or the policy. Each new task costs the organization todospace's price for one, and each collection a few calls.
+
+Checked on 2027-01-01 with this repository's evidence and a todospace on one machine: 20 findings became 20 tasks, a second run sent nothing, an answer there came back here, and one given here finished its question there.
+**Not tried yet:** signing in from GitHub Actions.

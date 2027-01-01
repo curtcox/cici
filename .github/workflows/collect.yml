@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write
   actions: read
+  id-token: write # only to sign in to todospace, which the trust policy limits to this file on main
 concurrency:
   group: evidence
   cancel-in-progress: false
@@ -48,5 +49,20 @@ jobs:
       - if: always() && steps.collect.outcome != 'skipped'
         run: node .judge/src/cli.js judge main --unjudged --root . --repo curtcox/cici --store .cici --config .judge/cici.json
       # A failed collection is evidence too, so report and publish it.
-      - if: always() && steps.collect.outcome != 'skipped'
-        run: node src/cli.js respond && node src/cli.js report && node src/cli.js publish
+      - id: respond
+        if: always() && steps.collect.outcome != 'skipped'
+        run: node src/cli.js respond
+      # Findings as tasks at todospace, and answers from there. Left out until the owner has set both variables: docs/todospace.md.
+      # No secret is stored: devicebasedauth.org takes GitHub's own word for which workflow this is.
+      - id: sign-in
+        if: always() && steps.respond.outcome == 'success' && vars.TODOSPACE_POLICY != '' && vars.TODOSPACE_ORG != ''
+        uses: curtcox/dba-actions/setup-dba@78c367c8e8ddd91cf8c1a21e4b17404bd1dacb66
+        with:
+          policy: ${{ vars.TODOSPACE_POLICY }}
+      - if: always() && steps.sign-in.outcome == 'success'
+        run: node src/cli.js tell
+        env:
+          TODOSPACE_ORG: ${{ vars.TODOSPACE_ORG }}
+      # Also when todospace could not be reached: what was reported before that is kept, and the next collection goes on from there.
+      - if: always() && steps.respond.outcome == 'success'
+        run: node src/cli.js report && node src/cli.js publish

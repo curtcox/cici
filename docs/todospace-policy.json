@@ -1,0 +1,16 @@
+{
+  "kind": "github",
+  "name": "cici's collection, at todospace",
+  "match": {
+    "repository_id": "1511502806",
+    "repository_owner_id": "353568",
+    "ref": ["refs/heads/main"],
+    "workflow_ref": ".github/workflows/collect.yml"
+  },
+  "aud": ["todospace.org"],
+  "grants": [
+    { "actions": ["todospace:tasks:report", "todospace:work:report"], "resources": ["queue:org_01MAR0WE8JT7BSCMB33D6CRAVC/cici", "queue:org_01MAR0WE8JT7BSCMB33D6CRAVC/todospace"] },
+    { "actions": ["todospace:tasks:read"], "resources": ["org:org_01MAR0WE8JT7BSCMB33D6CRAVC"] }
+  ],
+  "token_lifetime_s": 900
+}

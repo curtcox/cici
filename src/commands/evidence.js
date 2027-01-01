@@ -15,6 +15,7 @@ import { openResponses } from '../quiet.js';
 import { costRecord } from '../records.js';
 import { report as render } from '../report.js';
 import { currentFindings, respond as respondTo } from '../respond.js';
+import { tell as tellTodospace, todospace } from '../todospace.js';
 
 export function respond({ config, store }) {
   const { repos, policy, responses } = config(), evidence = store(), now = Date.now();
@@ -38,6 +39,21 @@ export function tasks({ values, config, store }) {
     for (const r of onePerCause(values.repo ? [...act, ...wait] : act, a.red)) console.log(`- [ ] ${r.action === 'now' ? '(A) ' : ''}${repo}: ${line(r.finding)}: ${line(r.subject)}\n  ${line(r.detail)}. ${responses[r.finding].do}.`);
     if (!values.repo && wait.length) console.error(`${repo} is quiet: ${wait.length} left out. --repo ${repo} lists them`);
   }
+}
+
+/** Reports what was found to todospace, and brings back answers. What one call could not do is an error, after all that the others did is kept. */
+export async function tell({ values, config, store }) {
+  const { policy, responses, todospace: settings } = config(), evidence = store(), now = Date.now(), dryRun = values['dry-run'] ?? false;
+  if (!settings) throw new Error('cici.json has no "todospace", so there is nowhere to report to');
+  const call = todospace(settings), failed = [];
+  for (const repo of Object.keys(settings.repos)) {
+    const records = evidence.read(repo);
+    const { records: changed, lines, problems } = await tellTodospace({ repo, records, analysis: analyze(records, { policy, now }), settings, responses, policy, now, call, dryRun });
+    evidence.write(changed);
+    for (const line of lines) console.log(line);
+    failed.push(...problems);
+  }
+  if (failed.length) throw new Error(failed.join('\ncici: '));
 }
 
 export function answer({ values, argument, config, store }) {

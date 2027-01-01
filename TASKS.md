@@ -4,6 +4,8 @@ The work list for this repository, in
 [Tasklines](https://github.com/curtcox/todo/blob/82743030a7407ae35a89abcde853a261e8251a09134b2a2c74a07f55ff42eede/docs/formats/tasklines.md).
 Design: [docs/design.md](docs/design.md).
 
+[todospace](https://github.com/curtcox/todospace) gives this work out, from its queue `cici`, and this file is kept in step with it: [docs/todospace.md](docs/todospace.md#cici-uses-todospace).
+
 - @curt Owner can:decide,secrets
 - @claude Coding agent can:js,docs
 
@@ -61,7 +63,16 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
   flaky, which is ordinary work. The run's uploaded results say which it was.
   A job whose failing tests all passed again is flaky: neither red nor a missed problem (src/flakes.js; docs/design.md has the rule). Checked on todospace's dd82c51, and on cici's own flake of 2026-12-26, which had been counted as a missed problem.
 
+- [ ] Report what cici finds to todospace, and take the answers back ^tell-todospace needs:js,docs who:claude
+  The owner chose on 2027-01-01, asked in a session: cici's work list and its findings both go to todospace.
+  A finding in cici or todospace becomes a task in that repository's queue, and is finished there when cici no longer finds it. A missed problem asks for the check that would have caught it, or why there
+  is none, and the answer comes back as what `cici answer` records. Nothing is sent until the owner has set it up.
+- [ ] See the first findings go from a scheduled collection to todospace, and an answer come back ^tell-live after:tell-todospace,tell-policy needs:js who:claude
+
 ## For the owner
+
+- [ ] Let cici's collection sign in to todospace, with a trust policy at devicebasedauth.org ^tell-policy after:tell-todospace needs:secrets who:curt
+  Steps: docs/todospace.md, What the owner sets up. Until then the collection leaves that step out.
 
 - [x] Decide whether todospace goes on to step 2, running cici beside its tests ^todospace-decide needs:decide who:curt done:2026-12-30
   The proposal: docs/todospace.md. The owner chose: yes, step 2.

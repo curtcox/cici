@@ -42,6 +42,6 @@ export function onePerCause(responses, red) {
     if (group.length === 1) return group[0];
     const { what, since, who } = together(group.map(r => ({ ...jobOf(r), name: r.subject })));
     // A job that was red before has an older response. The newest is the one that this cause opened.
-    return { ...group.toSorted((a, b) => (jobOf(a).since < jobOf(b).since ? 1 : -1))[0], subject: what, detail: `failing there since ${since.slice(0, 10)}: ${who}` };
+    return { ...group.toSorted((a, b) => (jobOf(a).since < jobOf(b).since ? 1 : -1))[0], subject: what, detail: `failing there since ${since.slice(0, 10)}: ${who}`, group };
   });
 }
