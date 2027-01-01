@@ -81,6 +81,9 @@ Which steps were skipped isn't recorded for the 153 runs of step 1, because cici
 - **What it found first:** on the first commit on `main`, `ci.yml` passed, and cici's job failed for two tests that then passed twice. One, in `worker/test/limits.test.ts`, writes to disk
   600 times or more, which takes half a second, or six where something else keeps the disk busy, and Vitest allows five. The other, in `e2e/tests/docs.spec.ts`, read an example from the page before the
   page knew that it is in local mode. Both could fail `ci.yml` too, and with it a deployment. Both were reproduced and repaired the same day.
+- **By 2027-01-01, 37 commits on `main` had been run by both.** cici passed none whose tests failed in `ci.yml`. It failed four that `ci.yml` passed, each for flaky tests: the two above, and three more.
+  One of those looked for a name that a random id can spell. The other two ran out of Vitest's five seconds, and cici's times showed that any of the Worker's tests could: ones that take 0.1 to 0.2 s at the
+  median had taken 3 to 5 s. So todospace now sets that limit once, for all of them (`17d3957`, on a branch until it is merged).
 - **Since `bab16a1`, later that day, cici runs Vitest and Playwright in each package itself,** instead of a command for each. All tests still run, the ones a push could break first, so the
   report shows whether the others were needed. Tests are named from the top folder now, so their history starts again there.
 - **Whether that made cici's step slower can't be told from GitHub's times.** It took 114 to 129 s in the four runs before, and 124 to 185 s in the six after. The same version varies too much from run to run.

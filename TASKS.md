@@ -63,10 +63,12 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
   flaky, which is ordinary work. The run's uploaded results say which it was.
   A job whose failing tests all passed again is flaky: neither red nor a missed problem (src/flakes.js; docs/design.md has the rule). Checked on todospace's dd82c51, and on cici's own flake of 2026-12-26, which had been counted as a missed problem.
 
-- [ ] Report what cici finds to todospace, and take the answers back ^tell-todospace needs:js,docs who:claude
+- [x] Report what cici finds to todospace, and take the answers back ^tell-todospace needs:js,docs who:claude done:2027-01-01
   The owner chose on 2027-01-01, asked in a session: cici's work list and its findings both go to todospace.
   A finding in cici or todospace becomes a task in that repository's queue, and is finished there when cici no longer finds it. A missed problem asks for the check that would have caught it, or why there
   is none, and the answer comes back as what `cici answer` records. Nothing is sent until the owner has set it up.
+  Done: cici tell, src/todospace.js, and a step in the Collect workflow that waits for the owner (^tell-policy). On the branch claude/exciting-heisenberg-4sg1qk, not on main yet. Checked: 222 tests; the whole loop against a local todospace; and from this session against the live one, where 20 findings became 20 tasks, a second run sent nothing, and 14 were settled. Not tried: signing in from GitHub Actions (^tell-live).
+  url https://github.com/curtcox/cici/commit/0ba4b95514bc63fbaffed2bf0507abee08b296b20ca87a7f0c46032125e0b576
 - [ ] See the first findings go from a scheduled collection to todospace, and an answer come back ^tell-live after:tell-todospace,tell-policy needs:js who:claude
 
 ## For the owner
