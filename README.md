@@ -22,6 +22,11 @@ purpose, and changes meant to make CI faster can be tried and measured. Nothing 
     node src/cli.js probe                # look for flaky, order-dependent, colliding and slow tests
     node src/cli.js bisect "<test>" --good <commit>
 
+To run the tests your changes could break before each push, about 10 seconds, turn on [the hook](.githooks/pre-push) once in each clone.
+`git push --no-verify` goes without it.
+
+    git config core.hooksPath .githooks
+
 `cici.json` says how to run the tests. Adapters: `node-test`, `vitest`, `playwright`, and `command` for anything else,
 which can write JUnit XML to `$CICI_JUNIT`.
 

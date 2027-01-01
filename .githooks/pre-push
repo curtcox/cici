@@ -1,0 +1,12 @@
+#!/bin/sh
+# Before a push: the tests that what you changed could break, and the task files. About 10 seconds. CI runs everything.
+# Turn it on once in a clone: git config core.hooksPath .githooks. Push without it: git push --no-verify
+pushes=
+while read -r _ sha _; do case $sha in *[!0]*) pushes=1 ;; esac; done
+[ "$pushes" ] || exit 0 # only deletes branches
+# Git may name this repository in the environment, and the tests make repositories of their own.
+unset $(git rev-parse --local-env-vars)
+[ -z "$(git status --porcelain)" ] || echo 'pre-push: there are changes that are not committed. They are checked too, and are not pushed.' >&2
+node src/cli.js test && npx --yes github:curtcox/todo#82743030a7407ae35a89abcde853a261e8251a09134b2a2c74a07f55ff42eede check --strict TASKS.md TASKS-done.md && exit 0
+echo 'pre-push: not pushed. See above, or push anyway with git push --no-verify' >&2
+exit 1
