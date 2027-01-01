@@ -83,7 +83,7 @@ Which steps were skipped isn't recorded for the 153 runs of step 1, because cici
   page knew that it is in local mode. Both could fail `ci.yml` too, and with it a deployment. Both were reproduced and repaired the same day.
 - **By 2027-01-01, 37 commits on `main` had been run by both.** cici passed none whose tests failed in `ci.yml`. It failed four that `ci.yml` passed, each for flaky tests: the two above, and three more.
   One of those looked for a name that a random id can spell. The other two ran out of Vitest's five seconds, and cici's times showed that any of the Worker's tests could: ones that take 0.1 to 0.2 s at the
-  median had taken 3 to 5 s. So todospace now sets that limit once, for all of them (`17d3957`, on a branch until it is merged).
+  median had taken 3 to 5 s. So todospace now sets that limit once, for all of them (`17d3957`, on `main` since 2027-01-01).
 - **Since `bab16a1`, later that day, cici runs Vitest and Playwright in each package itself,** instead of a command for each. All tests still run, the ones a push could break first, so the
   report shows whether the others were needed. Tests are named from the top folder now, so their history starts again there.
 - **Whether that made cici's step slower can't be told from GitHub's times.** It took 114 to 129 s in the four runs before, and 124 to 185 s in the six after. The same version varies too much from run to run.
@@ -109,9 +109,9 @@ An agent asks that queue for work, and reports it there with the commit as evide
 
 ### What the owner sets up
 
-Until then the collection leaves this step out, and nothing else about it changes. No secret is stored anywhere.
+Done on 2027-01-01. Without it the collection leaves this step out, and nothing else about it changes. No secret is stored anywhere.
 
-1. Let cici's collection sign in, and nothing else. The policy is for `collect.yml` on `main` of this repository, and for reporting and finishing tasks in two queues. In a checkout of this repository, on a device that may ask for it:
+1. Let cici's collection sign in, and nothing else. The policy is for `collect.yml` on `main` of this repository, and for reporting and finishing tasks in two queues. In a checkout of this repository, on a device that may ask for it (`dba:workload:write`):
 
    ```bash
    dba workload policies add --file docs/todospace-policy.json
@@ -123,4 +123,5 @@ Until then the collection leaves this step out, and nothing else about it change
 To stop it, delete either variable, or the policy. Each new task costs the organization todospace's price for one, and each collection a few calls.
 
 Checked on 2027-01-01 with this repository's evidence and a todospace on one machine: 20 findings became 20 tasks, a second run sent nothing, an answer there came back here, and one given here finished its question there.
-**Not tried yet:** signing in from GitHub Actions.
+**On GitHub since the same day.** The owner approved the policy and both variables are set. The first collection signed in and reported the same 20 findings. They were the 20 tasks that were there already, finished and
+cancelled ones too, so none was added. The second brought back the answers to 11 missed problems.

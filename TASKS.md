@@ -69,12 +69,15 @@ twistedpear is only read to find these. Nothing is repaired or converted there: 
   is none, and the answer comes back as what `cici answer` records. Nothing is sent until the owner has set it up.
   Done: cici tell, src/todospace.js, and a step in the Collect workflow that waits for the owner (^tell-policy). On the branch claude/exciting-heisenberg-4sg1qk, not on main yet. Checked: 222 tests; the whole loop against a local todospace; and from this session against the live one, where 20 findings became 20 tasks, a second run sent nothing, and 14 were settled. Not tried: signing in from GitHub Actions (^tell-live).
   url https://github.com/curtcox/cici/commit/0ba4b95514bc63fbaffed2bf0507abee08b296b20ca87a7f0c46032125e0b576
-- [ ] See the first findings go from a scheduled collection to todospace, and an answer come back ^tell-live after:tell-todospace,tell-policy needs:js who:claude
+- [x] See the first findings go from a scheduled collection to todospace, and an answer come back ^tell-live after:tell-todospace,tell-policy needs:js who:claude done:2027-01-01
+  Done: Two runs of the Collect workflow on main, started by hand on 2027-01-01; the schedule starts the same workflow. The first signed in from GitHub Actions and reported 20 findings, which were the 20 tasks that were there already, finished and cancelled ones too: none was added or changed. The second brought back the answers to 11 missed problems, 2 here and 9 in todospace, and changed nothing at todospace.
+  url https://github.com/curtcox/cici/actions/runs/53081626128, url https://github.com/curtcox/cici/actions/runs/53081735099
 
 ## For the owner
 
-- [ ] Let cici's collection sign in to todospace, with a trust policy at devicebasedauth.org ^tell-policy after:tell-todospace needs:secrets who:curt
+- [x] Let cici's collection sign in to todospace, with a trust policy at devicebasedauth.org ^tell-policy after:tell-todospace needs:secrets who:curt done:2027-01-01
   Steps: docs/todospace.md, What the owner sets up. Until then the collection leaves that step out.
+  Done: The owner approved the policy at devicebasedauth.org on 2027-01-01: wtp_NPTD90X51XTD0JG9, as docs/todospace-policy.json has it. Both variables are set in this repository. The policy was asked for with a credential of its own that lasts an hour (dba:workload:read and dba:workload:write), since no sign-in on the machine could ask for one.
 
 - [x] Decide whether todospace goes on to step 2, running cici beside its tests ^todospace-decide needs:decide who:curt done:2026-12-30
   The proposal: docs/todospace.md. The owner chose: yes, step 2.
