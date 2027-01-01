@@ -1,6 +1,6 @@
 # CI report
 
-Report generated 2027-01-01 03:22 UTC. "Recent" means the last 14 days.
+Report generated 2027-01-01 03:23 UTC. "Recent" means the last 14 days.
 
 **0 of 11 workflows red.** 0 measures better, 2 worse, 4 the same, 16 with too few runs to say. Not counting one quiet repository.
 
@@ -8,10 +8,10 @@ Report generated 2027-01-01 03:22 UTC. "Recent" means the last 14 days.
 
 | Repository | Status | Latest attempt (UTC) | Last full scan through (UTC) | First full scan from (UTC) | Pending runs |
 |---|---|---|---|---|---|
-| curtcox/cici | Caught up | 2027-01-01 03:22 | 2027-01-01 03:22 | 2026-11-25 16:05 | 0 |
-| curtcox/twistedpear | Caught up | 2027-01-01 03:22 | 2027-01-01 03:22 | 2026-11-25 16:06 | 0 |
-| curtcox/cronly | Caught up | 2027-01-01 03:22 | 2027-01-01 03:22 | 2026-11-30 14:29 | 0 |
-| curtcox/todospace | Caught up | 2027-01-01 03:22 | 2027-01-01 03:22 | 2026-11-30 15:14 | 0 |
+| curtcox/cici | Caught up | 2027-01-01 03:23 | 2027-01-01 03:23 | 2026-11-25 16:05 | 0 |
+| curtcox/twistedpear | Caught up | 2027-01-01 03:23 | 2027-01-01 03:23 | 2026-11-25 16:06 | 0 |
+| curtcox/cronly | Caught up | 2027-01-01 03:23 | 2027-01-01 03:23 | 2026-11-30 14:29 | 0 |
+| curtcox/todospace | Caught up | 2027-01-01 03:23 | 2027-01-01 03:23 | 2026-11-30 15:14 | 0 |
 
 A scan is overdue after 12 hours. Runs before the first full scan may be missing. Known gaps are listed below.
 
@@ -119,7 +119,7 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 339 | 18 s | 22 s | 0% | 3 h | 3 h |
+| curtcox/cici | 340 | 18 s | 22 s | 0% | 3 h | 3 h |
 | curtcox/twistedpear | 32 | 1.9 min | none | 100% | 68 h | 117 h |
 | curtcox/cronly | 291 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 237 | 1.2 min | 2.9 min | 0% | 12 h | 12 h |
@@ -146,10 +146,10 @@ Time to a full answer runs from a push to `main` until the last workflow finishe
 
 | Repo | Recent | Ever recorded | Median time unnoticed, at least | Longest | Answered |
 |---|---|---|---|---|---|
-| curtcox/cici | 4 | 4 | 19 s | 21 s | 2 |
+| curtcox/cici | 4 | 4 | 19 s | 21 s | 4 |
 | curtcox/twistedpear | 0 | 61 | 2.7 min | 1 h | 0 |
 | curtcox/cronly | 2 | 5 | 2.6 min | 3 min | 2 |
-| curtcox/todospace | 9 | 9 | 55 s | 4.5 min | 0 |
+| curtcox/todospace | 9 | 9 | 55 s | 4.5 min | 9 |
 
 Counted once per commit after which a job stopped passing. The time starts when CI first saw the commit.
 
