@@ -1,0 +1,1 @@
+{"schema":1,"kind":"collection","repo":"curtcox/cronly","at":"2027-01-01T00:45:57.746Z","key":"collection/curtcox/cronly/2027-01-01T00:45:57.746Z","outcome":"passed","since":"2026-11-30T14:24:35.351Z","added":6,"left":0,"requests":18,"problems":[],"rateLimit":{"limit":5000,"remaining":4985,"resetAt":1798767944000},"rateScope":"curtcox/cici"}

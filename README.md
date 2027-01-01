@@ -1,6 +1,6 @@
 # CI report
 
-Report generated 2026-12-31 18:28 UTC. "Recent" means the last 14 days.
+Report generated 2027-01-01 00:46 UTC. "Recent" means the last 14 days.
 
 **0 of 11 workflows red.** 0 measures better, 2 worse, 4 the same, 16 with too few runs to say. Not counting one quiet repository.
 
@@ -8,10 +8,10 @@ Report generated 2026-12-31 18:28 UTC. "Recent" means the last 14 days.
 
 | Repository | Status | Latest attempt (UTC) | Last full scan through (UTC) | First full scan from (UTC) | Pending runs |
 |---|---|---|---|---|---|
-| curtcox/cici | Caught up | 2026-12-31 18:27 | 2026-12-31 18:27 | 2026-11-25 16:05 | 0 |
-| curtcox/twistedpear | Caught up | 2026-12-31 18:28 | 2026-12-31 18:28 | 2026-11-25 16:06 | 0 |
-| curtcox/cronly | Caught up | 2026-12-31 18:28 | 2026-12-31 18:28 | 2026-11-30 14:29 | 0 |
-| curtcox/todospace | Caught up | 2026-12-31 18:28 | 2026-12-31 18:28 | 2026-11-30 15:14 | 0 |
+| curtcox/cici | Caught up | 2027-01-01 00:45 | 2027-01-01 00:45 | 2026-11-25 16:05 | 0 |
+| curtcox/twistedpear | Caught up | 2027-01-01 00:45 | 2027-01-01 00:45 | 2026-11-25 16:06 | 0 |
+| curtcox/cronly | Caught up | 2027-01-01 00:45 | 2027-01-01 00:45 | 2026-11-30 14:29 | 0 |
+| curtcox/todospace | Caught up | 2027-01-01 00:46 | 2027-01-01 00:46 | 2026-11-30 15:14 | 0 |
 
 A scan is overdue after 12 hours. Runs before the first full scan may be missing. Known gaps are listed below.
 
@@ -119,9 +119,9 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 335 | 18 s | 22 s | 0% | 3 h | 3 h |
+| curtcox/cici | 336 | 18 s | 22 s | 0% | 3 h | 3 h |
 | curtcox/twistedpear | 32 | 1.9 min | none | 100% | 68 h | 117 h |
-| curtcox/cronly | 285 | 2.4 min | 3 min | 1% | 9 h | 9 h |
+| curtcox/cronly | 291 | 2.4 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 233 | 1.2 min | 2.9 min | 0% | 12 h | 12 h |
 
 Time to a full answer runs from a push to `main` until the last workflow finishes its first attempt. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
