@@ -1,6 +1,6 @@
 # CI report
 
-Report generated 2027-01-01 06:36 UTC. "Recent" means the last 14 days.
+Report generated 2027-01-01 12:31 UTC. "Recent" means the last 14 days.
 
 **0 of 11 workflows red.** 0 measures better, 2 worse, 4 the same, 16 with too few runs to say. Not counting one quiet repository.
 
@@ -8,10 +8,10 @@ Report generated 2027-01-01 06:36 UTC. "Recent" means the last 14 days.
 
 | Repository | Status | Latest attempt (UTC) | Last full scan through (UTC) | First full scan from (UTC) | Pending runs |
 |---|---|---|---|---|---|
-| curtcox/cici | Caught up | 2027-01-01 06:35 | 2027-01-01 06:35 | 2026-11-25 16:05 | 0 |
-| curtcox/twistedpear | Caught up | 2027-01-01 06:35 | 2027-01-01 06:35 | 2026-11-25 16:06 | 0 |
-| curtcox/cronly | Caught up | 2027-01-01 06:35 | 2027-01-01 06:35 | 2026-11-30 14:29 | 0 |
-| curtcox/todospace | Caught up | 2027-01-01 06:36 | 2027-01-01 06:36 | 2026-11-30 15:14 | 0 |
+| curtcox/cici | Caught up | 2027-01-01 12:31 | 2027-01-01 12:31 | 2026-11-25 16:05 | 0 |
+| curtcox/twistedpear | Caught up | 2027-01-01 12:31 | 2027-01-01 12:31 | 2026-11-25 16:06 | 0 |
+| curtcox/cronly | Caught up | 2027-01-01 12:31 | 2027-01-01 12:31 | 2026-11-30 14:29 | 0 |
+| curtcox/todospace | Caught up | 2027-01-01 12:31 | 2027-01-01 12:31 | 2026-11-30 15:14 | 0 |
 
 A scan is overdue after 12 hours. Runs before the first full scan may be missing. Known gaps are listed below.
 
@@ -21,12 +21,10 @@ No specific missing evidence recorded.
 
 ## What to do
 
-- **Now:** curtcox/twistedpear, red. Fix it before other work:
-  - Nightly: resource-interop-100mb (failing since 2026-12-31, at "Run INTEROP=1 npm run test:interop -- --testNamePattern="Resource transfer"")
 - curtcox/twistedpear, repeats. Skip it when nothing changed, and check outside inputs separately:
-  - CI telemetry (40 runs of 4b679e44)
+  - CI telemetry (41 runs of 4b679e44)
   - CodeQL nightly (18 runs of 4b679e44)
-  - Nightly (124 runs of 4b679e44)
+  - Nightly (125 runs of 4b679e44)
 - curtcox/cici, slow. Make it faster without checking less:
   - test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (takes 2547 ms)
   - test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (takes 1346 ms)
@@ -45,9 +43,9 @@ No specific missing evidence recorded.
   - worker/test/public.test.ts &#62; the page anyone may read &#62; has the tasks, and nothing of who does them or how (failed on 1 commit where it also passed, last on 2026-12-31)
   - and 1 more
 
-**curtcox/twistedpear is quiet.** Its last new commit was on 2026-08-28, so 12 findings wait until someone works on it again. 201 runs since then took 624 h of runner time.
+**curtcox/twistedpear is quiet.** Its last new commit was on 2026-08-28, so 12 findings wait until someone works on it again. 203 runs since then took 629 h of runner time.
 
-43 findings resolved so far, in 16.9 min at the median.
+44 findings resolved so far, in 16.9 min at the median.
 
 ## What is red
 
@@ -55,12 +53,11 @@ Nothing is red.
 
 **In quiet repositories:**
 
-**curtcox/twistedpear: Nightly** has failed 165 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2026-12-31.
+**curtcox/twistedpear: Nightly** has failed 166 runs in a row since 2026-07-18, and has never passed in the recorded history. It last ran on 2027-01-01.
 
-- ios-sim: **always red**, 135 failures in a row since 2026-08-18, now at "Run bash conformance/ios-sim/ci-required.sh" since 2026-08-21, and before that at "Run npm ci"
-- Nightly gate — Dependency advisory scan: **always red**, 120 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
+- ios-sim: **always red**, 136 failures in a row since 2026-08-18, now at "Run bash conformance/ios-sim/ci-required.sh" since 2026-08-21, and before that at "Run npm ci"
+- Nightly gate — Dependency advisory scan: **always red**, 121 failures in a row since 2026-09-02, at "Run node scripts/checks/run.mjs --tier=nightly --only=audit"
 - Nightly gate — Protocol mutation score: **always red**, 5 failures in a row since 2026-08-16, now at "Run npm ci" since 2026-08-18, and before that at "Run node scripts/checks/run.mjs --tier=nightly --only=mutation"
-- resource-interop-100mb: 1 failure since 2026-12-31, at "Run INTEROP=1 npm run test:interop -- --testNamePattern="Resource transfer""
 
 **curtcox/twistedpear: CodeQL nightly** has failed 20 runs in a row since 2026-08-17. It last ran on 2026-12-28.
 
@@ -84,7 +81,7 @@ Nothing is red.
 |---|---|---|---|---|---|
 | curtcox/twistedpear | Nightly | time | 3 h | 3 h | same |
 | curtcox/twistedpear | Nightly | pass rate | 0% | 0% | same |
-| curtcox/twistedpear | CI telemetry | time | 30 s | 35.5 s | **worse** |
+| curtcox/twistedpear | CI telemetry | time | 30 s | 35 s | **worse** |
 | curtcox/twistedpear | CI telemetry | pass rate | 100% | 100% | same |
 | curtcox/cronly | Deploy production | time | 2.7 min | 3 min | **worse** |
 | curtcox/cronly | Deploy production | pass rate | 96% | 95% | same |
@@ -109,10 +106,10 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 343 | 18 s | 22 s | 0% | 3 h | 3 h |
-| curtcox/twistedpear | 31 | 1.9 min | none | 100% | 64 h | 109 h |
+| curtcox/cici | 344 | 18 s | 22 s | 0% | 3 h | 3 h |
+| curtcox/twistedpear | 32 | 1.9 min | none | 100% | 68 h | 118 h |
 | curtcox/cronly | 291 | 2.4 min | 3 min | 1% | 9 h | 9 h |
-| curtcox/todospace | 241 | 1.2 min | 2.9 min | 0% | 13 h | 13 h |
+| curtcox/todospace | 243 | 1.2 min | 2.9 min | 0% | 13 h | 13 h |
 
 Time to a full answer runs from a push to `main` until the last workflow finishes its first attempt. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
 
@@ -123,14 +120,14 @@ Time to a full answer runs from a push to `main` until the last workflow finishe
 | curtcox/cici | 221 passed | test/background.test.js &#62; a newer background run replaces the older one | test/probe.test.js &#62; finds planted flaky, slow and order-dependent tests, names the cause, and leaves honest ones alone (2.5 s)<br>test/package.test.js &#62; the installed package has every file it needs, and not the cases (1.8 s)<br>test/cli.test.js &#62; status is a yes only for a finished run; bisect and probe say what they found (1.6 s) |
 | curtcox/twistedpear | no test results uploaded | unknown | unknown |
 | curtcox/cronly | no test results uploaded | unknown | unknown |
-| curtcox/todospace | 1275 passed | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares<br>worker/test/limits.test.ts &#62; one organization &#62; holds only so many calls and streams for one caller<br>worker/test/public.test.ts &#62; the page anyone may read &#62; has the tasks, and nothing of who does them or how<br>worker/test/billing.test.ts &#62; what a call costs &#62; is charged to the payer by member and kind, and settled for what was spent | worker/test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>e2e/tests/sync.spec.ts &#62; keeps a file and an organization in step (5.7 s)<br>worker/test/mcp-listen.test.ts &#62; subscriptions/listen &#62; says when a watched resource changes, and ends for someone removed (4.2 s) |
+| curtcox/todospace | 1285 passed | e2e &#62; docs.spec.ts &#62; the commands it shows work as they are, here in local mode<br>worker &#62; test/limits.test.ts &#62; call rates &#62; are Cloudflare's to keep, with the bindings the configuration declares<br>worker/test/limits.test.ts &#62; one organization &#62; holds only so many calls and streams for one caller<br>worker/test/public.test.ts &#62; the page anyone may read &#62; has the tasks, and nothing of who does them or how<br>worker/test/billing.test.ts &#62; what a call costs &#62; is charged to the payer by member and kind, and settled for what was spent | worker/test/mcp-wait.test.ts &#62; a held ask&#95;for&#95;work &#62; tells a client that asked how long it has waited (6.1 s)<br>e2e/tests/sync.spec.ts &#62; keeps a file and an organization in step (5.9 s)<br>worker/test/mcp-listen.test.ts &#62; subscriptions/listen &#62; says when a watched resource changes, and ends for someone removed (4.1 s) |
 
 | Repo | Independent tests | Not yet probed | Test files left out by selection | Selection checked | Selection missed |
 |---|---|---|---|---|---|
 | curtcox/cici | 102 of 102 | 0 files | 5% | 116 full runs | 0 times |
 | curtcox/twistedpear | unknown | all | not used | not used | unknown |
 | curtcox/cronly | unknown | all | not used | not used | unknown |
-| curtcox/todospace | unknown | all | 22% | 27 full runs | 0 times |
+| curtcox/todospace | unknown | all | 22% | 28 full runs | 0 times |
 
 ## Problems that reached the default branch
 
@@ -161,7 +158,7 @@ The judge only reports. "Purpose not judged" means no AI reviewer was set up, so
 
 | Repo | Workflow | Job | Failed | Commits |
 |---|---|---|---|---|
-| curtcox/twistedpear | Nightly | resource-interop-100mb | 1 of 13 | 1 |
+| curtcox/twistedpear | Nightly | resource-interop-100mb | 1 of 14 | 1 |
 | curtcox/cronly | Deploy production | deploy | 3 of 6 | 3 |
 | curtcox/todospace | ci | deploy | 1 of 2 | 1 |
 
@@ -174,10 +171,10 @@ Either the job is flaky, or it depends on something outside the repo.
 | curtcox/cici | Collect | `3a91d83b` | 10 | 2.7 min | 2026-12-28 to 2026-12-30 |
 | curtcox/cici | Collect | `00e41c24` | 4 | 1.9 min | 2026-12-31 to 2026-12-31 |
 | curtcox/cici | Collect | `f5971fd9` | 5 | 1.1 min | 2026-12-26 to 2026-12-27 |
-| curtcox/twistedpear | Nightly | `4b679e44` | 124 | 580 h | 2026-08-29 to 2026-12-31 |
+| curtcox/twistedpear | Nightly | `4b679e44` | 125 | 585 h | 2026-08-29 to 2027-01-01 |
 | curtcox/twistedpear | CodeQL nightly | `4b679e44` | 18 | 5 h | 2026-08-31 to 2026-12-28 |
 | curtcox/twistedpear | Nightly | `719128ad` | 4 | 2 h | 2026-07-25 to 2026-07-28 |
-| curtcox/twistedpear | CI telemetry | `4b679e44` | 40 | 19.4 min | 2026-11-26 to 2026-12-31 |
+| curtcox/twistedpear | CI telemetry | `4b679e44` | 41 | 20 min | 2026-11-26 to 2027-01-01 |
 
 ## AI use
 
