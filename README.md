@@ -1,6 +1,6 @@
 # CI report
 
-Report generated 2027-01-02 00:40 UTC. "Recent" means the last 14 days.
+Report generated 2027-01-02 06:32 UTC. "Recent" means the last 14 days.
 
 **0 of 11 workflows red.** 0 measures better, 1 worse, 5 the same, 16 with too few runs to say. Not counting one quiet repository.
 
@@ -8,10 +8,10 @@ Report generated 2027-01-02 00:40 UTC. "Recent" means the last 14 days.
 
 | Repository | Status | Latest attempt (UTC) | Last full scan through (UTC) | First full scan from (UTC) | Pending runs |
 |---|---|---|---|---|---|
-| curtcox/cici | Caught up | 2027-01-02 00:40 | 2027-01-02 00:40 | 2026-11-25 16:05 | 0 |
-| curtcox/twistedpear | Caught up | 2027-01-02 00:40 | 2027-01-02 00:40 | 2026-11-25 16:06 | 0 |
-| curtcox/cronly | Caught up | 2027-01-02 00:40 | 2027-01-02 00:40 | 2026-11-30 14:29 | 0 |
-| curtcox/todospace | Caught up | 2027-01-02 00:40 | 2027-01-02 00:40 | 2026-11-30 15:14 | 0 |
+| curtcox/cici | Caught up | 2027-01-02 06:32 | 2027-01-02 06:32 | 2026-11-25 16:05 | 0 |
+| curtcox/twistedpear | Caught up | 2027-01-02 06:32 | 2027-01-02 06:32 | 2026-11-25 16:06 | 0 |
+| curtcox/cronly | Caught up | 2027-01-02 06:32 | 2027-01-02 06:32 | 2026-11-30 14:29 | 0 |
+| curtcox/todospace | Caught up | 2027-01-02 06:32 | 2027-01-02 06:32 | 2026-11-30 15:14 | 0 |
 
 A scan is overdue after 12 hours. Runs before the first full scan may be missing. Known gaps are listed below.
 
@@ -42,7 +42,7 @@ No specific missing evidence recorded.
   - worker/test/public.test.ts &#62; the page anyone may read &#62; has the tasks, and nothing of who does them or how (failed on 1 commit where it also passed, last on 2026-12-31)
   - and 1 more
 - curtcox/cici, repeats. Skip it when nothing changed, and check outside inputs separately:
-  - Collect (4 runs of 5c02b7a8)
+  - Collect (5 runs of 5c02b7a8)
 
 **curtcox/twistedpear is quiet.** Its last new commit was on 2026-08-28, so 12 findings wait until someone works on it again. 203 runs since then took 629 h of runner time.
 
@@ -87,8 +87,8 @@ Nothing is red.
 | curtcox/cronly | Deploy production | time | 2.7 min | 3 min | **worse** |
 | curtcox/cronly | Deploy production | pass rate | 94% | 96% | same |
 | curtcox/cronly | CI | time | 2.4 min | 2.6 min | same |
-| curtcox/cronly | CI | pass rate | 93% | 100% | same |
-| curtcox/cronly | Tasks | time | 15 s | 14 s | same |
+| curtcox/cronly | CI | pass rate | 94% | 100% | same |
+| curtcox/cronly | Tasks | time | 14.5 s | 14.5 s | same |
 | curtcox/cronly | Tasks | pass rate | 100% | 99% | same |
 
 Too few runs to compare: curtcox/cici: CI; curtcox/cici: Collect; curtcox/cici: Probe; curtcox/cici: Try; curtcox/twistedpear: CodeQL nightly; curtcox/cronly: Architecture trend; curtcox/todospace: ci; curtcox/todospace: Graph Update: pip in /sdk/python &#35;1823818861; curtcox/todospace: cici.
@@ -107,9 +107,9 @@ Both versions took turns on one machine. Only a change that is better, and check
 
 | Repo | Recent runs | Median time to first failure | Median time to a full answer | Time spent red | Runner time | Weighted for price |
 |---|---|---|---|---|---|---|
-| curtcox/cici | 346 | 18 s | 22 s | 0% | 3 h | 3 h |
-| curtcox/twistedpear | 32 | 1.9 min | none | 100% | 68 h | 118 h |
-| curtcox/cronly | 285 | 2.5 min | 3 min | 1% | 9 h | 9 h |
+| curtcox/cici | 347 | 18 s | 22 s | 0% | 3 h | 3 h |
+| curtcox/twistedpear | 31 | 1.9 min | none | 100% | 64 h | 110 h |
+| curtcox/cronly | 282 | 2.5 min | 3 min | 1% | 9 h | 9 h |
 | curtcox/todospace | 247 | 1 min | 3 min | 0% | 13 h | 13 h |
 
 Time to a full answer runs from a push to `main` until the last workflow finishes its first attempt. Time spent red is for the repo's worst workflow. Weighting uses GitHub's price ratios; standard runners are free for public repos.
@@ -159,7 +159,7 @@ The judge only reports. "Purpose not judged" means no AI reviewer was set up, so
 
 | Repo | Workflow | Job | Failed | Commits |
 |---|---|---|---|---|
-| curtcox/twistedpear | Nightly | resource-interop-100mb | 1 of 14 | 1 |
+| curtcox/twistedpear | Nightly | resource-interop-100mb | 1 of 13 | 1 |
 | curtcox/cronly | Deploy production | deploy | 2 of 4 | 2 |
 | curtcox/todospace | ci | deploy | 2 of 5 | 2 |
 
@@ -169,8 +169,8 @@ Either the job is flaky, or it depends on something outside the repo.
 
 | Repo | Workflow | Commit | Runs | Runner time after the first | When |
 |---|---|---|---|---|---|
+| curtcox/cici | Collect | `5c02b7a8` | 5 | 3 min | 2027-01-01 to 2027-01-02 |
 | curtcox/cici | Collect | `3a91d83b` | 10 | 2.7 min | 2026-12-28 to 2026-12-30 |
-| curtcox/cici | Collect | `5c02b7a8` | 4 | 2.2 min | 2027-01-01 to 2027-01-01 |
 | curtcox/cici | Collect | `00e41c24` | 4 | 1.9 min | 2026-12-31 to 2026-12-31 |
 | curtcox/cici | Collect | `f5971fd9` | 5 | 1.1 min | 2026-12-26 to 2026-12-27 |
 | curtcox/twistedpear | Nightly | `4b679e44` | 125 | 585 h | 2026-08-29 to 2027-01-01 |
